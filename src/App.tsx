@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Bibliotheque } from './reader/bibliotheque'
 import { Fournisseur } from './reader/contexte'
 import { EcranBibliotheque } from './reader/EcranBibliotheque'
+import { EcranLecture } from './reader/EcranLecture'
 
 type Vue = { nom: 'bibliotheque' } | { nom: 'lecture'; id: string }
 
@@ -20,9 +21,7 @@ export function App({ bib }: { bib: Bibliotheque }) {
         {vue.nom === 'bibliotheque' ? (
           <EcranBibliotheque onOuvrir={(id) => setVue({ nom: 'lecture', id })} />
         ) : (
-          <section className="plai-container" style={{ padding: '1.5rem' }}>
-            <button className="plai-btn-ghost" type="button" onClick={() => setVue({ nom: 'bibliotheque' })}>Retour à mes livres</button>
-          </section>
+          <EcranLecture livreId={vue.id} onRetour={() => setVue({ nom: 'bibliotheque' })} />
         )}
       </main>
     </Fournisseur>
