@@ -1,0 +1,164 @@
+// Stockage local des livres (IndexedDB). Rien ne quitte l'appareil.
+import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
+import { aplatirPhrases, compterARelire, type Livre } from '../core/format'
+
+export interface ResumeLivre {
+  id: string
+  titre: string
+  auteur: string
+  octets: number
+  importeLe: number
+  nbARelire: number
+  dureeSecondes: number
+}
+
+export class ErreurStockage extends Error {
+  octetsManquants?: number
+  constructor(message: string, octetsManquants?: number) {
+    super(message)
+    this.name = 'ErreurStockage'
+    this.octetsManquants = octetsManquants
+  }
+}
+
+interface EnregistrementLivre {
+  id: string
+  livre: Livre
+  position: string | null
+  resume: ResumeLivre
+}
+
+/** Annotation d'élève : détaillée à la tâche 9. `cle` est attribuée par la base. */
+export interface EnregistrementAnnotation {
+  cle?: number
+  livreId: string
+  phraseId: string
+  type: 'surlignage' | 'note'
+  texte: string
+  creeLe: number
+}
+
+interface Schema extends DBSchema {
+  livres: { key: string; value: EnregistrementLivre }
+  audios: { key: [string, number]; value: Blob }
+  annotations: { key: number; value: EnregistrementAnnotation; indexes: { parLivre: string } }
+}
+
+function duree(livre: Livre): number {
+  const parAudio = new Map<number, number>()
+  for (const c of livre.chapitres) for (const p of c.phrases) parAudio.set(p.audio, Math.max(parAudio.get(p.audio) ?? 0, p.fin))
+  let total = 0
+  for (const v of parAudio.values()) total += v
+  return total
+}
+
+const bornesAudios = (id: string) => IDBKeyRange.bound([id, -Infinity], [id, Infinity])
+
+export class Bibliotheque {
+  private constructor(private readonly db: IDBPDatabase<Schema>) {}
+
+  static async ouvrir(nom = 'livractif'): Promise<Bibliotheque> {
+    const db = await openDB<Schema>(nom, 1, {
+      upgrade(base) {
+        base.createObjectStore('livres', { keyPath: 'id' })
+        base.createObjectStore('audios')
+        const a = base.createObjectStore('annotations', { keyPath: 'cle', autoIncrement: true })
+        a.createIndex('parLivre', 'livreId')
+      },
+    })
+    return new Bibliotheque(db)
+  }
+
+  /** Accès interne pour les modules de stockage voisins (annotations). */
+  get base(): IDBPDatabase<Schema> {
+    return this.db
+  }
+
+  async lister(): Promise<ResumeLivre[]> {
+    const tous = await this.db.getAll('livres')
+    return tous.map((e) => e.resume).sort((a, b) => b.importeLe - a.importeLe)
+  }
+
+  /** Une seule transaction : en cas d'échec, l'ancienne version (s'il y en avait une) reste intacte. */
+  async enregistrer(livre: Livre, audios: Blob[]): Promise<void> {
+    if (audios.length !== livre.audios.length) {
+      throw new ErreurStockage('Le nombre de fichiers audio ne correspond pas au livre.')
+    }
+    const octets = audios.reduce((n, b) => n + b.size, 0)
+    const tx = this.db.transaction(['livres', 'audios'], 'readwrite')
+    try {
+      const ancien = await tx.objectStore('livres').get(livre.id)
+      await tx.objectStore('audios').delete(bornesAudios(livre.id))
+      for (const [i, blob] of audios.entries()) await tx.objectStore('audios').put(blob, [livre.id, i])
+      const existe = ancien?.position ? aplatirPhrases(livre).some((p) => p.id === ancien.position) : false
+      await tx.objectStore('livres').put({
+        id: livre.id,
+        livre,
+        position: existe ? ancien!.position : null,
+        resume: {
+          id: livre.id,
+          titre: livre.titre,
+          auteur: livre.auteur,
+          octets,
+          importeLe: Date.now(),
+          nbARelire: compterARelire(livre),
+          dureeSecondes: duree(livre),
+        },
+      })
+      await tx.done
+    } catch (e) {
+      try {
+        tx.abort()
+      } catch {
+        /* déjà terminée */
+      }
+      await tx.done.catch(() => undefined)
+      throw await versErreurStockage(e, octets)
+    }
+  }
+
+  async livre(id: string): Promise<Livre | undefined> {
+    return (await this.db.get('livres', id))?.livre
+  }
+
+  async audio(id: string, index: number): Promise<Blob | undefined> {
+    return this.db.get('audios', [id, index])
+  }
+
+  async position(id: string): Promise<string | null> {
+    return (await this.db.get('livres', id))?.position ?? null
+  }
+
+  async enregistrerPosition(id: string, phraseId: string): Promise<void> {
+    const tx = this.db.transaction('livres', 'readwrite')
+    const e = await tx.store.get(id)
+    if (e) await tx.store.put({ ...e, position: phraseId })
+    await tx.done
+  }
+
+  /** Supprime le livre, ses audios et ses annotations. */
+  async supprimer(id: string): Promise<void> {
+    const tx = this.db.transaction(['livres', 'audios', 'annotations'], 'readwrite')
+    await tx.objectStore('livres').delete(id)
+    await tx.objectStore('audios').delete(bornesAudios(id))
+    const index = tx.objectStore('annotations').index('parLivre')
+    for (let c = await index.openCursor(IDBKeyRange.only(id)); c; c = await c.continue()) await c.delete()
+    await tx.done
+  }
+}
+
+async function versErreurStockage(e: unknown, octetsNecessaires: number): Promise<Error> {
+  const nom = (e as { name?: string } | null)?.name
+  if (nom !== 'QuotaExceededError') {
+    return e instanceof Error ? e : new ErreurStockage('Le livre n’a pas pu être enregistré sur cet appareil.')
+  }
+  let manquants: number | undefined
+  try {
+    const est = await navigator.storage?.estimate?.()
+    if (est?.quota !== undefined && est.usage !== undefined) manquants = Math.max(0, octetsNecessaires - (est.quota - est.usage))
+  } catch {
+    /* estimation indisponible */
+  }
+  const detail = manquants !== undefined ? ` Il manque environ ${Math.ceil(manquants / 1e6)} Mo.` : ''
+  return new ErreurStockage(`Il n’y a pas assez de place sur cet appareil pour ce livre.${detail} Supprimez un livre ou des fichiers, puis recommencez.`, manquants)
+}
