@@ -1,6 +1,7 @@
 // Stockage local des livres (IndexedDB). Rien ne quitte l'appareil.
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { aplatirPhrases, compterARelire, type Livre } from '../core/format'
+import type { Annotation } from './annotations'
 
 export interface ResumeLivre {
   id: string
@@ -28,20 +29,10 @@ interface EnregistrementLivre {
   resume: ResumeLivre
 }
 
-/** Annotation d'élève : détaillée à la tâche 9. `cle` est attribuée par la base. */
-export interface EnregistrementAnnotation {
-  cle?: number
-  livreId: string
-  phraseId: string
-  type: 'surlignage' | 'note'
-  texte: string
-  creeLe: number
-}
-
 interface Schema extends DBSchema {
   livres: { key: string; value: EnregistrementLivre }
   audios: { key: [string, number]; value: Blob }
-  annotations: { key: number; value: EnregistrementAnnotation; indexes: { parLivre: string } }
+  annotations: { key: number; value: Annotation; indexes: { parLivre: string } }
 }
 
 function duree(livre: Livre): number {
@@ -62,7 +53,7 @@ export class Bibliotheque {
       upgrade(base) {
         base.createObjectStore('livres', { keyPath: 'id' })
         base.createObjectStore('audios')
-        const a = base.createObjectStore('annotations', { keyPath: 'cle', autoIncrement: true })
+        const a = base.createObjectStore('annotations', { keyPath: 'id', autoIncrement: true })
         a.createIndex('parLivre', 'livreId')
       },
     })
@@ -134,6 +125,21 @@ export class Bibliotheque {
     const e = await tx.store.get(id)
     if (e) await tx.store.put({ ...e, position: phraseId })
     await tx.done
+  }
+
+  async ajouterAnnotation(a: Omit<Annotation, 'id' | 'creeLe'>): Promise<number> {
+    // `id` est attribué par la base à l'insertion.
+    return this.db.add('annotations', { ...a, creeLe: Date.now() } as Annotation)
+  }
+
+  /** Triées par création. */
+  async annotations(livreId: string): Promise<Annotation[]> {
+    const toutes = await this.db.getAllFromIndex('annotations', 'parLivre', livreId)
+    return toutes.sort((x, y) => x.creeLe - y.creeLe || x.id - y.id)
+  }
+
+  async supprimerAnnotation(id: number): Promise<void> {
+    await this.db.delete('annotations', id)
   }
 
   /** Supprime le livre, ses audios et ses annotations. */
