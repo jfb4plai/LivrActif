@@ -9,3 +9,7 @@ export function formaterDuree(secondes: number): string {
   const m = total % 60
   return h > 0 ? `${h} h ${String(m).padStart(2, '0')} min` : `${m} min`
 }
+
+export function nomFichierNotes(titre: string): string {
+  return `notes-${titre.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'livre'}.txt`
+}

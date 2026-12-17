@@ -1,9 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { aplatirPhrases, compterARelire, type Livre } from '../core/format'
 import type { Bibliotheque } from './bibliotheque'
 import { BarreAudio } from './BarreAudio'
 import { useContexte } from './contexte'
+import type { Annotation, Couleur } from './annotations'
+import { exporterNotes } from './annotations'
+import { nomFichierNotes } from './formats'
 import { Historique } from './historique'
+import { MenuPhrase } from './MenuPhrase'
+import { PanneauNotes } from './PanneauNotes'
+import { telechargerTexte } from './telecharger'
 import { PanneauChapitres } from './PanneauChapitres'
 import { PanneauRecherche } from './PanneauRecherche'
 import { PanneauReglages } from './PanneauReglages'
@@ -42,14 +48,53 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
   const indexInitial = Math.max(0, phrases.findIndex((p) => p.id === position))
   const l = useLecteur(livre, bib, indexInitial)
   const { reglages, changerReglages } = useContexte()
-  const [panneau, setPanneau] = useState<'reglages' | 'chapitres' | 'recherche' | null>(null)
+  const [panneau, setPanneau] = useState<'reglages' | 'chapitres' | 'recherche' | 'notes' | null>(null)
   const historique = useRef(new Historique())
+  const [annotations, setAnnotations] = useState<Annotation[]>([])
+  const [menu, setMenu] = useState<number | null>(null)
   const [nbHistorique, setNbHistorique] = useState(0)
   const [bandeauVu, setBandeauVu] = useState(false)
 
   const chapitre = phrases[l.phraseCourante]?.chapitre ?? 0
   const duChapitre = useMemo(() => phrases.filter((p) => p.chapitre === chapitre), [phrases, chapitre])
   const nbARelire = compterARelire(livre)
+
+  const majAnnotations = useCallback(async () => setAnnotations(await bib.annotations(livre.id)), [bib, livre.id])
+  useEffect(() => {
+    void majAnnotations()
+  }, [majAnnotations])
+  const parPhrase = useMemo(() => {
+    const m = new Map<string, Annotation[]>()
+    for (const a of annotations) m.set(a.phraseId, [...(m.get(a.phraseId) ?? []), a])
+    return m
+  }, [annotations])
+
+  async function surligner(index: number, couleur: Couleur | null) {
+    const p = phrases[index]
+    if (!p) return
+    for (const a of parPhrase.get(p.id) ?? []) if (a.type === 'surlignage') await bib.supprimerAnnotation(a.id)
+    if (couleur) await bib.ajouterAnnotation({ livreId: livre.id, phraseId: p.id, type: 'surlignage', couleur })
+    await majAnnotations()
+    setMenu(null)
+  }
+
+  async function basculerSignet(index: number) {
+    const p = phrases[index]
+    if (!p) return
+    const existant = (parPhrase.get(p.id) ?? []).find((a) => a.type === 'signet')
+    if (existant) await bib.supprimerAnnotation(existant.id)
+    else await bib.ajouterAnnotation({ livreId: livre.id, phraseId: p.id, type: 'signet' })
+    await majAnnotations()
+    setMenu(null)
+  }
+
+  async function ajouterNote(index: number, texte: string) {
+    const p = phrases[index]
+    if (!p) return
+    await bib.ajouterAnnotation({ livreId: livre.id, phraseId: p.id, type: 'note', texte })
+    await majAnnotations()
+    setMenu(null)
+  }
 
   /** Saute à une phrase sans lancer le son, en gardant le passage quitté pour pouvoir y revenir. */
   function aller(index: number) {
@@ -97,6 +142,8 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
       <div style={{ padding: '0 1rem 0.5rem', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <button className="plai-btn-ghost" type="button" style={{ background: 'var(--surface)' }} onClick={() => setPanneau('chapitres')}>Chapitres</button>
         <button className="plai-btn-ghost" type="button" style={{ background: 'var(--surface)' }} onClick={() => setPanneau('recherche')}>Rechercher</button>
+        <button className="plai-btn-ghost" type="button" style={{ background: 'var(--surface)' }} disabled={phrases.length === 0} onClick={() => setMenu(l.phraseCourante)}>Options</button>
+        <button className="plai-btn-ghost" type="button" style={{ background: 'var(--surface)' }} onClick={() => setPanneau('notes')}>Mes notes</button>
         {nbHistorique > 0 && (
           <button className="plai-btn-ghost" type="button" style={{ background: 'var(--surface)' }} onClick={revenir}>Revenir au passage précédent</button>
         )}
@@ -116,7 +163,7 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
       )}
 
       <article style={{ flex: 1, padding: '0.5rem 1rem 2rem', maxWidth: 760, width: '100%', marginInline: 'auto' }} aria-label={livre.chapitres[chapitre]?.titre}>
-        <TexteChapitre phrases={duChapitre} courante={l.phraseCourante} onToucher={l.lire} />
+        <TexteChapitre phrases={duChapitre} courante={l.phraseCourante} onToucher={l.lire} onOptions={setMenu} annotations={parPhrase} />
       </article>
 
       <BarreAudio
@@ -131,6 +178,32 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
       />
       {panneau === 'reglages' && <PanneauReglages reglages={reglages} onChange={changerReglages} onFermer={() => setPanneau(null)} />}
       {panneau === 'chapitres' && <PanneauChapitres chapitres={chapitres} courant={chapitre} onChoisir={aller} onFermer={() => setPanneau(null)} />}
+      {panneau === 'notes' && (
+        <PanneauNotes
+          livre={livre}
+          annotations={annotations}
+          onAller={(id) => aller(phrases.findIndex((p) => p.id === id))}
+          onSupprimer={(id) => void bib.supprimerAnnotation(id).then(majAnnotations)}
+          onExporter={() => telechargerTexte(nomFichierNotes(livre.titre), exporterNotes(livre, annotations))}
+          onFermer={() => setPanneau(null)}
+        />
+      )}
+      {menu !== null && phrases[menu] && (
+        <MenuPhrase
+          phrase={phrases[menu]}
+          annotations={parPhrase.get(phrases[menu].id) ?? []}
+          onEcouter={() => {
+            const i = menu
+            setMenu(null)
+            l.lire(i)
+          }}
+          onSurligner={(c) => void surligner(menu, c)}
+          onRetirerSurlignage={() => void surligner(menu, null)}
+          onNote={(texte) => void ajouterNote(menu, texte)}
+          onSignet={() => void basculerSignet(menu)}
+          onFermer={() => setMenu(null)}
+        />
+      )}
       {panneau === 'recherche' && <PanneauRecherche livre={livre} phrases={phrases} onChoisir={aller} onFermer={() => setPanneau(null)} />}
     </div>
   )

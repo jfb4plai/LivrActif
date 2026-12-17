@@ -1,16 +1,32 @@
 import { useEffect, useRef } from 'react'
 import type { PhraseIndexee } from '../core/format'
+import type { Annotation } from './annotations'
+import { SURLIGNAGES } from './motifs'
 
 interface Props {
   phrases: PhraseIndexee[]
   courante: number
   onToucher(index: number): void
+  /** Appui long ou clic droit sur une phrase : ouvre ses options. */
+  onOptions(index: number): void
+  annotations: Map<string, Annotation[]>
 }
+
+const DUREE_APPUI_LONG = 600
+
+const badge = { display: 'inline-block', marginRight: 6, padding: '0 6px', border: '1px solid #0f6e56', borderRadius: 4, background: '#e1f5ee', color: '#0f6e56', fontSize: 16, fontWeight: 700 } as const
 
 const resetBouton = { background: 'none', border: 'none', font: 'inherit', color: 'inherit', textAlign: 'inherit', padding: 0, cursor: 'pointer' } as const
 
-export function TexteChapitre({ phrases, courante, onToucher }: Props) {
+export function TexteChapitre({ phrases, courante, onToucher, onOptions, annotations }: Props) {
   const refCourante = useRef<HTMLButtonElement>(null)
+  const minuteur = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const appuiLongFait = useRef(false)
+
+  const annulerAppui = () => {
+    if (minuteur.current) clearTimeout(minuteur.current)
+    minuteur.current = null
+  }
 
   // La phrase lue reste visible. Pas d'animation pour qui a demandé de réduire les mouvements.
   useEffect(() => {
@@ -32,20 +48,60 @@ export function TexteChapitre({ phrases, courante, onToucher }: Props) {
 
   const bouton = (p: PhraseIndexee) => {
     const estCourante = p.index === courante
+    const notes = annotations.get(p.id) ?? []
+    const surlignage = notes.find((a) => a.type === 'surlignage' && a.couleur)
+    const s = surlignage?.couleur ? SURLIGNAGES[surlignage.couleur] : undefined
     return (
       <button
         key={p.id}
         ref={estCourante ? refCourante : undefined}
         type="button"
         aria-current={estCourante ? 'true' : undefined}
-        onClick={() => onToucher(p.index)}
+        data-surlignage={s ? surlignage!.couleur : undefined}
+        data-motif={s?.motif}
+        onPointerDown={() => {
+          appuiLongFait.current = false
+          annulerAppui()
+          minuteur.current = setTimeout(() => {
+            appuiLongFait.current = true
+            onOptions(p.index)
+          }, DUREE_APPUI_LONG)
+        }}
+        onPointerUp={annulerAppui}
+        onPointerLeave={annulerAppui}
+        onPointerCancel={annulerAppui}
+        onContextMenu={(e) => {
+          e.preventDefault()
+          annulerAppui()
+          appuiLongFait.current = true
+          onOptions(p.index)
+        }}
+        onClick={() => {
+          if (appuiLongFait.current) {
+            appuiLongFait.current = false
+            return
+          }
+          onToucher(p.index)
+        }}
         style={{
           ...resetBouton,
-          // Surlignage de la phrase lue : texte sombre sur fond ambre, lisible quel que soit le fond choisi.
-          ...(estCourante ? { background: '#fde68a', color: '#1a1814', borderRadius: 4 } : {}),
+          // Phrase lue : contour net + fond ambre (texte sombre, lisible sur tous les fonds). Un surlignage de l'élève garde sa couleur.
+          ...(estCourante ? { outline: '3px solid #0f6e56', outlineOffset: 1, borderRadius: 4, background: '#fde68a', color: '#1a1814' } : {}),
+          ...(s
+            ? {
+                background: s.fond,
+                color: '#1a1814',
+                textDecorationLine: 'underline',
+                textDecorationStyle: s.motif,
+                textDecorationThickness: 2,
+                textUnderlineOffset: 4,
+              }
+            : {}),
           minHeight: 44,
         }}
       >
+        {notes.some((a) => a.type === 'signet') && <span style={badge}>Signet</span>}
+        {notes.some((a) => a.type === 'note') && <span style={badge}>Note</span>}
         {p.texte}
       </button>
     )

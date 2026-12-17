@@ -4,7 +4,7 @@ import type { ResumeLivre } from './bibliotheque'
 import { ErreurStockage } from './bibliotheque'
 import { exporterNotes } from './annotations'
 import { useContexte } from './contexte'
-import { formaterDuree, formaterOctets } from './formats'
+import { formaterDuree, formaterOctets, nomFichierNotes } from './formats'
 import { importerLivre } from './import-zip'
 import { telechargerTexte } from './telecharger'
 
@@ -55,7 +55,7 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
       setMessage('Aucune note à exporter pour ce livre.')
       return
     }
-    telechargerTexte(`notes-${livre.titre.replace(/[^\p{L}\p{N}]+/gu, '-')}.txt`, exporterNotes(l, notes))
+    telechargerTexte(nomFichierNotes(livre.titre), exporterNotes(l, notes))
     setMessage('Vos notes ont été enregistrées dans un fichier sur cet appareil.')
   }
 
