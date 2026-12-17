@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { aplatirPhrases, compterARelire, type Livre } from '../core/format'
 import type { Bibliotheque } from './bibliotheque'
 import { BarreAudio } from './BarreAudio'
 import { useContexte } from './contexte'
+import { Historique } from './historique'
+import { PanneauChapitres } from './PanneauChapitres'
+import { PanneauRecherche } from './PanneauRecherche'
 import { PanneauReglages } from './PanneauReglages'
 import { TexteChapitre } from './TexteChapitre'
 import { useLecteur } from './useLecteur'
@@ -39,12 +42,35 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
   const indexInitial = Math.max(0, phrases.findIndex((p) => p.id === position))
   const l = useLecteur(livre, bib, indexInitial)
   const { reglages, changerReglages } = useContexte()
-  const [reglagesOuverts, setReglagesOuverts] = useState(false)
+  const [panneau, setPanneau] = useState<'reglages' | 'chapitres' | 'recherche' | null>(null)
+  const historique = useRef(new Historique())
+  const [nbHistorique, setNbHistorique] = useState(0)
   const [bandeauVu, setBandeauVu] = useState(false)
 
   const chapitre = phrases[l.phraseCourante]?.chapitre ?? 0
   const duChapitre = useMemo(() => phrases.filter((p) => p.chapitre === chapitre), [phrases, chapitre])
   const nbARelire = compterARelire(livre)
+
+  /** Saute à une phrase sans lancer le son, en gardant le passage quitté pour pouvoir y revenir. */
+  function aller(index: number) {
+    const depart = phrases[l.phraseCourante]
+    if (depart && index !== l.phraseCourante) historique.current.empiler(depart.id)
+    l.positionner(index)
+    setPanneau(null)
+    setNbHistorique(historique.current.taille)
+  }
+
+  function revenir() {
+    const id = historique.current.depiler()
+    setNbHistorique(historique.current.taille)
+    const i = phrases.findIndex((p) => p.id === id)
+    if (i >= 0) l.positionner(i)
+  }
+
+  const chapitres = useMemo(
+    () => livre.chapitres.map((c, i) => ({ titre: c.titre, premiere: phrases.find((p) => p.chapitre === i)?.index ?? -1 })),
+    [livre, phrases],
+  )
 
   function retour() {
     l.pause()
@@ -67,6 +93,13 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
       <div style={{ padding: '0.75rem 1rem', display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
         <button className="plai-btn-ghost" type="button" onClick={retour} style={{ background: 'var(--surface)' }}>Retour à mes livres</button>
         <h2 style={{ fontFamily: "'DM Serif Display', serif", fontSize: '1.2rem', lineHeight: 1.3 }}>{livre.titre}</h2>
+      </div>
+      <div style={{ padding: '0 1rem 0.5rem', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <button className="plai-btn-ghost" type="button" style={{ background: 'var(--surface)' }} onClick={() => setPanneau('chapitres')}>Chapitres</button>
+        <button className="plai-btn-ghost" type="button" style={{ background: 'var(--surface)' }} onClick={() => setPanneau('recherche')}>Rechercher</button>
+        {nbHistorique > 0 && (
+          <button className="plai-btn-ghost" type="button" style={{ background: 'var(--surface)' }} onClick={revenir}>Revenir au passage précédent</button>
+        )}
       </div>
 
       {nbARelire > 0 && !bandeauVu && (
@@ -94,11 +127,11 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
         onPrecedente={l.precedente}
         onSuivante={l.suivante}
         onVitesse={l.fixerVitesse}
-        onReglages={() => setReglagesOuverts(true)}
+        onReglages={() => setPanneau('reglages')}
       />
-      {reglagesOuverts && (
-        <PanneauReglages reglages={reglages} onChange={changerReglages} onFermer={() => setReglagesOuverts(false)} />
-      )}
+      {panneau === 'reglages' && <PanneauReglages reglages={reglages} onChange={changerReglages} onFermer={() => setPanneau(null)} />}
+      {panneau === 'chapitres' && <PanneauChapitres chapitres={chapitres} courant={chapitre} onChoisir={aller} onFermer={() => setPanneau(null)} />}
+      {panneau === 'recherche' && <PanneauRecherche livre={livre} phrases={phrases} onChoisir={aller} onFermer={() => setPanneau(null)} />}
     </div>
   )
 }

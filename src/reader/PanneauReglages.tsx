@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { Feuille } from './Feuille'
 import { LIMITES, REGLAGES_DEFAUT, variablesCss, type Borne, type Fond, type Police, type Reglages } from './reglages'
 
 interface Props {
@@ -29,44 +29,11 @@ function arrondir(v: number, b: Borne): number {
 const fmt = (n: number, decimales: number) => n.toLocaleString('fr-BE', { minimumFractionDigits: decimales, maximumFractionDigits: decimales })
 
 export function PanneauReglages({ reglages, onChange, onFermer }: Props) {
-  const panneau = useRef<HTMLDivElement>(null)
-
-  // À l'ouverture, le focus entre dans le panneau ; à la fermeture, il revient là où il était (le bouton Réglages).
-  useEffect(() => {
-    const avant = document.activeElement as HTMLElement | null
-    panneau.current?.focus()
-    return () => avant?.focus()
-  }, [])
-
-  useEffect(() => {
-    const touche = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onFermer()
-    }
-    document.addEventListener('keydown', touche)
-    return () => document.removeEventListener('keydown', touche)
-  }, [onFermer])
-
   const aide = { color: 'var(--text2)', fontSize: 16, marginTop: 4 } as const
   const champ = { marginBottom: '1.25rem' } as const
 
   return (
-    <div
-      ref={panneau}
-      role="dialog"
-      aria-label="Réglages de lecture"
-      tabIndex={-1}
-      style={{
-        position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 50, maxHeight: '60vh', overflowY: 'auto',
-        background: 'var(--surface)', color: 'var(--text)', borderTop: '2px solid var(--teal)', padding: '1rem 1.25rem 1.5rem',
-        fontFamily: "'DM Sans', sans-serif", fontSize: 16, lineHeight: 1.5, boxShadow: '0 -4px 16px rgba(0,0,0,0.15)',
-      }}
-    >
-      <div style={{ maxWidth: 560, marginInline: 'auto' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-          <h2 style={{ fontFamily: "'DM Serif Display', serif", fontSize: 22 }}>Réglages de lecture</h2>
-          <button className="plai-btn-ghost" type="button" onClick={onFermer}>Fermer</button>
-        </div>
-
+    <Feuille titre="Réglages de lecture" onFermer={onFermer}>
         <div style={champ}>
           <label htmlFor="reg-police" className="plai-label">Police</label>
           <select id="reg-police" className="plai-input" value={reglages.police} aria-describedby="aide-police"
@@ -129,8 +96,7 @@ export function PanneauReglages({ reglages, onChange, onFermer }: Props) {
         <button className="plai-btn-ghost" type="button" onClick={() => onChange({ ...REGLAGES_DEFAUT, vitesse: reglages.vitesse })}>
           Rétablir les réglages d’origine
         </button>
-        <p style={aide}>La vitesse de la voix se règle dans la barre de lecture et n’est pas modifiée.</p>
-      </div>
-    </div>
+      <p style={aide}>La vitesse de la voix se règle dans la barre de lecture et n’est pas modifiée.</p>
+    </Feuille>
   )
 }
