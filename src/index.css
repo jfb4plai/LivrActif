@@ -1,0 +1,6 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Le style PLAI partagé fixe 15 px : la règle d'accessibilité du projet impose 16 px au minimum. */
+body { font-size: 16px; }
