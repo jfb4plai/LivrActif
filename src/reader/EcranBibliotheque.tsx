@@ -1,0 +1,143 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ErreurFormat } from '../core/format'
+import type { ResumeLivre } from './bibliotheque'
+import { ErreurStockage } from './bibliotheque'
+import { exporterNotes } from './annotations'
+import { useContexte } from './contexte'
+import { formaterDuree, formaterOctets } from './formats'
+import { importerLivre } from './import-zip'
+import { telechargerTexte } from './telecharger'
+
+export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) {
+  const { bib } = useContexte()
+  const [livres, setLivres] = useState<ResumeLivre[] | null>(null)
+  const [importEnCours, setImportEnCours] = useState(false)
+  const [erreur, setErreur] = useState<string | null>(null)
+  const [aSupprimer, setASupprimer] = useState<{ livre: ResumeLivre; nbNotes: number } | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
+  const entree = useRef<HTMLInputElement>(null)
+
+  const rafraichir = useCallback(async () => setLivres(await bib.lister()), [bib])
+  useEffect(() => {
+    void rafraichir()
+  }, [rafraichir])
+
+  async function choisir(fichier: File | undefined) {
+    if (!fichier) return
+    setErreur(null)
+    setMessage(null)
+    setImportEnCours(true)
+    try {
+      await importerLivre(bib, fichier)
+      await rafraichir()
+    } catch (e) {
+      setErreur(
+        e instanceof ErreurFormat || e instanceof ErreurStockage
+          ? e.message
+          : 'Le livre n’a pas pu être importé. Réessayez, ou demandez un nouveau fichier à votre enseignant.',
+      )
+    } finally {
+      setImportEnCours(false)
+      if (entree.current) entree.current.value = ''
+    }
+  }
+
+  async function demanderSuppression(livre: ResumeLivre) {
+    const notes = (await bib.annotations(livre.id)).filter((a) => a.type === 'note')
+    setASupprimer({ livre, nbNotes: notes.length })
+  }
+
+  async function exporter(livre: ResumeLivre) {
+    const l = await bib.livre(livre.id)
+    if (!l) return
+    const notes = await bib.annotations(livre.id)
+    if (!notes.some((a) => a.type === 'note')) {
+      setMessage('Aucune note à exporter pour ce livre.')
+      return
+    }
+    telechargerTexte(`notes-${livre.titre.replace(/[^\p{L}\p{N}]+/gu, '-')}.txt`, exporterNotes(l, notes))
+    setMessage('Vos notes ont été enregistrées dans un fichier sur cet appareil.')
+  }
+
+  async function supprimer(livre: ResumeLivre) {
+    await bib.supprimer(livre.id)
+    setASupprimer(null)
+    await rafraichir()
+  }
+
+  return (
+    <section className="plai-container" style={{ padding: '1.5rem' }} aria-labelledby="titre-bibliotheque">
+      <h2 id="titre-bibliotheque" style={{ fontFamily: "'DM Serif Display', serif", fontSize: 28 }}>Mes livres</h2>
+      {livres !== null && livres.length === 0 && (
+        <p className="plai-empty" style={{ margin: '0.75rem 0' }}>
+          Vous n’avez pas encore de livre. Votre enseignant vous remet un fichier .zip : ajoutez-le ici pour commencer à lire et à écouter.
+        </p>
+      )}
+
+      <div className="plai-card" style={{ margin: '1rem 0' }}>
+        <button className="plai-btn" type="button" disabled={importEnCours} onClick={() => entree.current?.click()}>
+          Ajouter un livre
+        </button>
+        <input
+          ref={entree}
+          type="file"
+          accept=".zip,application/zip"
+          className="sr-only"
+          aria-label="Fichier du livre (.zip)"
+          tabIndex={-1}
+          onChange={(e) => void choisir(e.target.files?.[0])}
+        />
+        <p style={{ marginTop: 8, color: 'var(--text2)' }}>
+          Choisissez le fichier .zip que votre enseignant vous a remis. Le livre reste sur cet appareil : rien n’est envoyé sur Internet.
+        </p>
+        {importEnCours && (
+          <div role="status" style={{ marginTop: 12 }}>
+            <p>Ajout du livre en cours. Ne fermez pas cette page.</p>
+            <progress aria-label="Ajout du livre en cours" style={{ width: '100%' }} />
+          </div>
+        )}
+        {erreur && (
+          <p role="alert" className="plai-error" style={{ marginTop: 12 }}>{erreur}</p>
+        )}
+        {message && <p role="status" style={{ marginTop: 12 }}>{message}</p>}
+      </div>
+
+      <ul style={{ listStyle: 'none' }}>
+        {(livres ?? []).map((l) => (
+          <li key={l.id} className="plai-card" style={{ marginTop: 12 }}>
+            <h3 style={{ fontFamily: "'DM Serif Display', serif", fontSize: 22 }}>{l.titre}</h3>
+            {l.auteur && <p>{l.auteur}</p>}
+            <p style={{ color: 'var(--text2)' }}>
+              {formaterDuree(l.dureeSecondes)} d’écoute, {formaterOctets(l.octets)} sur cet appareil
+            </p>
+            {l.nbARelire > 0 && (
+              <p style={{ color: '#9a3412' }}>
+                {l.nbARelire} {l.nbARelire > 1 ? 'phrases à relire' : 'phrase à relire'} : le texte de ce livre n’a pas été entièrement vérifié.
+              </p>
+            )}
+            <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+              <button className="plai-btn" type="button" aria-label={`Ouvrir ${l.titre}`} onClick={() => onOuvrir(l.id)}>Ouvrir</button>
+              <button className="plai-btn-ghost" type="button" aria-label={`Supprimer ${l.titre}`} onClick={() => void demanderSuppression(l)}>Supprimer</button>
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      {aSupprimer && (
+        <div role="alertdialog" aria-labelledby="titre-suppression" className="plai-card" style={{ marginTop: 16, borderColor: '#f97316' }}>
+          <h3 id="titre-suppression" style={{ fontSize: 20 }}>Supprimer « {aSupprimer.livre.titre} » ?</h3>
+          <p style={{ margin: '8px 0' }}>
+            Le livre, vos surlignages et vos notes seront perdus.
+            {aSupprimer.nbNotes > 0 && ` Vous avez ${aSupprimer.nbNotes} ${aSupprimer.nbNotes > 1 ? 'notes' : 'note'} dans ce livre.`}
+          </p>
+          <p style={{ color: 'var(--text2)' }}>Vous pouvez d’abord enregistrer vos notes dans un fichier.</p>
+          <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+            <button className="plai-btn-ghost" type="button" onClick={() => void exporter(aSupprimer.livre)}>Exporter mes notes</button>
+            <button className="plai-btn" type="button" onClick={() => void supprimer(aSupprimer.livre)}>Supprimer définitivement</button>
+            <button className="plai-btn-ghost" type="button" onClick={() => setASupprimer(null)}>Annuler</button>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}

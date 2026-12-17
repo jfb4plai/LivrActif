@@ -1,0 +1,134 @@
+import 'fake-indexeddb/auto'
+import { render, screen, within, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { Bibliotheque } from './bibliotheque'
+import { Fournisseur } from './contexte'
+import { EcranBibliotheque } from './EcranBibliotheque'
+import { construireZip } from '../core/zip'
+import type { Livre } from '../core/format'
+
+vi.mock('./telecharger', () => ({ telechargerTexte: vi.fn() }))
+import { telechargerTexte } from './telecharger'
+
+let n = 0
+function livre(titre = 'Le Passeur', aRelire = 0): Livre {
+  return {
+    format: 1, id: `UI-${titre}`, titre, auteur: 'Lois Lowry', langue: 'fr', source: { type: 'daisy-texte' },
+    audios: ['audio/a.mp3'],
+    chapitres: [{ id: 'c1', titre: 'C1', phrases: [
+      { id: 'p1', texte: 'On était presque en décembre.', type: 'texte', para: 1, audio: 0, debut: 0, fin: 3725, statut: aRelire > 0 ? 'a_relire' : 'source' },
+      ...Array.from({ length: Math.max(0, aRelire - 1) }, (_, i) => ({ id: `r${i}`, texte: 'Autre.', type: 'texte' as const, para: 1, audio: 0, debut: 3725, fin: 3726 + i, statut: 'a_relire' as const })),
+    ] }],
+  }
+}
+const fichierZip = (l: Livre, taille = 2_500_000) => new File([construireZip(l, [new Uint8Array(taille)]) as BlobPart], 'livre.zip', { type: 'application/zip' })
+
+async function monter() {
+  const bib = await Bibliotheque.ouvrir(`ui-${++n}`)
+  const onOuvrir = vi.fn()
+  render(<Fournisseur bib={bib}><EcranBibliotheque onOuvrir={onOuvrir} /></Fournisseur>)
+  return { bib, onOuvrir, user: userEvent.setup() }
+}
+const champ = () => screen.getByLabelText('Fichier du livre (.zip)')
+
+beforeEach(() => vi.mocked(telechargerTexte).mockClear())
+
+describe('EcranBibliotheque', () => {
+  it('liste vide : explique comment obtenir un livre', async () => {
+    await monter()
+    expect(await screen.findByText(/pas encore de livre/i)).toBeInTheDocument()
+    expect(screen.getByText(/fichier \.zip que votre enseignant vous a remis/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ajouter un livre' })).toBeInTheDocument()
+    expect(champ()).toHaveAttribute('accept', expect.stringContaining('.zip'))
+  })
+
+  it('importer un zip affiche le livre dans la liste', async () => {
+    const { user } = await monter()
+    await user.upload(champ(), fichierZip(livre()))
+    expect(await screen.findByRole('heading', { name: 'Le Passeur' })).toBeInTheDocument()
+    expect(screen.queryByText(/pas encore de livre/i)).not.toBeInTheDocument()
+  })
+
+  it('affiche une erreur lisible si le zip est abîmé', async () => {
+    const { user } = await monter()
+    await user.upload(champ(), new File(['pas un zip'], 'x.zip', { type: 'application/zip' }))
+    const alerte = await screen.findByRole('alert')
+    expect(alerte).toHaveTextContent(/fichier abîmé/)
+    expect(screen.queryByRole('heading', { name: 'Le Passeur' })).not.toBeInTheDocument()
+  })
+
+  it('affiche une erreur lisible pour une version future du format', async () => {
+    const { user } = await monter()
+    const futur = { ...livre(), format: 2 } as unknown as Livre
+    await user.upload(champ(), fichierZip(futur, 10))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/version/)
+  })
+
+  it('indique la durée, la taille et le nombre de phrases à relire', async () => {
+    const { user } = await monter()
+    await user.upload(champ(), fichierZip(livre('Le Passeur', 3)))
+    expect(await screen.findByText(/3 phrases à relire/)).toBeInTheDocument()
+    expect(screen.getByText(/2,5 Mo/)).toBeInTheDocument()
+    expect(screen.getByText(/1 h 02 min/)).toBeInTheDocument()
+  })
+
+  it('n’affiche aucun avertissement pour un livre entièrement vérifié', async () => {
+    const { user } = await monter()
+    await user.upload(champ(), fichierZip(livre()))
+    await screen.findByRole('heading', { name: 'Le Passeur' })
+    expect(screen.queryByText(/à relire/)).not.toBeInTheDocument()
+  })
+
+  it('ouvrir appelle onOuvrir(id)', async () => {
+    const { user, onOuvrir } = await monter()
+    await user.upload(champ(), fichierZip(livre()))
+    await user.click(await screen.findByRole('button', { name: 'Ouvrir Le Passeur' }))
+    expect(onOuvrir).toHaveBeenCalledWith('UI-Le Passeur')
+  })
+
+  it('supprimer demande confirmation, rappelle que les notes seront perdues et propose de les exporter', async () => {
+    const { user, bib } = await monter()
+    await user.upload(champ(), fichierZip(livre()))
+    await screen.findByRole('heading', { name: 'Le Passeur' })
+    await bib.ajouterAnnotation({ livreId: 'UI-Le Passeur', phraseId: 'p1', type: 'note', texte: 'Ma réflexion' })
+
+    await user.click(screen.getByRole('button', { name: 'Supprimer Le Passeur' }))
+    const dialogue = await screen.findByRole('alertdialog')
+    expect(dialogue).toHaveTextContent(/notes seront perdus/)
+    expect(dialogue).toHaveTextContent(/1 note/)
+    expect(await bib.livre('UI-Le Passeur')).toBeDefined() // rien n'est supprimé avant la confirmation
+
+    await user.click(within(dialogue).getByRole('button', { name: 'Exporter mes notes' }))
+    await waitFor(() => expect(telechargerTexte).toHaveBeenCalledTimes(1))
+    const [nom, texte] = vi.mocked(telechargerTexte).mock.calls[0]
+    expect(nom).toMatch(/\.txt$/)
+    expect(texte).toContain('Ma réflexion')
+    expect(texte).toContain('On était presque en décembre.')
+
+    await user.click(within(dialogue).getByRole('button', { name: 'Supprimer définitivement' }))
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Le Passeur' })).not.toBeInTheDocument())
+    expect(await bib.livre('UI-Le Passeur')).toBeUndefined()
+    expect(await bib.annotations('UI-Le Passeur')).toEqual([])
+  })
+
+  it('annuler la suppression garde le livre', async () => {
+    const { user, bib } = await monter()
+    await user.upload(champ(), fichierZip(livre()))
+    await screen.findByRole('heading', { name: 'Le Passeur' })
+    await user.click(screen.getByRole('button', { name: 'Supprimer Le Passeur' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Annuler' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(await bib.livre('UI-Le Passeur')).toBeDefined()
+  })
+
+  it('dit qu’il n’y a rien à exporter quand il n’y a pas de note', async () => {
+    const { user } = await monter()
+    await user.upload(champ(), fichierZip(livre()))
+    await screen.findByRole('heading', { name: 'Le Passeur' })
+    await user.click(screen.getByRole('button', { name: 'Supprimer Le Passeur' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Exporter mes notes' }))
+    expect(await screen.findByText(/aucune note à exporter/i)).toBeInTheDocument()
+    expect(telechargerTexte).not.toHaveBeenCalled()
+  })
+})

@@ -7,9 +7,17 @@ import './index.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
+import { Bibliotheque } from './reader/bibliotheque'
 
-createRoot(document.getElementById('racine')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+const racine = createRoot(document.getElementById('racine')!)
+Bibliotheque.ouvrir().then(
+  (bib) => racine.render(<StrictMode><App bib={bib} /></StrictMode>),
+  () => racine.render(
+    <main className="plai-container" style={{ padding: '1.5rem' }}>
+      <h1>LivrActif</h1>
+      <p role="alert" className="plai-error">
+        Ce navigateur ne permet pas d’enregistrer des livres sur l’appareil (navigation privée ou stockage bloqué). Ouvrez LivrActif dans une fenêtre normale.
+      </p>
+    </main>,
+  ),
 )
