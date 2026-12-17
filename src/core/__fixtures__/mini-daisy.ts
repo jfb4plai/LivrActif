@@ -19,20 +19,19 @@ export function fichiersMini(o: OptionsMini = {}): Map<string, Uint8Array> {
 <span class="page-normal" id="pg1"><a href="c1.smil#par_c1_1">1</a></span>
 <h1 id="n2"><a href="c2.smil#par_c2_0">Chapitre 2</a></h1>
 </body></html>`
-  const smil = (k: string, pars: string) =>
+  const smil = (pars: string) =>
     `<?xml version="1.0" encoding="${l1 ? 'iso-8859-1' : 'UTF-8'}"?><!DOCTYPE smil PUBLIC "-//W3C//DTD SMIL 1.0//EN" "SMIL10.dtd"><smil><head><meta name="dc:title" content="Mini"/></head><body><seq>${pars}</seq></body></smil>`
   const par = (id: string, texte: string, audios: [string, string][]) =>
     `<par endsync="last" id="${id}"><text src="livre.html#${texte}" id="tts_${id}"/><seq>${audios
       .map(([b, e], i) => `<audio src="${id.startsWith('par_c1') ? 'c1.mp3' : 'c2.mp3'}" clip-begin="npt=${b}s" clip-end="npt=${e}s" id="a_${id}_${i}"/>`)
       .join('')}</seq></par>`
   const c1 = smil(
-    'c1',
     par('par_c1_0', 't1', [['0.050000', '1.363000']]) +
       par('par_c1_1', 's1', [['1.363000', '4.892000']]) +
       par('par_c1_2', 's2', [['4.892000', '8.132000']]) +
       par('par_c1_3', 's4', [['8.132000', '9.000000'], ['9.000000', '10.000000']]),
   )
-  const c2 = smil('c2', par('par_c2_0', 't2', [['0.000000', '1.200000']]) + par('par_c2_1', 's3', [['1.200000', '5.000000']]))
+  const c2 = smil(par('par_c2_0', 't2', [['0.000000', '1.200000']]) + par('par_c2_1', 's3', [['1.200000', '5.000000']]))
   const html = `<?xml version="1.0" encoding="${l1 ? 'iso-8859-1' : 'UTF-8'}"?><html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="content-type" content="text/html; charset=${l1 ? 'iso-8859-1' : 'UTF-8'}" /></head><body>
 <h1 id="t1">Chapitre 1</h1><p id="p1"><span class="sentence" id="s1">On était presque en décembre.</span> <span class="sentence" id="s2">Il l’avait vu les deux fois ${l1 ? 'cet été' : '.'}</span></p>
 <p id="p2"><span class="sentence" id="s4">Un autre paragraphe.</span></p>
