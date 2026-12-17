@@ -3,6 +3,7 @@ import { aplatirPhrases, compterARelire, type Livre } from '../core/format'
 import type { Bibliotheque } from './bibliotheque'
 import { BarreAudio } from './BarreAudio'
 import { useContexte } from './contexte'
+import { PanneauReglages } from './PanneauReglages'
 import { TexteChapitre } from './TexteChapitre'
 import { useLecteur } from './useLecteur'
 
@@ -37,6 +38,8 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
   const phrases = useMemo(() => aplatirPhrases(livre), [livre])
   const indexInitial = Math.max(0, phrases.findIndex((p) => p.id === position))
   const l = useLecteur(livre, bib, indexInitial)
+  const { reglages, changerReglages } = useContexte()
+  const [reglagesOuverts, setReglagesOuverts] = useState(false)
   const [bandeauVu, setBandeauVu] = useState(false)
 
   const chapitre = phrases[l.phraseCourante]?.chapitre ?? 0
@@ -91,7 +94,11 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
         onPrecedente={l.precedente}
         onSuivante={l.suivante}
         onVitesse={l.fixerVitesse}
+        onReglages={() => setReglagesOuverts(true)}
       />
+      {reglagesOuverts && (
+        <PanneauReglages reglages={reglages} onChange={changerReglages} onFermer={() => setReglagesOuverts(false)} />
+      )}
     </div>
   )
 }
