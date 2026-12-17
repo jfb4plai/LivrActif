@@ -1,0 +1,34 @@
+# Essai réel : Le Passeur (2026-12-17)
+
+Build de production servi par `vite preview` (port 4173), navigateur intégré de l'application Claude, livre converti par `tools/daisy-vers-livre.ts` (119,2 Mo, 28 chapitres, 4 084 phrases, 4 h 07 min). Aucune capture d'écran enregistrée dans le dépôt : les constats viennent de lectures de l'état de la page.
+
+## Constaté
+
+| Point | Résultat |
+|---|---|
+| Import du livre complet (119 Mo) | environ 1 s ; mémoire JavaScript utilisée : 127 Mo |
+| Lecture, surlignage synchronisé | la phrase courante avance avec la voix (aria-current) |
+| Vitesse 0,7 | lecteur à 0,7, hauteur conservée (preservesPitch), 3 s d'horloge = 2,11 s d'audio ; réglage mémorisé |
+| Police OpenDyslexic, taille 28 px, fond sombre | appliqués immédiatement (capture visuelle faite pendant l'essai) |
+| Reprise après rechargement | revient à la phrase quittée |
+| Recherche « elargis » (sans accent) | 29 passages, saut à la phrase choisie |
+| Surlignage vert, note, export | surlignage pointillé + pastille « Note » ; fichier texte correct |
+| Hors connexion | serveur arrêté, page rechargée : bibliothèque, livre et lecture audio fonctionnent (service worker actif) |
+
+## Défaut trouvé et corrigé
+- Les titres de chapitre restaient en DM Serif Display quelle que soit la police choisie par l'élève : ils suivent maintenant la police de lecture.
+
+## Non vérifié
+- Appui long sur écran tactile (testé seulement avec des minuteurs simulés).
+- Fichier d'export : le navigateur a ouvert une boîte d'enregistrement, non enregistré.
+- Lecture avec écran éteint, rotation, iPhone et Android : voir la liste ci-dessous.
+- Rendu des quatre motifs de soulignement : seul le vert (pointillé) a été regardé.
+
+## Liste de contrôle iPhone et Android (à faire par Jean-François)
+- [ ] Installer la PWA sur l'écran d'accueil (hors installation, Safari peut effacer les données d'un site après sept jours sans usage).
+- [ ] Importer le .zip depuis l'application Fichiers.
+- [ ] Écouter écran éteint.
+- [ ] Faire pivoter l'appareil pendant la lecture.
+- [ ] Rouvrir le livre après plusieurs jours : position et notes présentes.
+- [ ] Appui long sur une phrase : le menu d'options s'ouvre sans lancer la lecture.
+- [ ] Essayer les quatre couleurs de surlignage.

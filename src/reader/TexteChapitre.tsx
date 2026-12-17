@@ -111,7 +111,7 @@ export function TexteChapitre({ phrases, courante, onToucher, onOptions, annotat
     <div>
       {blocs.map((bloc) =>
         bloc[0].type === 'titre' ? (
-          <h3 key={bloc[0].id} style={{ fontFamily: "'DM Serif Display', serif", fontSize: '1.4em', lineHeight: 1.3, margin: '1.2em 0 0.6em' }}>
+          <h3 key={bloc[0].id} style={{ fontFamily: 'inherit', fontWeight: 700, fontSize: '1.4em', lineHeight: 1.3, margin: '1.2em 0 0.6em' }}>
             {bouton(bloc[0])}
           </h3>
         ) : (
