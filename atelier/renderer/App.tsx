@@ -1,5 +1,6 @@
 import { FournisseurAtelier, useAtelier, type Page } from './contexte'
 import { EcranAccueil } from './EcranAccueil'
+import { EcranExport } from './EcranExport'
 import { EcranRelecture } from './EcranRelecture'
 import { EcranTranscription } from './EcranTranscription'
 import type { ApiAtelier } from './api'
@@ -28,7 +29,8 @@ function Cadre() {
       </header>
       <main>{page === 'accueil' && <EcranAccueil />}
         {page === 'transcription' && <EcranTranscription />}
-        {page === 'relecture' && <EcranRelecture />}</main>
+        {page === 'relecture' && <EcranRelecture />}
+        {page === 'export' && <EcranExport />}</main>
     </>
   )
 }
