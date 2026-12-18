@@ -30,3 +30,13 @@ Statut au 2026-12-18 : **partiel**. Handy n'était pas monté sur ce Mac (`/Volu
 - [ ] `set LIVRACTIF_SORTIE=C:\livractif-release` puis `npm run dist:win` ; installer le `.exe`.
 - [ ] Ouvrir Firmin, transcrire 50 clips, vérifier qu'aucune connexion sortante n'a lieu.
 - [ ] Noter ce qui diffère du Mac.
+
+## Résultats de l'essai complet sans interface (2026-12-18, Mac M2)
+
+- Passe Parakeet : 4 592 clips en 3 837 s (64 min), 16 erreurs (délai Handy de 60 s dépassé), mémoire max 503 Mo (script seul).
+- Passe Whisper medium : 4 592 clips en 10 749 s (2 h 59), 0 erreur, mémoire max 501 Mo.
+- Reprise après `kill -9` à 192 clips : aucune ligne tronquée, aucun doublon.
+- Bilan : 4 592 phrases ; signaux : vide 20, erreur 16, divergence 1 102, un moteur vide 23, court 938.
+- Export `E01` protégé : 127,5 Mo.
+- Réseau : aucune connexion relevée par `lsof` (mesure peu fiable : un processus Handy par clip).
+- Non fait : import du .zip dans LivrActif et lecture phrase 1 à fin ; relecture humaine ; fenêtre Electron jamais vue.
