@@ -1,0 +1,23 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import type { ApiAtelier } from './renderer/api'
+
+const appeler = <T>(canal: string, ...args: unknown[]) => ipcRenderer.invoke(canal, ...args) as Promise<T>
+
+const api: ApiAtelier = {
+  choisirDossier: (t) => appeler('dialogue:dossier', t),
+  choisirFichier: (t, ext) => appeler('dialogue:fichier', t, ext),
+  lireFichier: async (c) => new Uint8Array(await appeler<Uint8Array>('fs:lire', c)),
+  existe: (c) => appeler('fs:existe', c),
+  handy: () => appeler('handy:trouver'),
+  definirHandy: (c) => appeler('handy:definir', c),
+  transcrire: (wav, moteur) => appeler('handy:transcrire', wav, moteur),
+  ecrireWav: (o) => appeler('handy:ecrire-wav', o),
+  projets: () => appeler('projet:liste'),
+  dossierDe: (id) => appeler('projet:dossier', id),
+  lireProjet: (d) => appeler('projet:lire', d),
+  sauverProjet: (d, p) => appeler('projet:sauver', d, p),
+  journal: (d) => ({ lire: () => appeler('journal:lire', d), ajouter: (r) => appeler('journal:ajouter', d, r) }),
+  ecrireFichier: (c, o) => appeler('fs:ecrire', c, o),
+  choisirSortie: (n) => appeler('dialogue:sortie', n),
+}
+contextBridge.exposeInMainWorld('atelier', api)

@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Le style PLAI partagé fixe 15 px : la règle d'accessibilité du projet impose 16 px au minimum. */
+body { font-size: 16px; }
+
+/* Règle d'accessibilité du projet : aucun texte sous 16 px, y compris dans les composants du style PLAI partagé. */
+.plai-btn, .plai-btn-ghost, .plai-input, .plai-label, .plai-nav-link, .plai-empty, .plai-error, .plai-success, .plai-badge {
+  font-size: 16px;
+}
+.plai-btn, .plai-btn-ghost { min-height: 44px; }
+:focus-visible { outline: 3px solid #f97316; outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
