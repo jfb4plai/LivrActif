@@ -95,3 +95,23 @@ export function annulerRemplacement(livre: Livre, ids: string[], ancien: string,
     })),
   }
 }
+
+/** Applique un dictionnaire aux phrases non relues seulement ; les phrases relues sont comptées et laissées telles quelles. */
+export function corrigerParDictionnaire(livre: Livre, dico: Entree[]): { livre: Livre; ids: string[]; relues: number } {
+  const ids: string[] = []
+  let relues = 0
+  const chapitres = livre.chapitres.map((c) => ({
+    ...c,
+    phrases: c.phrases.map((p) => {
+      const texte = appliquerDictionnaire(p.texte, dico)
+      if (texte === p.texte) return p
+      if (p.statut === 'relue') {
+        relues++
+        return p
+      }
+      ids.push(p.id)
+      return { ...p, texte }
+    }),
+  }))
+  return { livre: { ...livre, chapitres }, ids, relues }
+}

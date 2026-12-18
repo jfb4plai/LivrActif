@@ -4,6 +4,8 @@ import type { Signal } from '../../src/core/signalement'
 import { useAtelier } from './contexte'
 import { corriger, decompte, filePour, phrasesDuChapitre, validerChapitre, type File } from './etat-relecture'
 import { jouerClip } from './lecteur-clip'
+import { PanneauDictionnaire } from './PanneauDictionnaire'
+import { PanneauRemplacer } from './PanneauRemplacer'
 
 const DELAI_ENREGISTREMENT_MS = 1000
 
@@ -25,6 +27,7 @@ export function EcranRelecture() {
   const [brouillon, setBrouillon] = useState('')
   const [confirmation, setConfirmation] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
+  const [outil, setOutil] = useState<'remplacer' | 'dictionnaire' | null>(null)
 
   // Enregistrement différé : la frappe n'attend jamais le disque ; la fermeture de l'écran force l'écriture.
   const attente = useRef<{ projet: Projet; minuteur: ReturnType<typeof setTimeout> } | null>(null)
@@ -116,6 +119,12 @@ export function EcranRelecture() {
       </nav>
 
       <div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+          <button type="button" className="plai-btn-ghost" onClick={() => setOutil('remplacer')}>Remplacer partout</button>
+          <button type="button" className="plai-btn-ghost" onClick={() => setOutil('dictionnaire')}>Dictionnaire du livre</button>
+        </div>
+        {outil === 'remplacer' && <PanneauRemplacer onFermer={() => setOutil(null)} />}
+        {outil === 'dictionnaire' && <PanneauDictionnaire onFermer={() => setOutil(null)} />}
         <div role="group" aria-label="Phrases à afficher" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
           {FILTRES.map((f) => (
             <button key={f.valeur} type="button" className={filtre === f.valeur ? 'plai-btn' : 'plai-btn-ghost'} aria-pressed={filtre === f.valeur} onClick={() => setFiltre(f.valeur)}>{f.nom}</button>

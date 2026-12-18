@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { annulerRemplacement, assemblerLivre, remplacerPartout } from './assemblage'
+import { annulerRemplacement, assemblerLivre, corrigerParDictionnaire, remplacerPartout } from './assemblage'
 import { lireDaisyAudio } from './daisy-audio'
 import { validerLivre, type Livre } from './format'
 import { fichiersMiniAudio, sourceDe } from './__fixtures__/mini-daisy-audio'
@@ -106,5 +106,15 @@ describe('annulerRemplacement', () => {
   it('sans sauvegarde, remet l’ancien texte là où le nouveau a été écrit', () => {
     const res = remplacerPartout(livre(), { ancien: 'Lou court', nouveau: 'Loup court', motEntier: false })
     expect(textes(annulerRemplacement(res.livre, res.ids, 'Lou court', 'Loup court'))[0]).toBe('Lou court.')
+  })
+})
+
+describe('corrigerParDictionnaire', () => {
+  it('corrige les phrases non relues, compte les relues à part et les laisse', () => {
+    const { livre: l, ids, relues } = corrigerParDictionnaire(livre(), [{ correct: 'Loup', variantes: ['Lou'] }])
+    expect(textes(l)).toEqual(['Loup court.', 'Le Loup dort.', 'lou et LOU', 'Coût (.*) ?'])
+    expect(ids).toEqual(['1'])
+    expect(relues).toBe(1)
+    expect(l.chapitres[0].phrases.map((p) => p.statut)).toEqual(['a_relire', 'a_relire', 'relue', 'a_relire'])
   })
 })

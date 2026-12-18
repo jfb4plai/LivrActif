@@ -153,3 +153,16 @@ describe('EcranRelecture : enregistrement', () => {
     expect(api.sauverProjet).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('EcranRelecture : outils du livre', () => {
+  it('ouvre « Remplacer partout » et « Dictionnaire du livre » depuis l’écran', async () => {
+    const { user } = monter()
+    await user.click(screen.getByRole('button', { name: 'Remplacer partout' }))
+    expect(screen.getByRole('region', { name: 'Remplacer partout' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Dictionnaire du livre' }))
+    expect(screen.getByRole('region', { name: 'Dictionnaire du livre' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Remplacer partout' })).not.toBeInTheDocument()
+    await user.click(within(screen.getByRole('region', { name: 'Dictionnaire du livre' })).getByRole('button', { name: 'Fermer' }))
+    expect(screen.queryByRole('region', { name: 'Dictionnaire du livre' })).not.toBeInTheDocument()
+  })
+})
