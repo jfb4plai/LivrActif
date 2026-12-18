@@ -11,6 +11,8 @@ export interface Projet {
   livre: Livre
   signaux: Record<string, Signal[]>
   alternatives: Record<string, { parakeet?: string; whisper?: string }>
+  /** Dossier du DAISY d'origine sur l'ordinateur de l'enseignant (là où lire les .mp3). */
+  dossierSource?: string
 }
 
 const basename = (c: string) => c.split('/').pop()!

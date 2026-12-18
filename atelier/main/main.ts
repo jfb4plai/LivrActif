@@ -14,7 +14,7 @@ const DELAI_HANDY_MS = 180_000
 const racineProjets = () => join(app.getPath('userData'), 'projets')
 const fichierReglages = () => join(app.getPath('userData'), 'reglages.json')
 
-async function lireReglages(): Promise<{ handy?: string }> {
+async function lireReglages(): Promise<{ handy?: string; sources?: string[] }> {
   try {
     return JSON.parse(await readFile(fichierReglages(), 'utf8'))
   } catch {
@@ -27,6 +27,14 @@ const autorises = new Set<string>()
 const estDans = (chemin: string, racine: string) => {
   const c = resolve(chemin)
   return c === racine || c.startsWith(racine + sep)
+}
+/** Un dossier DAISY choisi par l'enseignant reste lisible aux ouvertures suivantes (reprise d'un projet). */
+async function memoriserSource(dossier: string) {
+  autorises.add(resolve(dossier))
+  const r = await lireReglages()
+  if ((r.sources ?? []).includes(dossier)) return
+  await mkdir(app.getPath('userData'), { recursive: true })
+  await writeFile(fichierReglages(), JSON.stringify({ ...r, sources: [...(r.sources ?? []), dossier] }))
 }
 function verifier(chemin: string): string {
   const c = resolve(chemin)
@@ -49,7 +57,7 @@ function brancherPont() {
   ipcMain.handle('dialogue:dossier', async (_e, titre: string) => {
     const r = await dialog.showOpenDialog({ title: titre, properties: ['openDirectory'] })
     if (r.canceled || !r.filePaths[0]) return null
-    autorises.add(resolve(r.filePaths[0]))
+    await memoriserSource(r.filePaths[0])
     return r.filePaths[0]
   })
   ipcMain.handle('dialogue:fichier', async (_e, titre: string, extensions: string[]) => {
@@ -119,12 +127,13 @@ function brancherPont() {
   ipcMain.handle('journal:ajouter', (_e, d: string, r) => journalFichier(verifier(d)).ajouter(r))
 }
 
-void app.whenReady().then(() => {
+void app.whenReady().then(async () => {
   // Aucune requête réseau : ni l'audio ni le texte d'un livre de bibliothèque ne quittent l'ordinateur.
   session.defaultSession.webRequest.onBeforeRequest((d, rappel) => {
     const ok = /^(file|data|blob|devtools):/.test(d.url) || (!!URL_DEV && d.url.startsWith(URL_DEV)) || (!!URL_DEV && d.url.startsWith(URL_DEV.replace(/^http/, 'ws')))
     rappel({ cancel: !ok })
   })
+  for (const d of (await lireReglages()).sources ?? []) autorises.add(resolve(d))
   brancherPont()
   creerFenetre()
   app.on('activate', () => BrowserWindow.getAllWindows().length === 0 && creerFenetre())
