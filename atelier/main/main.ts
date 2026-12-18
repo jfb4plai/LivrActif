@@ -8,8 +8,8 @@ import { executerHandy, fichierExiste, globSimple } from './handy-ipc'
 import { dossierProjet, journalFichier, lireProjet, sauverProjet } from './projet'
 
 const URL_DEV = process.env.ATELIER_DEV_URL
-// Délai large tant que la mesure de Handy (tâche 2) n'a pas fixé le temps réel par clip.
-const DELAI_HANDY_MS = 180_000
+// Mesuré (docs/atelier-mesure-handy.md) : environ 2,4 s par clip de 8 s ; 60 s laissent une grande marge.
+const DELAI_HANDY_MS = 60_000
 
 const racineProjets = () => join(app.getPath('userData'), 'projets')
 const fichierReglages = () => join(app.getPath('userData'), 'reglages.json')
