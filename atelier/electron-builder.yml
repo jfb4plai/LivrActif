@@ -1,0 +1,24 @@
+appId: com.jfb4plai.livractif.atelier
+productName: LivrActif Atelier
+artifactName: LivrActif-Atelier-${version}.${ext}
+directories:
+  output: release
+files:
+  - dist/**
+  - package.json
+asar: true
+# Aucune signature ni notarisation (voir README : première ouverture par clic droit).
+mac:
+  target:
+    - target: dmg
+      arch: [arm64]
+  identity: null
+  category: public.app-category.education
+# Cible déclarée, construite sur le HP (la construction croisée depuis un Mac demande Wine, non vérifié).
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true

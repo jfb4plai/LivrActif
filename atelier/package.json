@@ -9,7 +9,9 @@
     "test": "vitest run",
     "build": "node build.mjs",
     "start": "node build.mjs && electron .",
-    "dist": "node build.mjs && electron-builder"
+    "dist": "node build.mjs && electron-builder --mac dmg --arm64 --config.directories.output=${LIVRACTIF_SORTIE:-$HOME/livractif-atelier-release}",
+    "dist:win": "node build.mjs && electron-builder --win nsis --x64 --config.directories.output=%LIVRACTIF_SORTIE%",
+    "check": "tsc --noEmit -p . && vitest run"
   },
   "devDependencies": {
     "electron": "^33.4.11",
