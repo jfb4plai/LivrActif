@@ -6,6 +6,7 @@ import { Bibliotheque } from './bibliotheque'
 import { Fournisseur } from './contexte'
 import { EcranBibliotheque } from './EcranBibliotheque'
 import { construireZip } from '../core/zip'
+import { chiffrer } from '../core/conteneur'
 import type { Livre } from '../core/format'
 
 vi.mock('./telecharger', () => ({ telechargerTexte: vi.fn() }))
@@ -138,5 +139,47 @@ describe('EcranBibliotheque', () => {
     const dialogue = screen.getByRole('dialog', { name: /aide de l.appareil/i })
     await user.click(within(dialogue).getByRole('button', { name: 'Fermer' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  describe('livre protégé par mot de passe', () => {
+    const protege = async (l: Livre = livre(), mdp = 'bon mot de passe') =>
+      new File([await chiffrer(new Blob([construireZip(l, [new Uint8Array(1000)]) as BlobPart]), mdp)], 'livre-E07.zip')
+
+    it('demande le mot de passe, puis ajoute le livre', async () => {
+      const { user } = await monter()
+      await user.upload(champ(), await protege())
+      expect(await screen.findByRole('dialog', { name: 'Ce livre est protégé' })).toBeInTheDocument()
+      await user.type(screen.getByLabelText('Mot de passe du livre'), 'bon mot de passe{Enter}')
+      expect(await screen.findByRole('heading', { name: 'Le Passeur' })).toBeInTheDocument()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    }, 30_000)
+
+    it('mauvais mot de passe : message, nouvel essai, puis succès', async () => {
+      const { user } = await monter()
+      await user.upload(champ(), await protege())
+      await user.type(await screen.findByLabelText('Mot de passe du livre'), 'faux{Enter}')
+      expect(await screen.findByText('Mot de passe incorrect. Réessayer.')).toBeInTheDocument()
+      expect(screen.getByText('Essai 2 sur 3')).toBeInTheDocument()
+      await user.type(screen.getByLabelText('Mot de passe du livre'), 'bon mot de passe{Enter}')
+      expect(await screen.findByRole('heading', { name: 'Le Passeur' })).toBeInTheDocument()
+    }, 30_000)
+
+    it('annuler la demande n’affiche aucune erreur et n’ajoute rien', async () => {
+      const { user } = await monter()
+      await user.upload(champ(), await protege())
+      await user.click(await screen.findByRole('button', { name: 'Annuler' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: 'Le Passeur' })).not.toBeInTheDocument()
+    })
+
+    it('fichier abîmé : le message dit de demander un nouveau fichier', async () => {
+      const { user } = await monter()
+      const f = await protege()
+      const octets = new Uint8Array(await f.arrayBuffer())
+      await user.upload(champ(), new File([octets.subarray(0, octets.length - 25) as BlobPart], 'x.zip'))
+      await user.type(await screen.findByLabelText('Mot de passe du livre'), 'bon mot de passe{Enter}')
+      expect(await screen.findByRole('alert')).toHaveTextContent('Le fichier est abîmé. Demandez-en un nouveau à votre enseignant.')
+    }, 30_000)
   })
 })

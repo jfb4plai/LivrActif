@@ -3,7 +3,8 @@ import 'fake-indexeddb/auto'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { zipSync, strToU8 } from 'fflate'
 import { Bibliotheque } from './bibliotheque'
-import { importerLivre, lireZipLivre } from './import-zip'
+import { ErreurImportAnnule, importerLivre, lireZipLivre } from './import-zip'
+import { chiffrer } from '../core/conteneur'
 import { construireZip } from '../core/zip'
 import { ErreurFormat, type Livre } from '../core/format'
 
@@ -119,5 +120,74 @@ describe('importerLivre', () => {
     await importerLivre(b, zip())
     expect(espion).not.toHaveBeenCalled()
     vi.unstubAllGlobals()
+  })
+})
+
+describe('importerLivre : fichier protégé', () => {
+  const protege = (l = livre(), mdp = 'bon mot de passe') => chiffrer(zip(l), mdp)
+
+  it('un fichier protégé sans moyen de demander le mot de passe est refusé clairement', async () => {
+    const b = await bib()
+    await expect(importerLivre(b, await protege())).rejects.toThrow(/protégé par un mot de passe/)
+  })
+
+  it('demande le mot de passe, déchiffre et importe', async () => {
+    const b = await bib()
+    const demander = vi.fn(async () => 'bon mot de passe')
+    expect(await importerLivre(b, await protege(), demander)).toBe('IMP-1')
+    expect(demander).toHaveBeenCalledWith(1, undefined)
+    expect((await b.livre('IMP-1'))?.titre).toBe('Essai')
+  }, 30_000)
+
+  it('mauvais mot de passe : redemande avec le message, puis réussit au 2e essai', async () => {
+    const b = await bib()
+    const demander = vi.fn().mockResolvedValueOnce('faux').mockResolvedValueOnce('bon mot de passe')
+    expect(await importerLivre(b, await protege(), demander)).toBe('IMP-1')
+    expect(demander).toHaveBeenNthCalledWith(2, 2, 'Mot de passe incorrect. Réessayer.')
+  }, 30_000)
+
+  it('3 mots de passe faux : abandon, rien n’est enregistré', async () => {
+    const b = await bib()
+    const demander = vi.fn(async () => 'faux')
+    await expect(importerLivre(b, await protege(), demander)).rejects.toThrow(/Mot de passe incorrect/)
+    expect(demander).toHaveBeenCalledTimes(3)
+    expect(await b.lister()).toEqual([])
+  }, 60_000)
+
+  it('l’élève annule la demande : ErreurImportAnnule, rien n’est enregistré', async () => {
+    const b = await bib()
+    await expect(importerLivre(b, await protege(), async () => null)).rejects.toBeInstanceOf(ErreurImportAnnule)
+    expect(await b.lister()).toEqual([])
+  })
+
+  it('fichier protégé abîmé : message « abîmé », sans redemander', async () => {
+    const b = await bib()
+    const entier = new Uint8Array(await (await protege()).arrayBuffer())
+    const tronque = new Blob([entier.subarray(0, entier.length - 30) as BlobPart])
+    const demander = vi.fn(async () => 'bon mot de passe')
+    await expect(importerLivre(b, tronque, demander)).rejects.toThrow('Le fichier est abîmé. Demandez-en un nouveau à votre enseignant.')
+    expect(demander).toHaveBeenCalledTimes(1)
+  }, 30_000)
+
+  it('un échec laisse l’ancienne version du livre', async () => {
+    const b = await bib()
+    await importerLivre(b, zip(livre('Ancien')))
+    const e = importerLivre(b, await protege(livre('Nouveau')), async () => 'faux')
+    await expect(e).rejects.toThrow()
+    expect((await b.livre('IMP-1'))?.titre).toBe('Ancien')
+  }, 60_000)
+
+  it('un livre protégé remplace l’ancienne version quand le mot de passe est bon', async () => {
+    const b = await bib()
+    await importerLivre(b, zip(livre('Ancien')))
+    await importerLivre(b, await protege(livre('Nouveau')), async () => 'bon mot de passe')
+    expect((await b.livre('IMP-1'))?.titre).toBe('Nouveau')
+  }, 30_000)
+
+  it('un zip non protégé continue de s’importer sans rien demander', async () => {
+    const b = await bib()
+    const demander = vi.fn()
+    await importerLivre(b, zip(), demander)
+    expect(demander).not.toHaveBeenCalled()
   })
 })

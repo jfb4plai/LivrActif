@@ -5,7 +5,8 @@ import { ErreurStockage } from './bibliotheque'
 import { exporterNotes } from './annotations'
 import { useContexte } from './contexte'
 import { formaterDuree, formaterOctets, nomFichierNotes } from './formats'
-import { importerLivre } from './import-zip'
+import { DemandeMotDePasse } from './DemandeMotDePasse'
+import { ErreurImportAnnule, importerLivre } from './import-zip'
 import { PanneauAideAppareil } from './PanneauAideAppareil'
 import { telechargerTexte } from './telecharger'
 
@@ -18,6 +19,7 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
   const [message, setMessage] = useState<string | null>(null)
   const [aideOuverte, setAideOuverte] = useState(false)
   const entree = useRef<HTMLInputElement>(null)
+  const [demande, setDemande] = useState<{ essai: number; erreur?: string; repondre(mdp: string | null): void } | null>(null)
 
   const rafraichir = useCallback(async () => setLivres(await bib.lister()), [bib])
   useEffect(() => {
@@ -30,15 +32,17 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
     setMessage(null)
     setImportEnCours(true)
     try {
-      await importerLivre(bib, fichier)
+      await importerLivre(bib, fichier, (essai, erreur) => new Promise((repondre) => setDemande({ essai, erreur, repondre })))
       await rafraichir()
     } catch (e) {
+      if (e instanceof ErreurImportAnnule) return
       setErreur(
         e instanceof ErreurFormat || e instanceof ErreurStockage
           ? e.message
           : 'Le livre n’a pas pu être importé. Réessayez, ou demandez un nouveau fichier à votre enseignant.',
       )
     } finally {
+      setDemande(null)
       setImportEnCours(false)
       if (entree.current) entree.current.value = ''
     }
@@ -92,7 +96,10 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
         <p style={{ marginTop: 8, color: 'var(--text2)' }}>
           Choisissez le fichier .zip que votre enseignant vous a remis. Le livre reste sur cet appareil : rien n’est envoyé sur Internet.
         </p>
-        {importEnCours && (
+        {demande && (
+          <DemandeMotDePasse essai={demande.essai} erreur={demande.erreur} onValider={(m) => demande.repondre(m)} onAnnuler={() => demande.repondre(null)} />
+        )}
+        {importEnCours && !demande && (
           <div role="status" style={{ marginTop: 12 }}>
             <p>Ajout du livre en cours. Ne fermez pas cette page.</p>
             <progress aria-label="Ajout du livre en cours" style={{ width: '100%' }} />

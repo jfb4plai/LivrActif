@@ -1,5 +1,6 @@
 // Import d'un livre préparé (.zip) : tout est lu et vérifié AVANT la première écriture en base.
 import { Unzip, UnzipInflate, strFromU8, type UnzipFile } from 'fflate'
+import { dechiffrer, ErreurConteneur, estConteneurChiffre } from '../core/conteneur'
 import { ErreurFormat, validerLivre, type Livre } from '../core/format'
 import type { Bibliotheque } from './bibliotheque'
 
@@ -79,9 +80,43 @@ function concat(parts: Uint8Array[]): Uint8Array {
   return sortie
 }
 
-/** Lit, vérifie, puis enregistre. Renvoie l'id du livre. Lève ErreurFormat ou ErreurStockage. */
-export async function importerLivre(bib: Bibliotheque, fichier: Blob): Promise<string> {
-  const { livre, audios } = await lireZipLivre(fichier)
+/** L'élève a fermé la demande de mot de passe : ce n'est pas une erreur à afficher. */
+export class ErreurImportAnnule extends Error {
+  constructor() {
+    super('Import annulé.')
+    this.name = 'ErreurImportAnnule'
+  }
+}
+
+const ESSAIS = 3
+/** Rend le mot de passe saisi, ou null si l'élève annule. `erreur` est le message du dernier essai raté. */
+export type DemanderMotDePasse = (essai: number, erreur?: string) => Promise<string | null>
+
+/** Rend le zip en clair : tel quel, ou déchiffré après demande du mot de passe (3 essais). */
+async function ouvrirFichier(fichier: Blob, demander?: DemanderMotDePasse): Promise<Blob> {
+  const debut = new Uint8Array(await fichier.slice(0, 8).arrayBuffer())
+  if (!estConteneurChiffre(debut)) return fichier
+  if (!demander) throw new ErreurFormat('Ce livre est protégé par un mot de passe. Ouvrez-le depuis l’écran « Mes livres ».')
+  let erreur: string | undefined
+  for (let essai = 1; essai <= ESSAIS; essai++) {
+    const mdp = await demander(essai, erreur)
+    if (mdp === null) throw new ErreurImportAnnule()
+    try {
+      return await dechiffrer(fichier, mdp)
+    } catch (e) {
+      if (!(e instanceof ErreurConteneur)) throw e
+      if (e.cause_ === 'abime') throw new ErreurFormat('Le fichier est abîmé. Demandez-en un nouveau à votre enseignant.')
+      if (e.cause_ === 'version') throw new ErreurFormat('Ce livre a été préparé avec une version plus récente de l’atelier. Demandez à votre enseignant un nouveau fichier.')
+      erreur = 'Mot de passe incorrect. Réessayer.'
+    }
+  }
+  throw new ErreurFormat('Mot de passe incorrect. Demandez-le à votre enseignant.')
+}
+
+/** Lit, vérifie, puis enregistre. Renvoie l'id du livre. Lève ErreurFormat, ErreurStockage ou ErreurImportAnnule.
+ *  Tout est lu et déchiffré avant la première écriture : un échec laisse l'ancienne version du livre. */
+export async function importerLivre(bib: Bibliotheque, fichier: Blob, demanderMotDePasse?: DemanderMotDePasse): Promise<string> {
+  const { livre, audios } = await lireZipLivre(await ouvrirFichier(fichier, demanderMotDePasse))
   await bib.enregistrer(livre, audios)
   return livre.id
 }
