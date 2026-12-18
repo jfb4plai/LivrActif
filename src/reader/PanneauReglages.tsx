@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Feuille } from './Feuille'
 import { COULEURS_PHRASE, LIMITES, REGLAGES_DEFAUT, variablesCss, type Ancrage, type Borne, type CouleurPhrase, type Defilement, type Fond, type Police, type Reglages } from './reglages'
 
@@ -5,6 +6,9 @@ interface Props {
   reglages: Reglages
   onChange(r: Reglages): void
   onFermer(): void
+  /** Identifiant du contrôle à mettre en avant à l'ouverture (venu de la recherche de réglages). */
+  cible?: string
+  onAide?(): void
 }
 
 const POLICES: [Police, string][] = [
@@ -47,7 +51,18 @@ function arrondir(v: number, b: Borne): number {
 
 const fmt = (n: number, decimales: number) => n.toLocaleString('fr-BE', { minimumFractionDigits: decimales, maximumFractionDigits: decimales })
 
-export function PanneauReglages({ reglages, onChange, onFermer }: Props) {
+export function PanneauReglages({ reglages, onChange, onFermer, cible, onAide }: Props) {
+  // Feuille met le focus sur son cadre à l'ouverture : on attend qu'elle ait fini avant d'aller au réglage demandé.
+  useEffect(() => {
+    if (!cible) return
+    const t = setTimeout(() => {
+      const el = document.getElementById(cible)
+      el?.focus()
+      el?.scrollIntoView?.({ block: 'center' })
+    }, 0)
+    return () => clearTimeout(t)
+  }, [cible])
+
   const aide = { color: 'var(--text2)', fontSize: 16, marginTop: 4 } as const
   const champ = { marginBottom: '1.25rem' } as const
 
@@ -188,6 +203,12 @@ export function PanneauReglages({ reglages, onChange, onFermer }: Props) {
           Rétablir les réglages d’origine
         </button>
       <p style={aide}>La vitesse de la voix se règle dans la barre de lecture et n’est pas modifiée.</p>
+      {onAide && (
+        <div style={{ marginTop: '1.25rem' }}>
+          <button className="plai-btn-ghost" type="button" onClick={onAide}>Aide de l’appareil</button>
+          <p style={aide}>Lecteur d’écran, texte plus grand, raccourcis : comment régler votre téléphone ou votre ordinateur.</p>
+        </div>
+      )}
     </Feuille>
   )
 }

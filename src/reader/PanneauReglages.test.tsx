@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { useState } from 'react'
+import { waitFor } from '@testing-library/react'
 import { Bibliotheque } from './bibliotheque'
 import { Fournisseur, useContexte } from './contexte'
 import { PanneauReglages } from './PanneauReglages'
@@ -166,5 +167,17 @@ describe('réglages dans l’écran de lecture', () => {
     await user.selectOptions(screen.getByLabelText('Couleur de fond'), 'sombre')
     expect(document.documentElement.style.getPropertyValue('--lecture-fond')).toBe('#1a1814')
     expect(JSON.parse(donnees.get('livractif.reglages') ?? 'null')).toMatchObject({ taille: 30, fond: 'sombre' })
+  })
+
+  it('s’ouvre sur le réglage demandé : le focus y va', async () => {
+    render(<PanneauReglages reglages={REGLAGES_DEFAUT} onChange={vi.fn()} onFermer={vi.fn()} cible="reg-defilement" />)
+    await waitFor(() => expect(document.activeElement?.id).toBe('reg-defilement'))
+  })
+
+  it('un bouton mène à l’aide de l’appareil', async () => {
+    const onAide = vi.fn()
+    render(<PanneauReglages reglages={REGLAGES_DEFAUT} onChange={vi.fn()} onFermer={vi.fn()} onAide={onAide} />)
+    await userEvent.setup().click(screen.getByRole('button', { name: /aide de l.appareil/i }))
+    expect(onAide).toHaveBeenCalled()
   })
 })

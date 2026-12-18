@@ -17,8 +17,9 @@ const phrases = aplatirPhrases(livre)
 function monter(courante: number) {
   const onChoisir = vi.fn()
   const onEcouter = vi.fn()
-  render(<PanneauRecherche livre={livre} phrases={phrases} courante={courante} onChoisir={onChoisir} onEcouter={onEcouter} onFermer={vi.fn()} />)
-  return { onChoisir, onEcouter, user: userEvent.setup() }
+  const onReglage = vi.fn()
+  render(<PanneauRecherche livre={livre} phrases={phrases} courante={courante} onChoisir={onChoisir} onEcouter={onEcouter} onReglage={onReglage} onFermer={vi.fn()} />)
+  return { onChoisir, onEcouter, onReglage, user: userEvent.setup() }
 }
 
 describe('PanneauRecherche : retrouver un personnage', () => {
@@ -88,5 +89,31 @@ describe('PanneauRecherche : retrouver un personnage', () => {
   it('l’aide explique les références multiples', () => {
     monter(0)
     expect(screen.getByLabelText(/rechercher dans le livre/i)).toHaveAccessibleDescription(/virgule/i)
+  })
+
+  it('trouve aussi un réglage par son nom ou par une idée, et l’ouvre', async () => {
+    const { user, onReglage } = monter(0)
+    await user.type(screen.getByLabelText(/rechercher dans le livre/i), 'trop petit')
+    const groupe = screen.getByRole('group', { name: /réglages correspondants/i })
+    await user.click(within(groupe).getByRole('button', { name: /taille du texte/i }))
+    expect(onReglage).toHaveBeenCalledWith('reg-taille')
+  })
+
+  it('annonce le nombre de réglages et de passages', async () => {
+    const { user } = monter(0)
+    await user.type(screen.getByLabelText(/rechercher dans le livre/i), 'trop petit')
+    expect(screen.getByRole('status')).toHaveTextContent(/1 réglage/)
+    expect(screen.getByRole('status')).toHaveTextContent(/aucun passage trouvé/i)
+  })
+
+  it('pas de réglages proposés pour un nom de personnage', async () => {
+    const { user } = monter(0)
+    await user.type(screen.getByLabelText(/rechercher dans le livre/i), 'Jonas')
+    expect(screen.queryByRole('group', { name: /réglages correspondants/i })).not.toBeInTheDocument()
+  })
+
+  it('l’aide explique la dictée par le micro du clavier', () => {
+    monter(0)
+    expect(screen.getByLabelText(/rechercher dans le livre/i)).toHaveAccessibleDescription(/micro/i)
   })
 })

@@ -47,3 +47,11 @@ Réglages :
 - [ ] Taille 72 px : aucun texte coupé, boutons restent accessibles.
 - [ ] Phrase lue « ardoise » sur page sombre : lisible, pas éblouissante.
 
+## Contrôles à ajouter (recherche de réglages, aide de l'appareil)
+
+À faire par Jean-François, sur appareil réel :
+- iPhone : dans « Rechercher dans le livre », toucher le micro du clavier, dire « trop petit » : le bouton « Régler : Taille du texte » apparaît-il ? La dictée fonctionne-t-elle en français ?
+- Android : même essai avec le micro du clavier.
+- Aide de l'appareil (écran d'accueil et réglages) : suivre les étapes affichées pour VoiceOver (iPhone), TalkBack (Android) et vérifier que chaque nom de menu et chaque raccourci (triple clic bouton latéral ; volume haut + bas 3 s) existent vraiment sur votre appareil. Ces étapes n'ont pas été vérifiées sur appareil.
+- Vocabulaire de la recherche de réglages (`src/reader/reglages-index.ts`) : noter les mots essayés qui ne trouvent rien, pour les ajouter. Vocabulaire écrit à la main, hors corpus RISS.
+

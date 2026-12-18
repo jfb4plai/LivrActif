@@ -12,6 +12,7 @@ import { PanneauNotes } from './PanneauNotes'
 import { telechargerTexte } from './telecharger'
 import { PanneauChapitres } from './PanneauChapitres'
 import { PanneauRecherche } from './PanneauRecherche'
+import { PanneauAideAppareil } from './PanneauAideAppareil'
 import { PanneauReglages } from './PanneauReglages'
 import { PhraseSeule } from './PhraseSeule'
 import { TexteChapitre } from './TexteChapitre'
@@ -49,7 +50,8 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
   const indexInitial = Math.max(0, phrases.findIndex((p) => p.id === position))
   const l = useLecteur(livre, bib, indexInitial)
   const { reglages, changerReglages } = useContexte()
-  const [panneau, setPanneau] = useState<'reglages' | 'chapitres' | 'recherche' | 'notes' | null>(null)
+  const [panneau, setPanneau] = useState<'reglages' | 'chapitres' | 'recherche' | 'notes' | 'aide' | null>(null)
+  const [cibleReglage, setCibleReglage] = useState<string | undefined>()
   const historique = useRef(new Historique())
   const [annotations, setAnnotations] = useState<Annotation[]>([])
   const [menu, setMenu] = useState<number | null>(null)
@@ -113,6 +115,19 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
     setPanneau(null)
     setNbHistorique(historique.current.taille)
     l.lire(index)
+  }
+
+  /** Ouvre le réglage trouvé par la recherche, ou l'aide de l'appareil. La vitesse vit dans la barre audio. */
+  function ouvrirReglage(cible: string) {
+    if (cible === 'aide-appareil') {
+      setPanneau('aide')
+    } else if (cible === 'vitesse') {
+      setPanneau(null)
+      setTimeout(() => document.getElementById('vitesse')?.focus(), 0)
+    } else {
+      setCibleReglage(cible)
+      setPanneau('reglages')
+    }
   }
 
   function revenir() {
@@ -196,9 +211,15 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
         onPrecedente={l.precedente}
         onSuivante={l.suivante}
         onVitesse={l.fixerVitesse}
-        onReglages={() => setPanneau('reglages')}
+        onReglages={() => {
+          setCibleReglage(undefined)
+          setPanneau('reglages')
+        }}
       />
-      {panneau === 'reglages' && <PanneauReglages reglages={reglages} onChange={changerReglages} onFermer={() => setPanneau(null)} />}
+      {panneau === 'reglages' && (
+        <PanneauReglages reglages={reglages} onChange={changerReglages} onFermer={() => setPanneau(null)} cible={cibleReglage} onAide={() => setPanneau('aide')} />
+      )}
+      {panneau === 'aide' && <PanneauAideAppareil onFermer={() => setPanneau(null)} />}
       {panneau === 'chapitres' && <PanneauChapitres chapitres={chapitres} courant={chapitre} onChoisir={aller} onFermer={() => setPanneau(null)} />}
       {panneau === 'notes' && (
         <PanneauNotes
@@ -226,7 +247,7 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
           onFermer={() => setMenu(null)}
         />
       )}
-      {panneau === 'recherche' && <PanneauRecherche livre={livre} phrases={phrases} courante={l.phraseCourante} onChoisir={aller} onEcouter={ecouterDepuis} onFermer={() => setPanneau(null)} />}
+      {panneau === 'recherche' && <PanneauRecherche livre={livre} phrases={phrases} courante={l.phraseCourante} onChoisir={aller} onEcouter={ecouterDepuis} onReglage={ouvrirReglage} onFermer={() => setPanneau(null)} />}
     </div>
   )
 }

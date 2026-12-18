@@ -6,6 +6,7 @@ import { exporterNotes } from './annotations'
 import { useContexte } from './contexte'
 import { formaterDuree, formaterOctets, nomFichierNotes } from './formats'
 import { importerLivre } from './import-zip'
+import { PanneauAideAppareil } from './PanneauAideAppareil'
 import { telechargerTexte } from './telecharger'
 
 export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) {
@@ -15,6 +16,7 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
   const [erreur, setErreur] = useState<string | null>(null)
   const [aSupprimer, setASupprimer] = useState<{ livre: ResumeLivre; nbNotes: number } | null>(null)
   const [message, setMessage] = useState<string | null>(null)
+  const [aideOuverte, setAideOuverte] = useState(false)
   const entree = useRef<HTMLInputElement>(null)
 
   const rafraichir = useCallback(async () => setLivres(await bib.lister()), [bib])
@@ -102,6 +104,11 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
         {message && <p role="status" style={{ marginTop: 12 }}>{message}</p>}
       </div>
 
+      <div style={{ margin: '0 0 1rem' }}>
+        <button className="plai-btn-ghost" type="button" onClick={() => setAideOuverte(true)}>Aide de l’appareil</button>
+        <p style={{ marginTop: 4, color: 'var(--text2)' }}>Lecteur d’écran, texte plus grand, raccourcis : comment régler votre téléphone ou votre ordinateur.</p>
+      </div>
+
       <ul style={{ listStyle: 'none' }}>
         {(livres ?? []).map((l) => (
           <li key={l.id} className="plai-card" style={{ marginTop: 12 }}>
@@ -138,6 +145,7 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
           </div>
         </div>
       )}
+      {aideOuverte && <PanneauAideAppareil onFermer={() => setAideOuverte(false)} />}
     </section>
   )
 }

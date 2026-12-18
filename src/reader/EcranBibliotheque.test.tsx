@@ -131,4 +131,12 @@ describe('EcranBibliotheque', () => {
     expect(await screen.findByText(/aucune note à exporter/i)).toBeInTheDocument()
     expect(telechargerTexte).not.toHaveBeenCalled()
   })
+
+  it('un bouton ouvre l’aide de l’appareil dès l’écran d’accueil, et Fermer la referme', async () => {
+    const { user } = await monter()
+    await user.click(screen.getByRole('button', { name: /aide de l.appareil/i }))
+    const dialogue = screen.getByRole('dialog', { name: /aide de l.appareil/i })
+    await user.click(within(dialogue).getByRole('button', { name: 'Fermer' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
 })

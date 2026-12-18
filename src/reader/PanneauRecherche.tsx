@@ -3,14 +3,17 @@ import type { Livre, PhraseIndexee } from '../core/format'
 import { Feuille } from './Feuille'
 import { rechercher } from './historique'
 import { indexerNoms, nomsDansPhrase } from './noms'
+import { chercherReglages } from './reglages-index'
 
-export function PanneauRecherche({ livre, phrases, courante, onChoisir, onEcouter, onFermer }: {
+export function PanneauRecherche({ livre, phrases, courante, onChoisir, onEcouter, onReglage, onFermer }: {
   livre: Livre
   phrases: PhraseIndexee[]
   /** Index de la phrase en cours : sert à proposer ses noms et à limiter la recherche à ce qui précède. */
   courante: number
   onChoisir(indexPhrase: number): void
   onEcouter(indexPhrase: number): void
+  /** Ouvre un réglage (identifiant du contrôle) ou l'aide de l'appareil. */
+  onReglage(cible: string): void
   onFermer(): void
 }) {
   const [requete, setRequete] = useState('')
@@ -18,6 +21,7 @@ export function PanneauRecherche({ livre, phrases, courante, onChoisir, onEcoute
   const index = useMemo(() => indexerNoms(phrases), [phrases])
   const noms = useMemo(() => nomsDansPhrase(phrases[courante]?.texte ?? '', index), [phrases, courante, index])
   const resultats = useMemo(() => rechercher(phrases, requete, avant ? { avant: courante } : {}), [phrases, requete, avant, courante])
+  const reglages = useMemo(() => chercherReglages(requete), [requete])
   const assez = requete.split(/[,;]|\s+ou\s+/i).some((t) => t.trim().length >= 3)
   const aide = { color: 'var(--text2)', marginTop: 4 } as const
 
@@ -48,14 +52,14 @@ export function PanneauRecherche({ livre, phrases, courante, onChoisir, onEcoute
           id="recherche"
           type="search"
           className="plai-input"
-          placeholder="ex. : Jonas, le Receveur"
+          placeholder="ex. : Jonas, le Receveur, ou : trop petit"
           value={requete}
           onChange={(e) => setRequete(e.target.value)}
           aria-describedby="aide-recherche"
           autoComplete="off"
         />
         <p id="aide-recherche" style={aide}>
-          Sans tenir compte des accents ni des majuscules. Pour un personnage qui porte plusieurs noms, séparez-les par une virgule ou par « ou » : Jonas, le Receveur. Tapez au moins 3 lettres par nom.
+          Sans tenir compte des accents ni des majuscules. Pour un personnage qui porte plusieurs noms, séparez-les par une virgule ou par « ou » : Jonas, le Receveur. Tapez au moins 3 lettres par nom. Cherche aussi dans les réglages : « trop petit », « le texte bouge ». Pour dicter, touchez le micro du clavier de votre téléphone.
         </p>
       </div>
 
@@ -65,8 +69,21 @@ export function PanneauRecherche({ livre, phrases, courante, onChoisir, onEcoute
       </div>
 
       {requete.trim() !== '' && !assez && <p>Tapez au moins 3 lettres.</p>}
-      {assez && (
+      {reglages.length > 0 && (
+        <div role="group" aria-labelledby="titre-reglages" style={{ marginBottom: '1rem' }}>
+          <p id="titre-reglages" className="plai-label">Réglages correspondants</p>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {reglages.map((r) => (
+              <button key={r.cible} type="button" className="plai-btn-ghost" onClick={() => onReglage(r.cible)}>
+                {r.cible === 'aide-appareil' ? 'Ouvrir' : 'Régler'} : {r.nom}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {(assez || reglages.length > 0) && (
         <p role="status" style={{ marginBottom: 8 }}>
+          {reglages.length > 0 && `${reglages.length} réglage${reglages.length > 1 ? 's' : ''} trouvé${reglages.length > 1 ? 's' : ''}. `}
           {resultats.length === 0
             ? 'Aucun passage trouvé.'
             : `${resultats.length} passage${resultats.length > 1 ? 's' : ''} trouvé${resultats.length > 1 ? 's' : ''}${avant ? ', le plus récent d’abord' : ''}.`}

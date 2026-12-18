@@ -288,3 +288,41 @@ describe('EcranLecture : confort visuel', () => {
     expect(document.querySelectorAll('[aria-current="true"]')).toHaveLength(1)
   })
 })
+
+describe('EcranLecture : recherche de réglages et aide de l’appareil', () => {
+  async function chercher(texte: string) {
+    const m = await monter()
+    await m.user.click(screen.getByRole('button', { name: 'Rechercher' }))
+    await m.user.type(screen.getByLabelText(/rechercher dans le livre/i), texte)
+    return m
+  }
+
+  it('« taille » : le bouton ferme la recherche et ouvre les réglages sur la taille', async () => {
+    const { user } = await chercher('taille')
+    await user.click(screen.getByRole('button', { name: /régler.*taille du texte/i }))
+    expect(screen.queryByRole('dialog', { name: 'Recherche' })).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Réglages de lecture' })).toBeInTheDocument()
+    await waitFor(() => expect(document.activeElement?.id).toBe('reg-taille'))
+  })
+
+  it('« voiceover » ouvre l’aide de l’appareil', async () => {
+    const { user } = await chercher('voiceover')
+    await user.click(screen.getByRole('button', { name: /aide de l.appareil/i }))
+    expect(screen.getByRole('dialog', { name: /aide de l.appareil/i })).toBeInTheDocument()
+  })
+
+  it('« vitesse » met le focus sur le réglage de la vitesse, dans la barre audio', async () => {
+    const { user } = await chercher('trop vite')
+    await user.click(screen.getByRole('button', { name: /régler.*vitesse/i }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(document.activeElement?.id).toBe('vitesse'))
+  })
+
+  it('depuis les réglages, un bouton ouvre l’aide de l’appareil', async () => {
+    const { user } = await monter()
+    await user.click(screen.getByRole('button', { name: 'Réglages' }))
+    await user.click(screen.getByRole('button', { name: /aide de l.appareil/i }))
+    expect(screen.getByRole('dialog', { name: /aide de l.appareil/i })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Réglages de lecture' })).not.toBeInTheDocument()
+  })
+})
