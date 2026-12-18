@@ -8,7 +8,7 @@ import { projetEssai } from './fixture-projet'
 import { PanneauDictionnaire } from './PanneauDictionnaire'
 
 let projet: Projet
-let api: ApiAtelier & Record<string, ReturnType<typeof vi.fn>>
+let api: Omit<ApiAtelier, 'choisirFichier' | 'lireFichier' | 'sauverProjet'> & Record<'choisirFichier' | 'lireFichier' | 'sauverProjet', ReturnType<typeof vi.fn>>
 const CSV = 'Firmin,Fermin,Fermaine\n"Savage, Sam",Sam Sauvage\n'
 beforeEach(async () => {
   const p = await projetEssai()
@@ -29,7 +29,7 @@ function Sonde() {
   return <p data-testid="textes">{p!.livre.chapitres.flatMap((c) => c.phrases).slice(0, 4).map((x) => `${x.texte}[${x.statut}]`).join(' | ')}</p>
 }
 function monter() {
-  render(<FournisseurAtelier api={api} initial={{ projet, dossier: '/p' }}><PanneauDictionnaire onFermer={() => {}} /><Sonde /></FournisseurAtelier>)
+  render(<FournisseurAtelier api={api as unknown as ApiAtelier} initial={{ projet, dossier: '/p' }}><PanneauDictionnaire onFermer={() => {}} /><Sonde /></FournisseurAtelier>)
   return userEvent.setup()
 }
 
