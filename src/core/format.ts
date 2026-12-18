@@ -35,6 +35,8 @@ export interface Livre {
   source: { type: 'daisy-texte' | 'daisy-audio' | 'epub'; editeur?: string; voix?: string }
   audios: string[]
   chapitres: Chapitre[]
+  /** Code anonyme de l'élève à qui le livre est destiné (facultatif, jamais un nom). */
+  destinataire?: string
 }
 
 export interface PhraseIndexee extends Phrase {
@@ -81,6 +83,7 @@ export function validerLivre(x: unknown): Livre {
   chaine(l, 'titre', 'Livre')
   if (typeof l.auteur !== 'string') throw new ErreurFormat('Livre : le champ « auteur » doit être un texte.')
   chaine(l, 'langue', 'Livre')
+  if (l.destinataire !== undefined && typeof l.destinataire !== 'string') throw new ErreurFormat('Livre : le champ « destinataire » doit être un texte.')
   const source = objet(l.source, 'Livre.source')
   if (!SOURCES.includes(source.type as string)) throw new ErreurFormat('Livre.source : type de source inconnu.')
   if (!Array.isArray(l.audios) || l.audios.some((a) => typeof a !== 'string' || a === '')) {

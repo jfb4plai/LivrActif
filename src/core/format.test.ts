@@ -73,6 +73,17 @@ describe('validerLivre', () => {
   })
 })
 
+describe('destinataire', () => {
+  it('accepte un destinataire facultatif (code anonyme) et le conserve', () => {
+    const l = { ...livreExemple(), destinataire: 'E07' }
+    expect(validerLivre(l).destinataire).toBe('E07')
+    expect(validerLivre(livreExemple()).destinataire).toBeUndefined()
+  })
+  it('refuse un destinataire qui n’est pas un texte', () => {
+    expect(() => validerLivre({ ...livreExemple(), destinataire: 7 })).toThrow(ErreurFormat)
+  })
+})
+
 describe('aplatirPhrases', () => {
   it('aplatit dans l’ordre avec index et chapitre', () => {
     const p = aplatirPhrases(livreExemple())
