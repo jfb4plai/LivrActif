@@ -1,0 +1,19 @@
+{
+  "name": "livractif-atelier",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Atelier LivrActif : transcrire un DAISY audio avec Handy, relire, exporter un livre préparé.",
+  "main": "dist/main.cjs",
+  "author": "Pôle territorial de Liège (PLAI)",
+  "scripts": {
+    "test": "vitest run",
+    "build": "node build.mjs",
+    "start": "node build.mjs && electron .",
+    "dist": "node build.mjs && electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "esbuild": "^0.25.0"
+  }
+}
