@@ -17,10 +17,10 @@ export interface EtatAtelier {
 
 const Contexte = createContext<EtatAtelier | null>(null)
 
-export function FournisseurAtelier({ api, children }: { api: ApiAtelier; children: ReactNode }) {
-  const [projet, setProjet] = useState<Projet | null>(null)
-  const [dossier, setDossier] = useState<string | null>(null)
-  const [page, aller] = useState<Page>('accueil')
+export function FournisseurAtelier({ api, children, initial }: { api: ApiAtelier; children: ReactNode; initial?: { projet: Projet; dossier: string; page?: Page } }) {
+  const [projet, setProjet] = useState<Projet | null>(initial?.projet ?? null)
+  const [dossier, setDossier] = useState<string | null>(initial?.dossier ?? null)
+  const [page, aller] = useState<Page>(initial?.page ?? 'accueil')
   const etat = useMemo<EtatAtelier>(
     () => ({
       api, projet, dossier, page, aller,

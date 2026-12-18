@@ -1,5 +1,6 @@
 import { FournisseurAtelier, useAtelier, type Page } from './contexte'
 import { EcranAccueil } from './EcranAccueil'
+import { EcranTranscription } from './EcranTranscription'
 import type { ApiAtelier } from './api'
 
 const ETAPES: { page: Page; nom: string }[] = [
@@ -24,7 +25,8 @@ function Cadre() {
           ))}
         </nav>
       </header>
-      <main>{page === 'accueil' && <EcranAccueil />}</main>
+      <main>{page === 'accueil' && <EcranAccueil />}
+        {page === 'transcription' && <EcranTranscription />}</main>
     </>
   )
 }
