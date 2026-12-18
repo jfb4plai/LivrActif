@@ -1,5 +1,5 @@
 import { Feuille } from './Feuille'
-import { LIMITES, REGLAGES_DEFAUT, variablesCss, type Borne, type Fond, type Police, type Reglages } from './reglages'
+import { FONDS_PHRASE, LIMITES, REGLAGES_DEFAUT, TEXTE_PHRASE, variablesCss, type Borne, type CouleurPhrase, type Fond, type Police, type Reglages } from './reglages'
 
 interface Props {
   reglages: Reglages
@@ -18,6 +18,14 @@ const FONDS: [Fond, string][] = [
   ['creme', 'Crème'],
   ['jaune', 'Jaune pâle'],
   ['sombre', 'Sombre'],
+]
+
+const PHRASES: [CouleurPhrase, string][] = [
+  ['ambre', 'Ambre (par défaut)'],
+  ['bleu', 'Bleu clair'],
+  ['vert', 'Vert clair'],
+  ['rose', 'Rose clair'],
+  ['gris', 'Gris clair'],
 ]
 
 /** Rabat dans les bornes et aligne sur le pas, sans erreur de virgule flottante. */
@@ -76,6 +84,17 @@ export function PanneauReglages({ reglages, onChange, onFermer }: Props) {
           <p id="aide-fond" style={aide}>Change la couleur de la page de lecture. Les lettres s’adaptent pour rester lisibles.</p>
         </div>
 
+        <div style={champ}>
+          <label htmlFor="reg-phrase" className="plai-label">Couleur de la phrase lue</label>
+          <select id="reg-phrase" className="plai-input" value={reglages.phrase} aria-describedby="aide-phrase"
+            onChange={(e) => onChange({ ...reglages, phrase: e.target.value as CouleurPhrase })}>
+            {PHRASES.map(([v, nom]) => <option key={v} value={v}>{nom}</option>)}
+          </select>
+          <p id="aide-phrase" style={aide}>
+            Colore la phrase que la voix est en train de lire, pour suivre sans perdre sa place. Le texte y reste sombre et lisible (fort contraste), et un contour entoure toujours la phrase, quelle que soit la couleur choisie.
+          </p>
+        </div>
+
         <div
           data-apercu
           style={{
@@ -90,7 +109,15 @@ export function PanneauReglages({ reglages, onChange, onFermer }: Props) {
           }}
         >
           <p><strong>Aperçu</strong></p>
-          <p>On était presque en décembre, et l’appréhension de Jonas grandissait.</p>
+          <p>
+            <span
+              data-apercu-phrase
+              style={{ background: FONDS_PHRASE[reglages.phrase], color: TEXTE_PHRASE, outline: '3px solid ' + variablesCss(reglages)['--lecture-contour'], outlineOffset: 1, borderRadius: 4 }}
+            >
+              On était presque en décembre, et l’appréhension de Jonas grandissait.
+            </span>{' '}
+            Le jour de la Cérémonie approchait.
+          </p>
         </div>
 
         <button className="plai-btn-ghost" type="button" onClick={() => onChange({ ...REGLAGES_DEFAUT, vitesse: reglages.vitesse })}>

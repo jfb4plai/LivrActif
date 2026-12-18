@@ -85,8 +85,16 @@ export function TexteChapitre({ phrases, courante, onToucher, onOptions, annotat
         }}
         style={{
           ...resetBouton,
-          // Phrase lue : contour net + fond ambre (texte sombre, lisible sur tous les fonds). Un surlignage de l'élève garde sa couleur.
-          ...(estCourante ? { outline: '3px solid #0f6e56', outlineOffset: 1, borderRadius: 4, background: '#fde68a', color: '#1a1814' } : {}),
+          // Phrase lue : contour net + fond choisi dans les réglages (texte sombre, contrastes vérifiés dans reglages.test.ts). Un surlignage de l'élève garde sa couleur.
+          ...(estCourante
+            ? {
+                outline: '3px solid var(--lecture-contour, #0f6e56)',
+                outlineOffset: 1,
+                borderRadius: 4,
+                background: 'var(--lecture-phrase, #fde68a)',
+                color: 'var(--lecture-phrase-texte, #1a1814)',
+              }
+            : {}),
           ...(s
             ? {
                 background: s.fond,

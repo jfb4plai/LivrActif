@@ -32,10 +32,24 @@ async function ouvrir(props: Parameters<typeof Hote>[0] = {}) {
 describe('PanneauReglages', () => {
   it('un contrôle par réglage avec un label et un texte d’aide relié', async () => {
     await ouvrir()
-    for (const nom of ['Police', 'Taille du texte', 'Espace entre les lignes', 'Couleur de fond']) {
+    for (const nom of ['Police', 'Taille du texte', 'Espace entre les lignes', 'Couleur de fond', 'Couleur de la phrase lue']) {
       const c = screen.getByLabelText(nom)
       expect(c).toHaveAccessibleDescription(/.{25,}/)
     }
+  })
+
+  it('la couleur de la phrase lue : cinq choix, onChange, aperçu et aide qui parle de contraste', async () => {
+    const onChange = vi.fn()
+    await ouvrir({ onChange })
+    const choix = screen.getByLabelText('Couleur de la phrase lue')
+    expect(within(choix).getAllByRole('option')).toHaveLength(5)
+    expect(choix).toHaveAccessibleDescription(/contraste|lisible/i)
+    expect((choix as HTMLSelectElement).value).toBe('ambre')
+    fireEvent.change(choix, { target: { value: 'bleu' } })
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ phrase: 'bleu' }))
+    const exemple = document.querySelector('[data-apercu-phrase]') as HTMLElement
+    expect(exemple).not.toBeNull()
+    expect(exemple.style.background).toMatch(/#bfdbfe|rgb\(191, 219, 254\)/i)
   })
 
   it('la taille appelle onChange avec une valeur dans les bornes et sur le pas', async () => {
@@ -93,7 +107,7 @@ describe('PanneauReglages', () => {
 
   it('« Rétablir les réglages d’origine » remet les valeurs par défaut', async () => {
     const onChange = vi.fn()
-    const user = await ouvrir({ depart: { police: 'lexend', taille: 34, interligne: 2.2, fond: 'sombre', vitesse: 0.8 }, onChange })
+    const user = await ouvrir({ depart: { police: 'lexend', taille: 34, interligne: 2.2, fond: 'sombre', phrase: 'rose', vitesse: 0.8 }, onChange })
     await user.click(screen.getByRole('button', { name: /rétablir les réglages d.origine/i }))
     expect(onChange).toHaveBeenLastCalledWith({ ...REGLAGES_DEFAUT, vitesse: 0.8 })
   })

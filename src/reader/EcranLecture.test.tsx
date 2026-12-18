@@ -81,6 +81,13 @@ describe('EcranLecture', () => {
     expect(courantes[0]).toHaveTextContent('Il avait peur.')
   })
 
+  it('la phrase lue prend sa couleur et son contour dans les réglages (variables CSS)', async () => {
+    await monter(livre(), 'p3')
+    const style = document.querySelector('[aria-current="true"]')!.getAttribute('style') ?? ''
+    expect(style).toContain('var(--lecture-phrase')
+    expect(style).toContain('var(--lecture-contour')
+  })
+
   it('regroupe les phrases en paragraphes et met les titres en titre', async () => {
     await monter()
     expect(screen.getByText('On était presque en décembre.').closest('p')).toBe(screen.getByText('Il avait peur.').closest('p'))
