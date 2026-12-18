@@ -7,12 +7,12 @@ const stock = (valeur: string | null) => ({ getItem: (k: string) => (k === 'livr
 describe('réglages de lecture', () => {
   it('valeurs par défaut sans stockage', () => {
     expect(chargerReglages(stock(null))).toEqual(REGLAGES_DEFAUT)
-    expect(REGLAGES_DEFAUT).toEqual({ police: 'systeme', taille: 20, interligne: 1.6, fond: 'clair', phrase: 'ambre', vitesse: 1 })
+    expect(REGLAGES_DEFAUT).toEqual({ police: 'systeme', taille: 20, interligne: 1.6, fond: 'clair', phrase: 'ambre', espLettres: 0, espMots: 0, defilement: 'continu', ancrage: 'milieu', unePhrase: false, vitesse: 1 })
   })
 
   it('recharge ce qui a été enregistré', () => {
     let vu = ''
-    const r: Reglages = { police: 'lexend', taille: 28, interligne: 2, fond: 'creme', phrase: 'bleu', vitesse: 0.8 }
+    const r: Reglages = { police: 'lexend', taille: 28, interligne: 2, fond: 'creme', phrase: 'bleu', espLettres: 0.12, espMots: 0.3, defilement: 'page', ancrage: 'haut', unePhrase: true, vitesse: 0.8 }
     enregistrerReglages(r, { setItem: (k, v) => { expect(k).toBe('livractif.reglages'); vu = v } })
     expect(chargerReglages(stock(vu))).toEqual(r)
   })
@@ -77,7 +77,7 @@ describe('réglages de lecture', () => {
 })
 
 // Contraste : toutes les combinaisons possibles (couleur de phrase × fond de page) doivent rester lisibles.
-const PHRASES = ['ambre', 'bleu', 'vert', 'rose', 'gris'] as const
+const PHRASES = ['ambre', 'bleu', 'vert', 'rose', 'gris', 'ardoise'] as const
 const FONDS = ['clair', 'creme', 'jaune', 'sombre'] as const
 describe('contraste de la phrase lue (WCAG 2.x)', () => {
   for (const phrase of PHRASES) {
@@ -95,4 +95,35 @@ describe('contraste de la phrase lue (WCAG 2.x)', () => {
       expect(rapportContraste(v['--lecture-texte'], v['--lecture-fond'])).toBeGreaterThanOrEqual(7)
     })
   }
+
+  it('la taille peut monter jusqu’à 72 px', () => {
+    expect(LIMITES.taille.max).toBe(72)
+    expect(chargerReglages(stock(JSON.stringify({ taille: 72 }))).taille).toBe(72)
+    expect(chargerReglages(stock(JSON.stringify({ taille: 200 }))).taille).toBe(72)
+  })
+
+  it('espacements : bornés, exposés en em, 0 par défaut', () => {
+    expect(REGLAGES_DEFAUT.espLettres).toBe(0)
+    expect(REGLAGES_DEFAUT.espMots).toBe(0)
+    const r = chargerReglages(stock(JSON.stringify({ espLettres: 5, espMots: -1 })))
+    expect(r.espLettres).toBe(LIMITES.espLettres.max)
+    expect(r.espMots).toBe(LIMITES.espMots.min)
+    const v = variablesCss({ ...REGLAGES_DEFAUT, espLettres: 0.12, espMots: 0.3 })
+    expect(v['--lecture-lettres']).toBe('0.12em')
+    expect(v['--lecture-mots']).toBe('0.3em')
+  })
+
+  it('défilement, ancrage et une phrase : valeurs inconnues ignorées', () => {
+    const r = chargerReglages(stock(JSON.stringify({ defilement: 'turbo', ancrage: 'coin', unePhrase: 'oui' })))
+    expect(r.defilement).toBe('continu')
+    expect(r.ancrage).toBe('milieu')
+    expect(r.unePhrase).toBe(false)
+    const ok = chargerReglages(stock(JSON.stringify({ defilement: 'aucun', ancrage: 'bas', unePhrase: true })))
+    expect([ok.defilement, ok.ancrage, ok.unePhrase]).toEqual(['aucun', 'bas', true])
+  })
+
+  it('ardoise : texte clair sur fond sombre pour la phrase lue', () => {
+    const v = variablesCss({ ...REGLAGES_DEFAUT, phrase: 'ardoise' })
+    expect(v['--lecture-phrase-texte']).not.toBe(variablesCss(REGLAGES_DEFAUT)['--lecture-phrase-texte'])
+  })
 })

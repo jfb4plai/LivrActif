@@ -13,6 +13,7 @@ import { telechargerTexte } from './telecharger'
 import { PanneauChapitres } from './PanneauChapitres'
 import { PanneauRecherche } from './PanneauRecherche'
 import { PanneauReglages } from './PanneauReglages'
+import { PhraseSeule } from './PhraseSeule'
 import { TexteChapitre } from './TexteChapitre'
 import { useLecteur } from './useLecteur'
 
@@ -105,6 +106,15 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
     setNbHistorique(historique.current.taille)
   }
 
+  /** Lit un passage retrouvé, en gardant le passage quitté pour pouvoir y revenir. */
+  function ecouterDepuis(index: number) {
+    const depart = phrases[l.phraseCourante]
+    if (depart && index !== l.phraseCourante) historique.current.empiler(depart.id)
+    setPanneau(null)
+    setNbHistorique(historique.current.taille)
+    l.lire(index)
+  }
+
   function revenir() {
     const id = historique.current.depiler()
     setNbHistorique(historique.current.taille)
@@ -162,8 +172,20 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
         <p role="alert" className="plai-error" style={{ margin: '0.75rem 1rem' }}>{l.message}</p>
       )}
 
-      <article style={{ flex: 1, padding: '0.5rem 1rem 2rem', maxWidth: 760, width: '100%', marginInline: 'auto' }} aria-label={livre.chapitres[chapitre]?.titre}>
-        <TexteChapitre phrases={duChapitre} courante={l.phraseCourante} onToucher={l.lire} onOptions={setMenu} annotations={parPhrase} />
+      <article style={{ flex: 1, padding: '0.5rem 1rem 2rem', maxWidth: 760, width: '100%', marginInline: 'auto', letterSpacing: 'var(--lecture-lettres)', wordSpacing: 'var(--lecture-mots)' }} aria-label={livre.chapitres[chapitre]?.titre}>
+        {reglages.unePhrase ? (
+          <PhraseSeule phrase={phrases[l.phraseCourante]} ancrage={reglages.ancrage} onToucher={l.lire} />
+        ) : (
+          <TexteChapitre
+            phrases={duChapitre}
+            courante={l.phraseCourante}
+            onToucher={l.lire}
+            onOptions={setMenu}
+            annotations={parPhrase}
+            defilement={reglages.defilement}
+            ancrage={reglages.ancrage}
+          />
+        )}
       </article>
 
       <BarreAudio
@@ -204,7 +226,7 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
           onFermer={() => setMenu(null)}
         />
       )}
-      {panneau === 'recherche' && <PanneauRecherche livre={livre} phrases={phrases} onChoisir={aller} onFermer={() => setPanneau(null)} />}
+      {panneau === 'recherche' && <PanneauRecherche livre={livre} phrases={phrases} courante={l.phraseCourante} onChoisir={aller} onEcouter={ecouterDepuis} onFermer={() => setPanneau(null)} />}
     </div>
   )
 }

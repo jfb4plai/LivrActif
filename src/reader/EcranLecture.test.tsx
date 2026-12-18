@@ -210,3 +210,81 @@ describe('EcranLecture', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/introuvable/i)
   })
 })
+
+describe('EcranLecture : confort visuel', () => {
+  const avecReglages = (r: object) => vi.stubGlobal('localStorage', { getItem: () => JSON.stringify(r), setItem: () => undefined })
+  const proto = HTMLElement.prototype as unknown as { scrollIntoView?: unknown }
+  let defiler: ReturnType<typeof vi.fn>
+  const rect = (top: number, bottom: number) =>
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ top, bottom, left: 0, right: 0, width: 0, height: bottom - top, x: 0, y: top, toJSON: () => ({}) })
+  const installer = () => { defiler = vi.fn(); proto.scrollIntoView = defiler }
+  afterEach(() => { delete proto.scrollIntoView; vi.restoreAllMocks() })
+
+  it('espacements lettres et mots appliqués au texte de lecture', async () => {
+    avecReglages({ espLettres: 0.1, espMots: 0.3 })
+    await monter()
+    const texte = screen.getByRole('article')
+    expect(texte.getAttribute('style')).toContain('var(--lecture-lettres)')
+    expect(texte.getAttribute('style')).toContain('var(--lecture-mots)')
+    // Les boutons et panneaux (barre audio, réglages) ne reçoivent pas l'espacement du texte du livre.
+    expect(texte.parentElement!.getAttribute('style')).not.toContain('letter-spacing')
+  })
+
+  it('défilement continu : glisse la phrase lue au milieu, ou en haut / en bas selon la position choisie', async () => {
+    installer()
+    avecReglages({ defilement: 'continu', ancrage: 'milieu' })
+    await monter(livre(), 'p3')
+    expect(defiler).toHaveBeenLastCalledWith(expect.objectContaining({ block: 'center' }))
+  })
+
+  it.each([['haut', 'start'], ['bas', 'end']])('position « %s » : la phrase lue se place en « %s »', async (ancrage, block) => {
+    installer()
+    avecReglages({ defilement: 'continu', ancrage })
+    await monter(livre(), 'p3')
+    expect(defiler).toHaveBeenLastCalledWith(expect.objectContaining({ block }))
+  })
+
+  it('défilement « aucun » : le texte ne bouge jamais tout seul', async () => {
+    installer()
+    avecReglages({ defilement: 'aucun' })
+    const { faux } = await monter(livre(), 'p3')
+    await faux.emettrePhrase(3)
+    expect(defiler).not.toHaveBeenCalled()
+  })
+
+  it('défilement « par page » : ne bouge pas tant que la phrase reste visible', async () => {
+    installer()
+    rect(100, 140)
+    avecReglages({ defilement: 'page' })
+    const { faux } = await monter(livre(), 'p3')
+    await faux.emettrePhrase(3)
+    expect(defiler).not.toHaveBeenCalled()
+  })
+
+  it('défilement « par page » : change d’un coup (sans animation) quand la phrase sort de l’écran', async () => {
+    installer()
+    rect(5000, 5040)
+    avecReglages({ defilement: 'page', ancrage: 'haut' })
+    await monter(livre(), 'p3')
+    expect(defiler).toHaveBeenLastCalledWith({ block: 'start', behavior: 'auto' })
+  })
+
+  it('une phrase à la fois : seule la phrase lue est affichée, et elle suit la voix', async () => {
+    avecReglages({ unePhrase: true })
+    const { faux } = await monter(livre(), 'p3')
+    expect(screen.getByText('Il avait peur.')).toBeInTheDocument()
+    expect(screen.queryByText('On était presque en décembre.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Un autre paragraphe.')).not.toBeInTheDocument()
+    await faux.emettrePhrase(3)
+    expect(screen.getByText('Un autre paragraphe.')).toBeInTheDocument()
+    expect(screen.queryByText('Il avait peur.')).not.toBeInTheDocument()
+  })
+
+  it('une phrase à la fois : toucher la phrase la relit, aria-current reste unique', async () => {
+    avecReglages({ unePhrase: true })
+    const { faux, user } = await monter(livre(), 'p3')
+    await user.click(screen.getByText('Il avait peur.'))
+    expect(faux.lire).toHaveBeenCalledWith(2)
+    expect(document.querySelectorAll('[aria-current="true"]')).toHaveLength(1)
+  })
+})

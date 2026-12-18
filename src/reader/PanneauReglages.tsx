@@ -1,5 +1,5 @@
 import { Feuille } from './Feuille'
-import { FONDS_PHRASE, LIMITES, REGLAGES_DEFAUT, TEXTE_PHRASE, variablesCss, type Borne, type CouleurPhrase, type Fond, type Police, type Reglages } from './reglages'
+import { COULEURS_PHRASE, LIMITES, REGLAGES_DEFAUT, variablesCss, type Ancrage, type Borne, type CouleurPhrase, type Defilement, type Fond, type Police, type Reglages } from './reglages'
 
 interface Props {
   reglages: Reglages
@@ -26,6 +26,17 @@ const PHRASES: [CouleurPhrase, string][] = [
   ['vert', 'Vert clair'],
   ['rose', 'Rose clair'],
   ['gris', 'Gris clair'],
+  ['ardoise', 'Ardoise (foncé, moins éblouissant)'],
+]
+const DEFILEMENTS: [Defilement, string][] = [
+  ['continu', 'Continu (le texte glisse doucement)'],
+  ['page', 'Par page (le texte reste fixe, puis change d’un coup)'],
+  ['aucun', 'Aucun (je fais défiler moi-même)'],
+]
+const ANCRAGES: [Ancrage, string][] = [
+  ['haut', 'En haut de l’écran'],
+  ['milieu', 'Au milieu de l’écran'],
+  ['bas', 'En bas de l’écran'],
 ]
 
 /** Rabat dans les bornes et aligne sur le pas, sans erreur de virgule flottante. */
@@ -76,6 +87,28 @@ export function PanneauReglages({ reglages, onChange, onFermer }: Props) {
         </div>
 
         <div style={champ}>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <label htmlFor="reg-lettres" className="plai-label">Espace entre les lettres</label>
+            <output htmlFor="reg-lettres"><strong>{fmt(reglages.espLettres, 2)} em</strong></output>
+          </div>
+          <input id="reg-lettres" type="range" style={{ width: '100%', minHeight: 44 }} aria-describedby="aide-lettres"
+            min={LIMITES.espLettres.min} max={LIMITES.espLettres.max} step={LIMITES.espLettres.pas} value={reglages.espLettres}
+            onChange={(e) => onChange({ ...reglages, espLettres: arrondir(Number(e.target.value), LIMITES.espLettres) })} />
+          <p id="aide-lettres" style={aide}>Écarte les lettres les unes des autres. Utile quand les lettres semblent se serrer ou se mélanger.</p>
+        </div>
+
+        <div style={champ}>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <label htmlFor="reg-mots" className="plai-label">Espace entre les mots</label>
+            <output htmlFor="reg-mots"><strong>{fmt(reglages.espMots, 2)} em</strong></output>
+          </div>
+          <input id="reg-mots" type="range" style={{ width: '100%', minHeight: 44 }} aria-describedby="aide-mots"
+            min={LIMITES.espMots.min} max={LIMITES.espMots.max} step={LIMITES.espMots.pas} value={reglages.espMots}
+            onChange={(e) => onChange({ ...reglages, espMots: arrondir(Number(e.target.value), LIMITES.espMots) })} />
+          <p id="aide-mots" style={aide}>Sépare davantage les mots, pour mieux voir où l’un finit et où l’autre commence.</p>
+        </div>
+
+        <div style={champ}>
           <label htmlFor="reg-fond" className="plai-label">Couleur de fond</label>
           <select id="reg-fond" className="plai-input" value={reglages.fond} aria-describedby="aide-fond"
             onChange={(e) => onChange({ ...reglages, fond: e.target.value as Fond })}>
@@ -95,6 +128,35 @@ export function PanneauReglages({ reglages, onChange, onFermer }: Props) {
           </p>
         </div>
 
+        <div style={champ}>
+          <label htmlFor="reg-defilement" className="plai-label">Défilement du texte</label>
+          <select id="reg-defilement" className="plai-input" value={reglages.defilement} aria-describedby="aide-defilement"
+            onChange={(e) => onChange({ ...reglages, defilement: e.target.value as Defilement })}>
+            {DEFILEMENTS.map(([v, nom]) => <option key={v} value={v}>{nom}</option>)}
+          </select>
+          <p id="aide-defilement" style={aide}>
+            Quand la voix passe à la suite, le texte peut glisser sans cesse, ne changer que par page (il ne bouge plus entre-temps), ou ne pas bouger. « Par page » fatigue moins les yeux qui suivent difficilement un texte en mouvement.
+          </p>
+        </div>
+
+        <div style={champ}>
+          <label htmlFor="reg-ancrage" className="plai-label">Position de la phrase lue</label>
+          <select id="reg-ancrage" className="plai-input" value={reglages.ancrage} aria-describedby="aide-ancrage"
+            onChange={(e) => onChange({ ...reglages, ancrage: e.target.value as Ancrage })}>
+            {ANCRAGES.map(([v, nom]) => <option key={v} value={v}>{nom}</option>)}
+          </select>
+          <p id="aide-ancrage" style={aide}>Choisissez où la phrase lue vient se placer sur l’écran. Gardez la position où vos yeux sont le plus à l’aise ; elle sert aussi au mode « une phrase à la fois ».</p>
+        </div>
+
+        <div style={{ ...champ, display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+          <input id="reg-une-phrase" type="checkbox" style={{ width: 28, height: 28, marginTop: 4, flexShrink: 0 }} aria-describedby="aide-une-phrase"
+            checked={reglages.unePhrase} onChange={(e) => onChange({ ...reglages, unePhrase: e.target.checked })} />
+          <div>
+            <label htmlFor="reg-une-phrase" className="plai-label">Une phrase à la fois</label>
+            <p id="aide-une-phrase" style={aide}>N’affiche que la phrase lue, en grand et toujours au même endroit. Le reste du texte est masqué : rien d’autre ne bouge ni ne distrait.</p>
+          </div>
+        </div>
+
         <div
           data-apercu
           style={{
@@ -104,6 +166,8 @@ export function PanneauReglages({ reglages, onChange, onFermer }: Props) {
               ['lineHeight', variablesCss(reglages)['--lecture-interligne']],
               ['background', variablesCss(reglages)['--lecture-fond']],
               ['color', variablesCss(reglages)['--lecture-texte']],
+              ['letterSpacing', variablesCss(reglages)['--lecture-lettres']],
+              ['wordSpacing', variablesCss(reglages)['--lecture-mots']],
             ]),
             padding: '0.75rem 1rem', borderRadius: 8, border: '1px solid var(--border2)', marginBottom: '1.25rem',
           }}
@@ -112,7 +176,7 @@ export function PanneauReglages({ reglages, onChange, onFermer }: Props) {
           <p>
             <span
               data-apercu-phrase
-              style={{ background: FONDS_PHRASE[reglages.phrase], color: TEXTE_PHRASE, outline: '3px solid ' + variablesCss(reglages)['--lecture-contour'], outlineOffset: 1, borderRadius: 4 }}
+              style={{ background: COULEURS_PHRASE[reglages.phrase].fond, color: COULEURS_PHRASE[reglages.phrase].texte, outline: '3px solid ' + variablesCss(reglages)['--lecture-contour'], outlineOffset: 1, borderRadius: 4 }}
             >
               On était presque en décembre, et l’appréhension de Jonas grandissait.
             </span>{' '}

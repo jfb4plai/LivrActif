@@ -31,3 +31,25 @@ Serveur RISS interrogé le 2026-12-17 (déjà en marche, port 8756). Trois sujet
 | Fonds | clair, crème, jaune, sombre | | | | réel, hors corpus RISS |
 
 À dire dans l'interface : les polices spécialisées n'ont pas de bénéfice démontré ; le choix appartient à l'élève.
+
+## Confort visuel et nystagmus (ajout du 2026-12-18)
+
+Recherche faite par lecture directe de `riss.db` (serveur RISS injoignable). **Toutes les sources sont des mémoires de master (DUMAS) d'orthoptie : niveau de preuve faible, extraits lus seulement.**
+
+- Barot et al. (2013), rapporté par le mémoire « Les colobomes oculaires » (2022, dumas-03999224) : dans le nystagmus infantile, la vitesse de lecture maximale peut être proche de la normale quand la taille des caractères est optimale ; la lecture est très sensible aux tailles trop petites.
+- « Prise en charge orthoptique de l'albinisme » (2023, dumas-04581110) : l'orthoptiste teste 3 ou 4 tailles à partir de l'acuité de près et retient celle qui donne la meilleure vitesse ; la police Luciole est citée, sans preuve d'efficacité ; la photophobie est fréquente.
+- « Impact de l'entraînement attentionnel visuo-perceptif » (2023) : l'orthoptiste règle grossissement, interlignes et espacement des lettres pour optimiser la vitesse de lecture.
+- Plusieurs mémoires : la position de la tête qui amène les yeux dans la « zone de blocage » est individuelle.
+
+| Réglage | Défaut | Min | Max | Pas | Statut |
+|---|---|---|---|---|---|
+| Taille du texte (max relevé) | 20 px | 16 | 72 | 2 | maximum : réel, hors corpus RISS ; l'orthoptiste choisit la taille à l'essai, le réglage reste libre |
+| Espace entre les lettres | 0 em | 0 | 0,2 | 0,02 | RISS (mémoire 2023) : réglage fait par les orthoptistes ; valeurs : réel, hors corpus RISS |
+| Espace entre les mots | 0 em | 0 | 0,6 | 0,05 | réel, hors corpus RISS |
+| Défilement continu / par page / aucun | continu | | | | **hypothèse, hors corpus RISS** : rien dans RISS sur le défilement ; « par page » garde le texte immobile entre deux changements |
+| Position de la phrase lue (haut / milieu / bas) | milieu | | | | **hypothèse, hors corpus RISS** : à valider avec un orthoptiste ou une famille concernée |
+| Une phrase à la fois | non | | | | réel, hors corpus RISS (aussi utile à qui est saturé par la lecture) |
+| Couleur de la phrase lue | ambre | | | | contraste texte/phrase >= 7:1 et contour/page >= 3:1, vérifiés par tests (toutes les combinaisons) |
+
+À dire dans l'interface : aucun de ces réglages n'est présenté comme un traitement ; l'élève garde ce qui lui est confortable.
+

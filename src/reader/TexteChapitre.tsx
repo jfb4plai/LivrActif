@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { PhraseIndexee } from '../core/format'
 import type { Annotation } from './annotations'
 import { SURLIGNAGES } from './motifs'
+import type { Ancrage, Defilement } from './reglages'
 
 interface Props {
   phrases: PhraseIndexee[]
@@ -10,7 +11,13 @@ interface Props {
   /** Appui long ou clic droit sur une phrase : ouvre ses options. */
   onOptions(index: number): void
   annotations: Map<string, Annotation[]>
+  defilement?: Defilement
+  ancrage?: Ancrage
 }
+
+const BLOC: Record<Ancrage, ScrollLogicalPosition> = { haut: 'start', milieu: 'center', bas: 'end' }
+/** Hauteur réservée en bas de l'écran par la barre audio. */
+const BARRE_AUDIO = 120
 
 const DUREE_APPUI_LONG = 600
 
@@ -18,7 +25,7 @@ const badge = { display: 'inline-block', marginRight: 6, padding: '0 6px', borde
 
 const resetBouton = { background: 'none', border: 'none', font: 'inherit', color: 'inherit', textAlign: 'inherit', padding: 0, cursor: 'pointer' } as const
 
-export function TexteChapitre({ phrases, courante, onToucher, onOptions, annotations }: Props) {
+export function TexteChapitre({ phrases, courante, onToucher, onOptions, annotations, defilement = 'continu', ancrage = 'milieu' }: Props) {
   const refCourante = useRef<HTMLButtonElement>(null)
   const minuteur = useRef<ReturnType<typeof setTimeout> | null>(null)
   const appuiLongFait = useRef(false)
@@ -28,11 +35,20 @@ export function TexteChapitre({ phrases, courante, onToucher, onOptions, annotat
     minuteur.current = null
   }
 
-  // La phrase lue reste visible. Pas d'animation pour qui a demandé de réduire les mouvements.
+  // La phrase lue reste visible, selon le défilement choisi. Pas d'animation pour qui a demandé de réduire les mouvements.
   useEffect(() => {
+    const el = refCourante.current
+    if (!el || defilement === 'aucun') return
     const reduit = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-    refCourante.current?.scrollIntoView?.({ block: 'center', behavior: reduit ? 'auto' : 'smooth' })
-  }, [courante])
+    if (defilement === 'page') {
+      // Le texte reste fixe tant que la phrase est à l'écran ; il change d'un coup quand elle en sort.
+      const r = el.getBoundingClientRect()
+      if (r.top >= 0 && r.bottom <= window.innerHeight - BARRE_AUDIO) return
+      el.scrollIntoView?.({ block: BLOC[ancrage], behavior: 'auto' })
+      return
+    }
+    el.scrollIntoView?.({ block: BLOC[ancrage], behavior: reduit ? 'auto' : 'smooth' })
+  }, [courante, defilement, ancrage])
 
   if (phrases.length === 0) {
     return <p style={{ color: 'inherit', opacity: 0.8 }}>Ce chapitre ne contient pas de texte.</p>

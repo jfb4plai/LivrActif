@@ -56,3 +56,43 @@ describe('Historique', () => {
     expect(new Historique().depiler()).toBeUndefined()
   })
 })
+
+describe('rechercher : plusieurs références et position', () => {
+  const mk = (texte: string, index: number) => ({ id: `p${index}`, texte, type: 'texte', para: 1, audio: 0, debut: 0, fin: 1, statut: 'source', index, chapitre: 0 }) as PhraseIndexee
+  const livre = [
+    mk('Jonas regarda la neige.', 0),
+    mk('Le Receveur attendait.', 1),
+    mk('Rien ici.', 2),
+    mk('Jonas revint chez le Receveur.', 3),
+    mk('Asher rit.', 4),
+    mk('Jonas rentra.', 5),
+  ]
+
+  it('plusieurs références séparées par une virgule, un point-virgule ou « ou »', () => {
+    expect(rechercher(livre, 'jonas, receveur').map((p) => p.index)).toEqual([0, 1, 3, 5])
+    expect(rechercher(livre, 'asher; receveur').map((p) => p.index)).toEqual([1, 3, 4])
+    expect(rechercher(livre, 'asher ou receveur').map((p) => p.index)).toEqual([1, 3, 4])
+  })
+
+  it('une expression avec espaces reste une expression exacte', () => {
+    expect(rechercher(livre, 'le receveur').map((p) => p.index)).toEqual([1, 3])
+  })
+
+  it('une référence trop courte est ignorée, les autres comptent', () => {
+    expect(rechercher(livre, 'ri, asher').map((p) => p.index)).toEqual([4])
+    expect(rechercher(livre, 'ri, an')).toEqual([])
+  })
+
+  it('« avant » : seulement ce qui précède la position, le plus proche d’abord', () => {
+    expect(rechercher(livre, 'jonas', { avant: 5 }).map((p) => p.index)).toEqual([3, 0])
+    expect(rechercher(livre, 'jonas', { avant: 0 })).toEqual([])
+  })
+
+  it('« avant » garde les 50 passages les plus proches de la position', () => {
+    const long = Array.from({ length: 80 }, (_, k) => mk(`Jonas ${k}`, k))
+    const r = rechercher(long, 'jonas', { avant: 70 })
+    expect(r).toHaveLength(50)
+    expect(r[0].index).toBe(69)
+    expect(r[49].index).toBe(20)
+  })
+})

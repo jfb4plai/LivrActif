@@ -32,7 +32,7 @@ async function ouvrir(props: Parameters<typeof Hote>[0] = {}) {
 describe('PanneauReglages', () => {
   it('un contrôle par réglage avec un label et un texte d’aide relié', async () => {
     await ouvrir()
-    for (const nom of ['Police', 'Taille du texte', 'Espace entre les lignes', 'Couleur de fond', 'Couleur de la phrase lue']) {
+    for (const nom of ['Police', 'Taille du texte', 'Espace entre les lignes', 'Couleur de fond', 'Couleur de la phrase lue', 'Espace entre les lettres', 'Espace entre les mots', 'Défilement du texte', 'Position de la phrase lue', 'Une phrase à la fois']) {
       const c = screen.getByLabelText(nom)
       expect(c).toHaveAccessibleDescription(/.{25,}/)
     }
@@ -42,7 +42,7 @@ describe('PanneauReglages', () => {
     const onChange = vi.fn()
     await ouvrir({ onChange })
     const choix = screen.getByLabelText('Couleur de la phrase lue')
-    expect(within(choix).getAllByRole('option')).toHaveLength(5)
+    expect(within(choix).getAllByRole('option')).toHaveLength(6)
     expect(choix).toHaveAccessibleDescription(/contraste|lisible/i)
     expect((choix as HTMLSelectElement).value).toBe('ambre')
     fireEvent.change(choix, { target: { value: 'bleu' } })
@@ -50,6 +50,29 @@ describe('PanneauReglages', () => {
     const exemple = document.querySelector('[data-apercu-phrase]') as HTMLElement
     expect(exemple).not.toBeNull()
     expect(exemple.style.background).toMatch(/#bfdbfe|rgb\(191, 219, 254\)/i)
+  })
+
+  it('confort visuel : espacements, défilement, position, une phrase à la fois', async () => {
+    const onChange = vi.fn()
+    await ouvrir({ onChange })
+    fireEvent.change(screen.getByLabelText('Espace entre les lettres'), { target: { value: '0.12' } })
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ espLettres: 0.12 }))
+    fireEvent.change(screen.getByLabelText('Espace entre les mots'), { target: { value: '0.3' } })
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ espMots: 0.3 }))
+    fireEvent.change(screen.getByLabelText('Défilement du texte'), { target: { value: 'page' } })
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ defilement: 'page' }))
+    fireEvent.change(screen.getByLabelText('Position de la phrase lue'), { target: { value: 'haut' } })
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ ancrage: 'haut' }))
+    await userEvent.setup().click(screen.getByLabelText('Une phrase à la fois'))
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ unePhrase: true }))
+    expect(screen.getByLabelText('Défilement du texte')).toHaveAccessibleDescription(/page|fixe|bouge/i)
+  })
+
+  it('l’aperçu montre les espacements choisis', async () => {
+    await ouvrir({ depart: { ...REGLAGES_DEFAUT, espLettres: 0.1, espMots: 0.3 } })
+    const apercu = document.querySelector('[data-apercu]') as HTMLElement
+    expect(apercu.style.letterSpacing).toBe('0.1em')
+    expect(apercu.style.wordSpacing).toBe('0.3em')
   })
 
   it('la taille appelle onChange avec une valeur dans les bornes et sur le pas', async () => {
@@ -107,7 +130,7 @@ describe('PanneauReglages', () => {
 
   it('« Rétablir les réglages d’origine » remet les valeurs par défaut', async () => {
     const onChange = vi.fn()
-    const user = await ouvrir({ depart: { police: 'lexend', taille: 34, interligne: 2.2, fond: 'sombre', phrase: 'rose', vitesse: 0.8 }, onChange })
+    const user = await ouvrir({ depart: { police: 'lexend', taille: 34, interligne: 2.2, fond: 'sombre', phrase: 'rose', espLettres: 0.1, espMots: 0.2, defilement: 'page', ancrage: 'bas', unePhrase: true, vitesse: 0.8 }, onChange })
     await user.click(screen.getByRole('button', { name: /rétablir les réglages d.origine/i }))
     expect(onChange).toHaveBeenLastCalledWith({ ...REGLAGES_DEFAUT, vitesse: 0.8 })
   })
