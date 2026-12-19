@@ -325,4 +325,23 @@ describe('EcranLecture : recherche de réglages et aide de l’appareil', () => 
     expect(screen.getByRole('dialog', { name: /aide de l.appareil/i })).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: 'Réglages de lecture' })).not.toBeInTheDocument()
   })
+
+  it('marque un chapitre comme lu quand on atteint sa dernière phrase en avançant de suite', async () => {
+    const { faux, user, bib } = await monter(livre(), 'p3')
+    await user.click(screen.getByRole('button', { name: 'Chapitres' }))
+    expect(screen.getByText('En cours')).toBeInTheDocument()
+    expect(screen.queryByText('Lu')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Fermer' }))
+    faux.emettrePhrase(3)
+    await waitFor(async () => expect(await bib.chapitresLus('LEC-1')).toEqual([0]))
+    await user.click(screen.getByRole('button', { name: 'Chapitres' }))
+    expect(screen.getByRole('button', { name: /Chapitre 1.*Lu/ })).toBeInTheDocument()
+  })
+
+  it('un saut direct vers la fin d’un chapitre ne le marque pas comme lu', async () => {
+    const { faux, bib } = await monter(livre(), 'p1')
+    faux.emettrePhrase(3)
+    await new Promise((r) => setTimeout(r, 30))
+    expect(await bib.chapitresLus('LEC-1')).toEqual([])
+  })
 })

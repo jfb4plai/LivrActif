@@ -26,6 +26,8 @@ interface EnregistrementLivre {
   id: string
   livre: Livre
   position: string | null
+  /** Index des chapitres lus de suite jusqu'à leur dernière phrase (absent sur les livres importés avant cet ajout). */
+  chapitresLus?: number[]
   resume: ResumeLivre
 }
 
@@ -86,6 +88,7 @@ export class Bibliotheque {
         id: livre.id,
         livre,
         position: existe ? ancien!.position : null,
+        chapitresLus: ancien?.chapitresLus,
         resume: {
           id: livre.id,
           titre: livre.titre,
@@ -124,6 +127,19 @@ export class Bibliotheque {
     const tx = this.db.transaction('livres', 'readwrite')
     const e = await tx.store.get(id)
     if (e) await tx.store.put({ ...e, position: phraseId })
+    await tx.done
+  }
+
+  async chapitresLus(id: string): Promise<number[]> {
+    return (await this.db.get('livres', id))?.chapitresLus ?? []
+  }
+
+  async marquerChapitreLu(id: string, chapitre: number): Promise<void> {
+    const tx = this.db.transaction('livres', 'readwrite')
+    const e = await tx.store.get(id)
+    if (e && !(e.chapitresLus ?? []).includes(chapitre)) {
+      await tx.store.put({ ...e, chapitresLus: [...(e.chapitresLus ?? []), chapitre].sort((a, b) => a - b) })
+    }
     await tx.done
   }
 

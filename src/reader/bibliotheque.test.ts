@@ -127,4 +127,17 @@ describe('Bibliotheque', () => {
       expect(e.message).toMatch(/Il manque environ 30 Mo/)
     })
   })
+
+  it('mémorise les chapitres lus, sans doublon, et les garde à la réimportation', async () => {
+    const b = await Bibliotheque.ouvrir(nomBase())
+    await b.enregistrer(livre(), audios())
+    expect(await b.chapitresLus('L1')).toEqual([])
+    await b.marquerChapitreLu('L1', 1)
+    await b.marquerChapitreLu('L1', 0)
+    await b.marquerChapitreLu('L1', 1)
+    expect(await b.chapitresLus('L1')).toEqual([0, 1])
+    await b.enregistrer(livre(), audios())
+    expect(await b.chapitresLus('L1')).toEqual([0, 1])
+    expect(await b.chapitresLus('absent')).toEqual([])
+  })
 })

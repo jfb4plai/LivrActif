@@ -57,10 +57,29 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
   const [menu, setMenu] = useState<number | null>(null)
   const [nbHistorique, setNbHistorique] = useState(0)
   const [bandeauVu, setBandeauVu] = useState(false)
+  const [lus, setLus] = useState<ReadonlySet<number>>(new Set())
+  const precedente = useRef(indexInitial)
 
   const chapitre = phrases[l.phraseCourante]?.chapitre ?? 0
   const duChapitre = useMemo(() => phrases.filter((p) => p.chapitre === chapitre), [phrases, chapitre])
   const nbARelire = compterARelire(livre)
+
+  useEffect(() => {
+    let annule = false
+    void bib.chapitresLus(livre.id).then((c) => { if (!annule) setLus(new Set(c)) })
+    return () => { annule = true }
+  }, [bib, livre.id])
+
+  /** Un chapitre est lu quand on atteint sa dernière phrase en avançant d'une phrase à la fois : un saut ne compte pas. */
+  useEffect(() => {
+    const avant = precedente.current
+    precedente.current = l.phraseCourante
+    const p = phrases[l.phraseCourante]
+    if (!p || l.phraseCourante !== avant + 1) return
+    if (phrases[l.phraseCourante + 1]?.chapitre === p.chapitre) return
+    setLus((ancien) => (ancien.has(p.chapitre) ? ancien : new Set([...ancien, p.chapitre])))
+    void bib.marquerChapitreLu(livre.id, p.chapitre)
+  }, [l.phraseCourante, phrases, bib, livre.id])
 
   const majAnnotations = useCallback(async () => setAnnotations(await bib.annotations(livre.id)), [bib, livre.id])
   useEffect(() => {
@@ -220,7 +239,7 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
         <PanneauReglages reglages={reglages} onChange={changerReglages} onFermer={() => setPanneau(null)} cible={cibleReglage} onAide={() => setPanneau('aide')} />
       )}
       {panneau === 'aide' && <PanneauAideAppareil onFermer={() => setPanneau(null)} />}
-      {panneau === 'chapitres' && <PanneauChapitres chapitres={chapitres} courant={chapitre} onChoisir={aller} onFermer={() => setPanneau(null)} />}
+      {panneau === 'chapitres' && <PanneauChapitres chapitres={chapitres} courant={chapitre} lus={lus} onChoisir={aller} onFermer={() => setPanneau(null)} />}
       {panneau === 'notes' && (
         <PanneauNotes
           livre={livre}
