@@ -60,11 +60,12 @@ describe('mode d’emploi de l’atelier', () => {
     }
   })
 
-  it('présente SwissTransfer avec ses précautions et ses liens officiels, sans le donner pour autorisé par Eole', () => {
+  it('présente SwissTransfer avec ses précautions et ses liens officiels, sans le donner pour approuvé par écrit par Eole', () => {
     const exporter = doc.getElementById('exporter')!.textContent!
     expect(exporter).toMatch(/SwissTransfer/)
     expect(exporter).toMatch(/Eole/)
-    expect(exporter).toMatch(/pas (encore )?vérifié/)
+    expect(exporter).toMatch(/Eole fait confiance au Pôle/)
+    expect(exporter).toMatch(/aucune confirmation écrite/)
     expect(exporter).toMatch(/durée de validité/)
     expect(exporter).toMatch(/même message/)
     const liens = [...doc.querySelectorAll('#exporter a[href^="https://"]')].map((a) => a.getAttribute('href')!)
