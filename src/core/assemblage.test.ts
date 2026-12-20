@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { annulerRemplacement, assemblerLivre, corrigerParDictionnaire, remplacerPartout } from './assemblage'
+import { annulerRemplacement, assemblerLivre, corrigerParDictionnaire, idDuProjet, remplacerPartout, titreDuProjet } from './assemblage'
+import { construireLivreEpub } from './livre-epub'
 import { lireDaisyAudio } from './daisy-audio'
 import { validerLivre, type Livre } from './format'
 import { fichiersMiniAudio, sourceDe } from './__fixtures__/mini-daisy-audio'
@@ -116,5 +117,19 @@ describe('corrigerParDictionnaire', () => {
     expect(ids).toEqual(['1'])
     expect(relues).toBe(1)
     expect(l.chapitres[0].phrases.map((p) => p.statut)).toEqual(['a_relire', 'a_relire', 'relue', 'a_relire'])
+  })
+})
+
+describe('titreDuProjet / idDuProjet', () => {
+  it('lit le titre et l’identifiant d’un projet DAISY', async () => {
+    const p = assemblerLivre(await daisy(), [])
+    expect(p.kind).toBe('daisy-audio')
+    expect(titreDuProjet(p)).toBe(p.daisy.titre)
+    expect(idDuProjet(p)).toBe(p.daisy.id)
+  })
+  it('lit le titre et l’identifiant d’un projet EPUB', () => {
+    const p = construireLivreEpub({ id: 'urn:e', titre: 'Mon EPUB', auteur: 'A', langue: 'fr', avertissements: [], chapitres: [{ id: 'x', titre: 'Un', blocs: [{ type: 'paragraphe', texte: 'Oui.' }] }] }, 'v')
+    expect(titreDuProjet(p)).toBe('Mon EPUB')
+    expect(idDuProjet(p)).toBe('urn:e')
   })
 })

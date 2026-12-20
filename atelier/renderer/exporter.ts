@@ -11,6 +11,7 @@ export async function exporterLivre(o: {
   motDePasse?: string
   progression?(faits: number, total: number): void
 }): Promise<Blob> {
+  if (o.projet.kind !== 'daisy-audio') throw new Error('Export EPUB : pas encore disponible.')
   const livre = validerLivre({ ...o.projet.livre, ...(o.destinataire ? { destinataire: o.destinataire } : {}) })
   const audios: Uint8Array[] = []
   for (const [i, nom] of o.projet.daisy.fichiers.entries()) {

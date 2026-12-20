@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { assemblerLivre, type Projet } from '../../src/core/assemblage'
+import { assemblerLivre, type ProjetDaisy } from '../../src/core/assemblage'
 import { lireDaisyAudio, type DaisyAudio } from '../../src/core/daisy-audio'
 import { useAtelier } from './contexte'
 
@@ -59,7 +59,7 @@ export function EcranAccueil() {
         setEnAttente({ daisy, dossierSource: dossier, existant })
         return
       }
-      const nouveau: Projet = { ...assemblerLivre(daisy, []), dossierSource: dossier }
+      const nouveau: ProjetDaisy = { ...assemblerLivre(daisy, []), dossierSource: dossier }
       const dossierProjet = await api.dossierDe(daisy.id)
       await api.sauverProjet(dossierProjet, nouveau)
       ouvrirProjet(dossierProjet, nouveau)

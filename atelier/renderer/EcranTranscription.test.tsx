@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { assemblerLivre, type Projet } from '../../src/core/assemblage'
+import { assemblerLivre, type ProjetDaisy } from '../../src/core/assemblage'
 import { lireDaisyAudio } from '../../src/core/daisy-audio'
 import { ErreurHandy } from '../../src/core/handy'
 import { fichiersMiniAudio, sourceDe } from '../../src/core/__fixtures__/mini-daisy-audio'
@@ -14,7 +14,7 @@ vi.mock('./transcrire', () => ({ lancerPasse: vi.fn() }))
 import { lancerPasse } from './transcrire'
 const lancer = vi.mocked(lancerPasse)
 
-let projet: Projet
+let projet: ProjetDaisy
 beforeEach(async () => {
   projet = { ...assemblerLivre(await lireDaisyAudio(sourceDe(fichiersMiniAudio())), []), dossierSource: '/src' }
   lancer.mockReset()
@@ -83,7 +83,7 @@ describe('EcranTranscription', () => {
   })
 
   it('à la fin de la passe : le projet réassemblé est en place et un bouton mène à la relecture', async () => {
-    const reassemble: Projet = JSON.parse(JSON.stringify(projet))
+    const reassemble: ProjetDaisy = JSON.parse(JSON.stringify(projet))
     reassemble.livre.chapitres[0].phrases[0].texte = 'Texte transcrit.'
     lancer.mockResolvedValue({ projet: reassemble, resultat: { faits: 7, erreurs: 1, interrompu: false } })
     const user = monter()

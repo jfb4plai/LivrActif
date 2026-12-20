@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { assemblerLivre } from '../../src/core/assemblage'
+import { assemblerLivre, titreDuProjet } from '../../src/core/assemblage'
 import { lireDaisyAudio } from '../../src/core/daisy-audio'
 import { fichiersMiniAudio, sourceDe, type OptionsMiniAudio } from '../../src/core/__fixtures__/mini-daisy-audio'
 import type { ApiAtelier } from './api'
@@ -31,7 +31,7 @@ function faireApi(o: { handy?: string | null; fichiers?: Map<string, Uint8Array>
 
 function Sonde() {
   const { projet, page } = useAtelier()
-  return <p data-testid="sonde">{projet ? `projet:${projet.daisy.titre}` : 'aucun'}|{page}</p>
+  return <p data-testid="sonde">{projet ? `projet:${titreDuProjet(projet)}` : 'aucun'}|{page}</p>
 }
 const monter = (api: ApiAtelier) => {
   render(<FournisseurAtelier api={api}><EcranAccueil /><Sonde /></FournisseurAtelier>)

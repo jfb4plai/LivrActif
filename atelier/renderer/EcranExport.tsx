@@ -8,7 +8,8 @@ const MIN_MOT_DE_PASSE = 8
 const nombre = (n: number) => n.toLocaleString('fr-FR')
 
 export function EcranExport() {
-  const { api, projet } = useAtelier()
+  const { api, projet: projetCourant } = useAtelier()
+  const projet = projetCourant?.kind === 'daisy-audio' ? projetCourant : null
   const [code, setCode] = useState('')
   const [mdp, setMdp] = useState('')
   const [mdp2, setMdp2] = useState('')
@@ -21,6 +22,7 @@ export function EcranExport() {
   const [enregistre, setEnregistre] = useState<string | null>(null)
 
   const d = useMemo(() => (projet ? decompte(projet) : null), [projet])
+  if (projetCourant?.kind === 'epub') return <p className="plai-empty" style={{ padding: '1.5rem' }}>Cet écran n’est pas encore disponible pour un livre EPUB.</p>
   if (!projet || !d) return <p className="plai-empty" style={{ padding: '1.5rem' }}>Ouvrez d’abord un livre depuis l’accueil.</p>
 
   const protege = projet.livre.source.type === 'daisy-audio'

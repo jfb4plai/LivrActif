@@ -14,7 +14,8 @@ function dureeRestante(secondes: number): string {
 }
 
 export function EcranTranscription() {
-  const { api, projet, dossier, changerProjet, aller } = useAtelier()
+  const { api, projet: projetCourant, dossier, changerProjet, aller } = useAtelier()
+  const projet = projetCourant?.kind === 'daisy-audio' ? projetCourant : null
   const [enCours, setEnCours] = useState<Moteur | null>(null)
   const [progression, setProgression] = useState<Progression | null>(null)
   const [reste, setReste] = useState<string | null>(null)
@@ -32,6 +33,7 @@ export function EcranTranscription() {
   }, [api, projet, dossier, total])
   useEffect(() => void verifierJournal(), [verifierJournal])
 
+  if (projetCourant?.kind === 'epub') return <p className="plai-empty" style={{ padding: '1.5rem' }}>Cet écran n’est pas encore disponible pour un livre EPUB.</p>
   if (!projet || !dossier) return <p className="plai-empty" style={{ padding: '1.5rem' }}>Ouvrez d’abord un livre depuis l’accueil.</p>
 
   async function lancer(moteur: Moteur) {

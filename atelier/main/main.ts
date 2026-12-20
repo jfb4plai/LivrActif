@@ -6,6 +6,7 @@ import { dirname, join, resolve, sep } from 'node:path'
 import { candidatsHandy, transcrireClip, trouverHandy, type Moteur } from '../../src/core/handy'
 import { dossierAMemoriser, dossierSortieSuggere } from './export-dossier'
 import { executerHandy, fichierExiste, globSimple } from './handy-ipc'
+import { idDuProjet, titreDuProjet } from '../../src/core/assemblage'
 import { dossierProjet, journalFichier, lireProjet, sauverProjet } from './projet'
 
 const URL_DEV = process.env.ATELIER_DEV_URL
@@ -129,7 +130,7 @@ function brancherPont() {
     const liste = []
     for (const n of noms) {
       const p = await lireProjet(join(racine, n)).catch(() => null)
-      if (p) liste.push({ id: p.daisy.id, titre: p.daisy.titre, dossier: join(racine, n) })
+      if (p) liste.push({ id: idDuProjet(p), titre: titreDuProjet(p), dossier: join(racine, n) })
     }
     return liste
   })

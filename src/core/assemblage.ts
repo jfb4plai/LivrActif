@@ -1,12 +1,15 @@
 // Assemble le livre à partir du DAISY audio et des transcriptions ; corrections en série.
 import type { DaisyAudio } from './daisy-audio'
+import type { EpubLu } from './epub'
+import type { EntreePrononciation } from './prononciation'
 import { appliquerDictionnaire, motEntierRegex, type Entree } from './dictionnaire'
 import type { Chapitre, Livre } from './format'
 import { normaliserTexte } from './normaliser'
 import { signaler, type Signal } from './signalement'
 import type { Resultat } from './transcription'
 
-export interface Projet {
+export interface ProjetDaisy {
+  kind: 'daisy-audio'
   daisy: DaisyAudio
   livre: Livre
   signaux: Record<string, Signal[]>
@@ -15,15 +18,31 @@ export interface Projet {
   dossierSource?: string
 }
 
+export interface ProjetEpub {
+  kind: 'epub'
+  epub: EpubLu
+  livre: Livre
+  prononciation: EntreePrononciation[]
+  /** Par identifiant de chapitre : vrai si l'audio du chapitre correspond au texte actuel. */
+  voixAJour: Record<string, boolean>
+  voix: string
+  dossierSource?: string
+}
+
+export type Projet = ProjetDaisy | ProjetEpub
+
+export const titreDuProjet = (p: Projet): string => (p.kind === 'daisy-audio' ? p.daisy.titre : p.livre.titre)
+export const idDuProjet = (p: Projet): string => (p.kind === 'daisy-audio' ? p.daisy.id : p.livre.id)
+
 const basename = (c: string) => c.split('/').pop()!
 const FIN_DE_PARAGRAPHE = /[.!?…»]$/
 
-export function assemblerLivre(daisy: DaisyAudio, resultats: Resultat[], dico: Entree[] = []): Projet {
+export function assemblerLivre(daisy: DaisyAudio, resultats: Resultat[], dico: Entree[] = []): ProjetDaisy {
   const parMoteur = { parakeet: new Map<string, Resultat>(), whisper: new Map<string, Resultat>() }
   for (const r of resultats) parMoteur[r.moteur].set(r.id, r)
 
-  const signaux: Projet['signaux'] = {}
-  const alternatives: Projet['alternatives'] = {}
+  const signaux: ProjetDaisy['signaux'] = {}
+  const alternatives: ProjetDaisy['alternatives'] = {}
   const chapitres: Chapitre[] = daisy.chapitres.map((c, i) => {
     let para = 1
     const phrases = daisy.clips
@@ -53,7 +72,7 @@ export function assemblerLivre(daisy: DaisyAudio, resultats: Resultat[], dico: E
     audios: daisy.fichiers.map((f) => `audio/${basename(f)}`),
     chapitres,
   }
-  return { daisy, livre, signaux, alternatives }
+  return { kind: 'daisy-audio', daisy, livre, signaux, alternatives }
 }
 
 /** Remplace dans tout le livre, sans changer le statut des phrases. `avant` garde les textes d'origine pour annuler. */

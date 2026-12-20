@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Projet } from '../../src/core/assemblage'
 import type { Signal } from '../../src/core/signalement'
 import { useAtelier } from './contexte'
-import { corriger, decompte, filePour, phrasesDuChapitre, validerChapitre, type File } from './etat-relecture'
+import { alternativesDe, corriger, decompte, filePour, phrasesDuChapitre, signauxDe, validerChapitre, type File } from './etat-relecture'
 import { jouerClip } from './lecteur-clip'
 import { PanneauDictionnaire } from './PanneauDictionnaire'
 import { PanneauRemplacer } from './PanneauRemplacer'
@@ -66,7 +66,7 @@ export function EcranRelecture() {
   if (!projet || !dossier) return <p className="plai-empty" style={{ padding: '1.5rem' }}>Ouvrez d’abord un livre depuis l’accueil.</p>
 
   const courante = selection ? phrases.get(selection) : undefined
-  const alt = selection ? projet.alternatives[selection] : undefined
+  const alt = selection ? alternativesDe(projet, selection) : undefined
   const propositions = alt?.whisper !== undefined && alt.whisper.trim() !== (alt.parakeet ?? '').trim() ? alt : null
   const d = decompte(projet, chapitre)
   const aide = { color: 'var(--text2)', fontSize: 16, marginTop: 4 } as const
@@ -84,6 +84,7 @@ export function EcranRelecture() {
 
   async function ecouter() {
     if (!projet || !selection) return
+    if (projet.kind !== 'daisy-audio') return
     const clip = projet.daisy.clips.find((c) => c.id === selection)
     if (!clip) return
     try {
@@ -137,7 +138,7 @@ export function EcranRelecture() {
           <ul aria-label="Phrases" style={{ listStyle: 'none', padding: 0, display: 'grid', gap: 6, maxHeight: '40vh', overflowY: 'auto' }}>
             {ids.map((id) => {
               const ph = phrases.get(id)!
-              const signaux = projet.signaux[id] ?? []
+              const signaux = signauxDe(projet, id)
               return (
                 <li key={id}>
                   <button type="button" className="plai-btn-ghost" aria-current={id === selection ? 'true' : undefined} style={{ width: '100%', textAlign: 'left', borderColor: id === selection ? 'var(--teal)' : undefined }} onClick={() => choisir(id)}>

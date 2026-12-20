@@ -3,13 +3,15 @@ import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { dossierProjet, journalFichier, lireProjet, sauverProjet } from './projet'
-import type { Projet } from '../../src/core/assemblage'
+import type { ProjetDaisy } from '../../src/core/assemblage'
+import { construireLivreEpub } from '../../src/core/livre-epub'
 
 let racine: string
 beforeEach(async () => void (racine = await mkdtemp(join(tmpdir(), 'atelier-'))))
 afterEach(async () => rm(racine, { recursive: true, force: true }))
 
-const projet = (titre = 'Firmin'): Projet => ({
+const projet = (titre = 'Firmin'): ProjetDaisy => ({
+  kind: 'daisy-audio',
   daisy: { id: 'X', titre, auteur: 'A', langue: 'fr', chapitres: [{ titre: 'Un', smil: 'a.smil' }], clips: [{ id: 'c1-0001', chapitre: 1, fichier: 'a.mp3', debut: 0, fin: 1 }], fichiers: ['a.mp3'], ignores: 0 },
   livre: { format: 1, id: 'X', titre, auteur: 'A', langue: 'fr', source: { type: 'daisy-audio' }, audios: ['audio/a.mp3'], chapitres: [] },
   signaux: { 'c1-0001': ['court'] },
@@ -33,6 +35,23 @@ describe('sauverProjet / lireProjet', () => {
     await sauverProjet(d, projet())
     expect(await lireProjet(d)).toEqual(projet())
   })
+  it('un projet enregistré avant l’EPUB (sans kind) est relu comme DAISY', async () => {
+    const d = dossierProjet(racine, 'ancien')
+    const { kind: _k, ...ancien } = projet()
+    await mkdir(d, { recursive: true })
+    await writeFile(join(d, 'projet.json'), JSON.stringify(ancien))
+    const p = await lireProjet(d)
+    expect(p?.kind).toBe('daisy-audio')
+    expect(p).toEqual(projet())
+  })
+  it('un projet EPUB fait l’aller-retour disque', async () => {
+    const d = dossierProjet(racine, 'epub')
+    const e = construireLivreEpub({ id: 'urn:e', titre: 'Mon EPUB', auteur: 'A', langue: 'fr', avertissements: [], chapitres: [{ id: 'x', titre: 'Un', blocs: [{ type: 'paragraphe', texte: 'Oui.' }] }] }, 'upmc-pierre')
+    await sauverProjet(d, { ...e, dossierSource: '/epub' })
+    const p = await lireProjet(d)
+    expect(p).toEqual({ ...e, dossierSource: '/epub' })
+    expect(p?.kind).toBe('epub')
+  })
   it('rend null quand il n’y a rien', async () => {
     expect(await lireProjet(dossierProjet(racine, 'absent'))).toBeNull()
   })
@@ -47,7 +66,7 @@ describe('sauverProjet / lireProjet', () => {
   it('un dossier dont le chemin contient des accents fonctionne', async () => {
     const d = join(racine, 'pôle territorial', 'élève')
     await sauverProjet(d, projet())
-    expect((await lireProjet(d))?.daisy.titre).toBe('Firmin')
+    expect(((await lireProjet(d)) as ProjetDaisy).daisy.titre).toBe('Firmin')
   })
 })
 

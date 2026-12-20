@@ -1,7 +1,7 @@
 // Ce que l'atelier garde sur disque : le projet (écriture atomique) et le journal de transcription.
 import { appendFile, mkdir, open, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { Projet } from '../../src/core/assemblage'
+import type { Projet, ProjetDaisy } from '../../src/core/assemblage'
 import type { Journal, Resultat } from '../../src/core/transcription'
 
 /** <racine>/<identifiant nettoyé> : jamais en dehors de la racine, quoi que contienne l'identifiant. */
@@ -21,7 +21,9 @@ export async function sauverProjet(dossier: string, p: Projet): Promise<void> {
 
 export async function lireProjet(dossier: string): Promise<Projet | null> {
   try {
-    return JSON.parse(await readFile(fichierProjet(dossier), 'utf8')) as Projet
+    const brut = JSON.parse(await readFile(fichierProjet(dossier), 'utf8')) as Projet
+    // Un projet enregistré avant l'arrivée de l'EPUB n'a pas de `kind` : c'est un projet DAISY.
+    return brut.kind === undefined ? { ...(brut as ProjetDaisy), kind: 'daisy-audio' } : brut
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null
     throw e
