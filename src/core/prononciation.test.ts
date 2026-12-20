@@ -186,3 +186,16 @@ describe('pourLaVoix — nombres à la belge', () => {
     expect(pourLaVoix('Chapitre XC', [], belge)).toBe('Chapitre nonante')
   })
 })
+
+describe('pourLaVoix — wagon à la belge', () => {
+  it('wagon, wagons, wagonnet(s), wagon-lit, wagon-restaurant : « ou » au lieu de « v », casse et pluriel conservés', () => {
+    expect(pourLaVoix('Un wagon, des Wagons, WAGON, un wagonnet, deux wagonnets.', [])).toBe('Un ouagon, des Ouagons, OUAGON, un ouagonnet, deux ouagonnets.')
+    expect(pourLaVoix('Le wagon-lit et les wagons-lits, le wagon-restaurant.', [])).toBe('Le ouagon-lit et les ouagons-lits, le ouagon-restaurant.')
+  })
+  it('mot plus long contenant « wagon » : non touché', () => {
+    expect(pourLaVoix('Les Wagonland et superwagon.', [])).toBe('Les Wagonland et superwagon.')
+  })
+  it('l’entrée du dictionnaire pour « wagon » est prioritaire et protégée', () => {
+    expect(pourLaVoix('un wagon', [{ ecrit: 'wagon', dit: 'vagon' }])).toBe('un vagon')
+  })
+})

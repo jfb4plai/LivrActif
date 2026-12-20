@@ -63,6 +63,9 @@ export function romainVersEntier(romain: string): number | null {
 
 // Mot de titre + espace (y compris insécable) + chiffre romain entier. Lettres de mot : bornes Unicode.
 const TITRE_ROMAIN = /(?<![\p{L}\p{N}])((?:chapitre|livre|tome|partie|acte|sc[eè]ne|volume|section|canto)[ \u00A0\u202F]+)([IVXLC]+)(?![\p{L}\p{N}])/giu
+// « wagon » se dit « ouagon » en Belgique ; Piper (voix de France) dit « vagon » : on lui écrit « ouagon ».
+const WAGON = /(?<![\p{L}\p{N}])w(agon(?:nets?|s)?(?:-(?:lits?|restaurants?)s?)?)(?![\p{L}\p{N}])/giu
+const ouagon = (tout: string, suite: string) => (tout[0] === 'w' ? 'ou' : tout === tout.toUpperCase() ? 'OU' : 'Ou') + suite
 // Marque protégée : zone d'usage privé, ni lettre ni chiffre, donc jamais reprise par une entrée du dictionnaire.
 const MARQUE = '\uE000'
 const BASE_INDEX = 0xe100
@@ -86,6 +89,7 @@ export function pourLaVoix(texte: string, dico: EntreePrononciation[], options?:
     const n = romainVersEntier(romain)
     return n === null ? tout : `${mot}${n}`
   })
+  t = t.replace(WAGON, ouagon)
   if (options?.nombresBelges) t = nombresALaBelge(t)
   return dits.length === 0 ? t : t.replace(/\uE000([\uE100-\uF8FF])/g, (_, c: string) => dits[c.charCodeAt(0) - BASE_INDEX])
 }
