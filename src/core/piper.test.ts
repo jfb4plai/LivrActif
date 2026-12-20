@@ -111,6 +111,35 @@ describe('synthetiserLot', () => {
   })
 })
 
+describe('synthetiserLot : entrées et disque', () => {
+  it.each([0, -1, NaN, Infinity])('vitesse invalide %s : echec avant lancement', async (v) => {
+    const { o, appels } = base({ vitesse: v })
+    const e = await synthetiserLot(o).catch((x) => x)
+    expect(e).toBeInstanceOf(ErreurPiper)
+    expect(e.cause_).toBe('echec')
+    expect(e.message).toContain('vitesse invalide')
+    expect(appels.length).toBe(0)
+  })
+  it.each([-1, 0.5])('locuteur invalide %s : echec', async (l) => {
+    const { o, appels } = base({ locuteur: l })
+    expect((await synthetiserLot(o).catch((x) => x)).cause_).toBe('echec')
+    expect(appels.length).toBe(0)
+  })
+  it('ecrireTexte en erreur : echec en français', async () => {
+    const { o } = base({ ecrireTexte: async () => Promise.reject(new Error('ENOSPC: no space left')) })
+    const e = await synthetiserLot(o).catch((x) => x)
+    expect(e.cause_).toBe('echec')
+    expect(e.message).toContain('écriture impossible dans /tmp/lot')
+    expect(e.message).toContain('ENOSPC')
+  })
+  it('lireDossier en erreur : echec en français', async () => {
+    const { o } = base({ lireDossier: async () => Promise.reject(new Error('EACCES')) })
+    const e = await synthetiserLot(o).catch((x) => x)
+    expect(e.cause_).toBe('echec')
+    expect(e.message).toContain('lecture impossible dans /tmp/lot')
+  })
+})
+
 describe('lireWav', () => {
   it('relit un WAV fabriqué par enWav16', () => {
     const e = new Float32Array([0, 0.5, -0.5, 1, -1])
@@ -127,6 +156,14 @@ describe('lireWav', () => {
     const p = lireWav(o)
     expect(p.frequence).toBe(16000)
     expect(p.echantillons.length).toBe(2)
+  })
+  it('refuse un WAV tronqué, lit le complet', () => {
+    const b = enWav16({ echantillons: new Float32Array(10).fill(0.2), frequence: 22050 })
+    expect(lireWav(b).echantillons.length).toBe(10)
+    const e = (() => { try { lireWav(b.subarray(0, b.length - 3)) } catch (x) { return x as ErreurPiper } })()
+    expect(e).toBeInstanceOf(ErreurPiper)
+    expect(e!.cause_).toBe('sortie')
+    expect(e!.message).toContain('WAV tronqué : le bloc data annonce 20 octets, il n’en reste que 17')
   })
   it('refuse en-tête invalide, vide, stéréo', () => {
     expect(() => lireWav(new Uint8Array(10))).toThrow(ErreurPiper)

@@ -41,18 +41,27 @@ export async function synthetiserLot(o: {
   vitesse: number // 1 = normal, 1.5 = plus rapide, 0.5 = plus lent (--length-scale = 1 / vitesse)
   dossier: string
   executer: ExecuterPiper
+  // Doit écrire en UTF-8 sans BOM (le BOM serait lu comme un caractère de la première phrase).
   ecrireTexte(chemin: string, contenu: string): Promise<void>
+  // Le tri par nom suppose des noms de même longueur et un dossier vide fourni par l'appelant
+  // (un reste d'un lot précédent fausserait le nombre de fichiers).
   lireDossier(dossier: string): Promise<{ nom: string; octets: Uint8Array }[]>
   delaiMs: number
   separateur?: string // '/' par défaut ; le processus principal Windows peut passer '\\'
 }): Promise<Uint8Array[]> {
+  if (!Number.isFinite(o.vitesse) || o.vitesse <= 0) throw new ErreurPiper(`Piper : vitesse invalide (${o.vitesse}).`, 'echec')
+  if (!Number.isInteger(o.locuteur) || o.locuteur < 0) throw new ErreurPiper(`Piper : locuteur invalide (${o.locuteur}).`, 'echec')
   const lignes = o.textes.map((t, i) => {
     const l = t.replace(/\s+/g, ' ').trim()
     if (!l) throw new ErreurPiper(`La phrase ${i + 1} est vide : une ligne vide décalerait toutes les suivantes.`, 'sortie')
     return l
   })
   const fichierTexte = `${o.dossier}${o.separateur ?? '/'}textes.txt`
-  await o.ecrireTexte(fichierTexte, lignes.join('\n'))
+  try {
+    await o.ecrireTexte(fichierTexte, lignes.join('\n'))
+  } catch (e) {
+    throw new ErreurPiper(`Piper : écriture impossible dans ${o.dossier} : ${(e as Error).message}`, 'echec')
+  }
   const echelle = Math.round((1 / o.vitesse) * 1000) / 1000
   let r
   try {
@@ -75,7 +84,13 @@ export async function synthetiserLot(o: {
       throw new ErreurPiper(`Piper n’a pas trouvé la voix (${o.modele}) : ${fin}`, 'modele')
     throw new ErreurPiper(`Piper a échoué (code ${r.code}) : ${fin}`, 'echec')
   }
-  const wavs = (await o.lireDossier(o.dossier))
+  let fichiers
+  try {
+    fichiers = await o.lireDossier(o.dossier)
+  } catch (e) {
+    throw new ErreurPiper(`Piper : lecture impossible dans ${o.dossier} : ${(e as Error).message}`, 'echec')
+  }
+  const wavs = fichiers
     .filter((f) => f.nom.endsWith('.wav') && f.nom !== 'textes.txt')
     .sort((a, b) => (a.nom < b.nom ? -1 : a.nom > b.nom ? 1 : 0))
   if (wavs.length !== o.textes.length)
@@ -102,7 +117,10 @@ export function lireWav(octets: Uint8Array): Pcm {
       frequence = v.getUint32(debut + 4, true)
     } else if (nom === 'data') {
       if (!frequence) throw sortie('bloc fmt absent avant les données.')
-      const n = Math.floor(Math.min(taille, octets.length - debut) / 2)
+      const reste = octets.length - debut
+      // Disque plein ou processus tué : jamais de résultat tronqué pris pour complet.
+      if (taille > reste) throw sortie(`WAV tronqué : le bloc data annonce ${taille} octets, il n’en reste que ${reste}.`)
+      const n = Math.floor(taille / 2)
       if (n === 0) throw sortie('WAV vide.')
       const echantillons = new Float32Array(n)
       for (let i = 0; i < n; i++) echantillons[i] = v.getInt16(debut + 2 * i, true) / 32768
