@@ -42,6 +42,9 @@
   table { width: 100%; border-collapse: collapse; margin: 12px 0; background: #fff; }
   th, td { text-align: left; padding: 10px 12px; border: 1px solid var(--border); }
   thead th { background: var(--teal-bg); }
+  figure { margin: 16px 0; }
+  figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; }
+  figcaption { color: var(--text2); font-size: 17px; margin-top: 6px; }
   code { background: #f4f2ee; padding: 1px 6px; border-radius: 4px; font-size: 17px; }
   @media print { header, .outils, nav.sommaire { display: none; } details { border: none; } details > * { display: block; } }
 </style>
@@ -115,7 +118,15 @@
         <li>Touchez <span class="bouton">Ouvrir un livre DAISY</span> et choisissez le dossier qui contient <code>ncc.html</code>.</li>
         <li>L’atelier lit le titre, l’auteur et les chapitres. Un projet est créé sur l’ordinateur.</li>
       </ol>
+      <figure>
+        <img src="/captures/atelier-01-accueil.jpg" width="720" height="480" alt="Écran Accueil de l’atelier : la zone Handy indique que Handy est prêt, puis la zone Livre propose un champ Dossier du livre DAISY et le bouton Ouvrir un livre DAISY.">
+        <figcaption>L’Accueil : Handy est prêt, puis le bouton « Ouvrir un livre DAISY ».</figcaption>
+      </figure>
       <p>Pour retrouver un travail commencé, touchez <span class="bouton">Reprendre le projet</span>.</p>
+      <figure>
+        <img src="/captures/atelier-02-projet-existant.jpg" width="560" height="372" alt="Après le choix du dossier d’un livre déjà transcrit, l’atelier écrit que ce livre a déjà un projet sur l’ordinateur et que les transcriptions et corrections sont conservées, avec les boutons Reprendre le projet et Annuler.">
+        <figcaption>Un livre déjà commencé : l’atelier le reconnaît et conserve tout. Rien n’est refait.</figcaption>
+      </figure>
     </div>
   </details>
 
@@ -166,6 +177,18 @@
         <li>Touchez <span class="bouton">Exporter</span> en bas du formulaire, puis choisissez où enregistrer le fichier. Il s’appelle <code>titre-code.zip</code>. La fenêtre s’ouvre dans <code>Documents/LivrActif-exports</code>, un dossier créé pour cela. L’atelier retient ensuite le dernier dossier que vous avez choisi.</li>
         <li>Quand le message « Livre enregistré » apparaît avec le chemin du fichier, touchez <span class="bouton">Ouvrir le dossier</span> pour le retrouver dans le Finder ou l’Explorateur.</li>
       </ol>
+      <figure>
+        <img src="/captures/atelier-03-exporter.jpg" width="560" height="372" alt="Écran Exporter : champs Mot de passe et Mot de passe encore une fois, textes d’aide sous chaque champ, case à cocher de confirmation des droits et bouton Exporter grisé tant que le formulaire est incomplet.">
+        <figcaption>Le formulaire d’export. Le bouton Exporter reste grisé tant que tout n’est pas rempli.</figcaption>
+      </figure>
+      <figure>
+        <img src="/captures/atelier-04-dossier-synchronise.jpg" width="560" height="372" alt="Sous le bouton Exporter, un encadré annonce que le dossier choisi est synchronisé par OneDrive et que le fichier serait copié sur Internet, avec les boutons Choisir un autre dossier et Enregistrer quand même.">
+        <figcaption>Un dossier synchronisé est choisi : l’atelier prévient et n’écrit rien avant votre décision.</figcaption>
+      </figure>
+      <figure>
+        <img src="/captures/atelier-05-livre-enregistre.jpg" width="560" height="372" alt="Encadré vert : Livre enregistré, avec le chemin du fichier .zip dans le dossier LivrActif-exports, un bouton Ouvrir le dossier et le rappel de noter le mot de passe ailleurs que dans ce dossier.">
+        <figcaption>Export terminé : le chemin du fichier, le bouton « Ouvrir le dossier » et le rappel pour le mot de passe.</figcaption>
+      </figure>
       <p><strong>Remettre le livre :</strong> donnez le fichier .zip à l’élève, et le mot de passe <strong>par un autre moyen</strong> (de vive voix, ou un autre message). L’élève l’ajoute dans LivrActif avec « Ajouter un livre » (voir le <a href="/mode-emploi.html#ajouter">mode d’emploi de LivrActif</a>).</p>
       <p class="astuce">Le bouton Exporter reste grisé tant que le code, les deux mots de passe identiques et la case des droits ne sont pas tous remplis. Après un export réussi, le mot de passe et la case sont effacés : il faut les ressaisir pour un autre élève.</p>
       <p class="note"><strong>Où enregistrer, et où ne pas enregistrer.</strong> Choisissez un dossier de votre ordinateur ou une clé USB. Évitez les dossiers synchronisés par <strong>OneDrive, iCloud Drive, Dropbox ou Google Drive</strong> : le fichier serait copié sur Internet, alors qu’un livre de bibliothèque ne doit pas quitter votre ordinateur. Si vous en choisissez un, l’atelier vous prévient et n’écrit rien avant votre décision : <span class="bouton">Choisir un autre dossier</span> ou <span class="bouton">Enregistrer quand même</span>. Cette détection repose sur le nom du dossier : elle ne reconnaît pas un dossier synchronisé placé ailleurs que dans l’emplacement habituel du service.</p>

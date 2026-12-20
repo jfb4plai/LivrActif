@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it, expect } from 'vitest'
 import { DOMParser } from 'linkedom'
@@ -40,5 +40,17 @@ describe('mode d’emploi de l’atelier', () => {
   it('donne des durées indicatives par 20 pages et dit qu’elles ne sont pas garanties', () => {
     expect(html).toMatch(/20 pages/)
     expect(html).toMatch(/indicati/)
+  })
+
+  it('illustre l’ouverture et l’export par des captures locales décrites en texte', () => {
+    const captures = [...doc.querySelectorAll('main figure img')]
+    expect(captures.length).toBeGreaterThanOrEqual(5)
+    for (const img of captures) {
+      const src = img.getAttribute('src')!
+      expect(src, src).toMatch(/^\/captures\/.+\.jpg$/)
+      expect(existsSync(join(__dirname, '../public', src)), src).toBe(true)
+      expect((img.getAttribute('alt') ?? '').length, src).toBeGreaterThanOrEqual(30)
+      expect(img.closest('figure')!.querySelector('figcaption'), src).not.toBeNull()
+    }
   })
 })
