@@ -37,11 +37,12 @@ export async function synthetiserLivre(o: {
   for (let i = 0; i < chapitres.length; i++) {
     if (o.signal.aborted) return projet
     const c = chapitres[i]
-    if (projet.voixAJour[c.id] && (await o.api.lireAudioChapitre(o.dossier, i)) !== null) continue
-    if (o.signal.aborted) return projet
     const fiche = { chapitre: i + 1, phrases: c.phrases.length, total: chapitres.length }
-    o.progression(fiche)
     try {
+      // Dans le try : un échec de lecture du disque garde lui aussi le projet accumulé.
+      if (projet.voixAJour[c.id] && (await o.api.lireAudioChapitre(o.dossier, i)) !== null) continue
+      if (o.signal.aborted) return projet
+      o.progression(fiche)
       const textes = c.phrases.map((p) => pourLaVoix(p.texte, projet.prononciation))
       const envoyes = textes.filter((t) => !estMuet(t))
       const wavs = envoyes.length > 0 ? await o.api.synthetiserChapitre(envoyes, o.vitesse) : []

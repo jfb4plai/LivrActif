@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ProjetEpub } from '../../src/core/assemblage'
-import { DUREE_MUETTE } from '../../src/core/audio-chapitre'
+import { DUREE_MUETTE, PAUSE_PARAGRAPHE, PAUSE_PHRASE } from '../../src/core/audio-chapitre'
 import { enWav16 } from '../../src/core/audio-clip'
 import type { EpubLu } from '../../src/core/epub'
 import type { Chapitre, Phrase } from '../../src/core/format'
@@ -159,6 +159,28 @@ describe('synthetiserLivre', () => {
     ])
   })
 
+  it('lireAudioChapitre qui rejette : erreur numérotée avec le projet accumulé', async () => {
+    const { api } = fauxApi()
+    api.lireAudioChapitre.mockRejectedValue(new Error('disque illisible'))
+    const p = trois()
+    p.voixAJour = { c1: false, c2: true, c3: false }
+    const e = await synthetiserLivre({ ...base, api, projet: p, signal: new AbortController().signal }).catch((x) => x)
+    expect(e).toBeInstanceOf(ErreurSynthese)
+    expect(e.message).toBe('Chapitre 2 (Deux) : disque illisible')
+    expect(e.chapitre).toBe(2)
+    expect(e.projet.voixAJour).toEqual({ c1: true, c2: true, c3: false })
+  })
+
+  it('pauses : PAUSE_PHRASE dans un paragraphe, PAUSE_PARAGRAPHE au changement de paragraphe', async () => {
+    const { api } = fauxApi()
+    const p = projet([{ titre: 'Un', textes: ['Un.', 'Deux.', 'Trois.'] }])
+    p.livre.chapitres[0].phrases[2].para = 1
+    const r = await synthetiserLivre({ ...base, api, projet: p, signal: new AbortController().signal })
+    const [a, b, c] = r.livre.chapitres[0].phrases
+    expect(b.debut - a.fin).toBeCloseTo(PAUSE_PHRASE, 4)
+    expect(c.debut - b.fin).toBeCloseTo(PAUSE_PARAGRAPHE, 4)
+  })
+
   it('encodeur MP3 réel (lamejs) sous jsdom : un chapitre de 2 phrases', async () => {
     const { api, disque } = fauxApi()
     const sinus = (n: number) => enWav16({ echantillons: Float32Array.from({ length: n }, (_, i) => 0.3 * Math.sin(i / 10)), frequence: 22050 })
@@ -167,6 +189,9 @@ describe('synthetiserLivre', () => {
     const r = await synthetiserLivre({ dossier: '/d', vitesse: 1, progression: () => {}, api, projet: p, signal: new AbortController().signal })
     const mp3 = disque.get(0)!
     expect(mp3.length).toBeGreaterThan(500)
+    expect(mp3[0]).toBe(0xff)
+    expect([0xfb, 0xf3]).toContain(mp3[1])
+    for (const ph of r.livre.chapitres[0].phrases) expect(ph.fin).toBeGreaterThan(ph.debut)
     expect(r.voixAJour.c1).toBe(true)
   })
 })
