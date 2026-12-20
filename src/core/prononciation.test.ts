@@ -71,6 +71,26 @@ describe('motsAVerifier', () => {
     const r = motsAVerifier(['I V X Chapitre Il Le'])
     expect(r).toEqual([])
   })
+  it('propose Ier, Ve, Xe (une seule lettre romaine avec suffixe) en ordinal', () => {
+    const r = motsAVerifier(['Napoléon Ier', 'le Ve siècle', 'Xe siècle'])
+    for (const m of ['Ier', 'Ve', 'Xe']) expect(r.find((x) => x.mot === m)?.raison).toBe('ordinal')
+  })
+  it('limite connue : L, C, D, M seuls + e (Le, De, Ce, Me) ne sont jamais proposés', () => {
+    expect(motsAVerifier(['Le chat. De loin. Ce soir. Me voici.'])).toEqual([])
+  })
+  it('garde 1 000 et 1 000 000 en un seul jeton nombre (espaces, insécable, fine)', () => {
+    const r = motsAVerifier(['Il coûte 1 000 €.', 'Soit 1\u00A0000 ou 4\u202F000 et 1 000 000 de fois'])
+    const mots = r.map((x) => x.mot)
+    expect(mots).not.toContain('000')
+    expect(mots).not.toContain('1')
+    expect(r.find((x) => x.mot === '1 000')).toMatchObject({ raison: 'nombre', occurrences: 2 })
+    expect(r.find((x) => x.mot === '4 000')?.raison).toBe('nombre')
+    expect(r.find((x) => x.mot === '1 000 000')?.raison).toBe('nombre')
+  })
+  it('garde 3,50 € et 12,5 % comme jetons nombre', () => {
+    const mots = motsAVerifier(['3,50 € et 12,5 %']).map((x) => x.mot)
+    expect(mots).toEqual(expect.arrayContaining(['3,50', '12,5']))
+  })
   it('ne modifie pas les textes', () => {
     const t = ['Le XIVe']
     const copie = [...t]

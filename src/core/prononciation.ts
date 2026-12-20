@@ -57,7 +57,8 @@ export function pourLaVoix(texte: string, dico: EntreePrononciation[]): string {
 }
 
 const ROMAIN = /^[IVXLCDM]{2,}$/
-const ROMAIN_SUFFIXE = /^[IVXLCDM]{2,}(?:er|ère|ème|e)$/
+// Une seule lettre romaine n'est admise qu'avec suffixe et seulement I, V, X (Ier, Ve, Xe) : Le, De, Ce, Me restent exclus.
+const ROMAIN_SUFFIXE = /^(?:[IVX]|[IVXLCDM]{2,})(?:er|ère|ème|e)$/
 const ORDINAL_ARABE = /^\d+(?:er|ère|ème|re|e)$/
 const NOMBRE = /^\d+(?:[.,\s]\d+)*$/u
 
@@ -74,8 +75,10 @@ function raisonDuMot(mot: string): MotAVerifier['raison'] | null {
 export function motsAVerifier(textes: string[]): MotAVerifier[] {
   const trouves = new Map<string, MotAVerifier>()
   for (const texte of textes) {
-    for (const brut of texte.split(/[\s'’]+/u)) {
-      const mot = brut.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+    // Groupes de milliers (« 1 000 », espace, insécable, fine) : un seul jeton, séparateur normalisé en espace.
+    const protege = texte.replace(/(?<!\d)\d{1,3}(?:[\s\u00A0\u202F]\d{3})+(?!\d)/gu, (g) => g.replace(/[\s\u00A0\u202F]/gu, '\u0001'))
+    for (const brut of protege.split(/[\s'’]+/u)) {
+      const mot = brut.replace(/\u0001/g, ' ').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
       if (mot === '') continue
       const raison = raisonDuMot(mot)
       if (!raison) continue
