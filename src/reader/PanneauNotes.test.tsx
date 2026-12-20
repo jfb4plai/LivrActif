@@ -62,7 +62,8 @@ describe('surlignage', () => {
 
     cleanup()
     await rendre()
-    expect(screen.getByText('Il avait peur.')).toHaveAttribute('data-surlignage', 'rose')
+    // Les annotations se relisent dans la base : l'attente évite un échec quand la machine est chargée.
+    await waitFor(() => expect(screen.getByText('Il avait peur.')).toHaveAttribute('data-surlignage', 'rose'))
   })
 
   it('une autre couleur remplace la précédente, « Retirer » l’enlève', async () => {

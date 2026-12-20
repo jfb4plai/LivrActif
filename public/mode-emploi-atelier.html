@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f6e56">
+<title>Mode d’emploi · Atelier LivrActif</title>
+<style>
+  :root { --teal: #0f6e56; --teal-bg: #e1f5ee; --bg: #faf9f7; --text: #1a1814; --text2: #4a463f; --border: #d4cfc6; --orange: #f97316; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 18px; line-height: 1.65; }
+  header { background: #fff; border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header img { height: 32px; width: auto; }
+  header a.retour { margin-left: auto; font-size: 17px; color: var(--teal); font-weight: 600; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 20px 64px; }
+  h1 { font-family: "DM Serif Display", Georgia, serif; font-size: 34px; line-height: 1.2; margin: 8px 0 12px; font-weight: 400; }
+  h2 { font-family: "DM Serif Display", Georgia, serif; font-size: 26px; margin: 40px 0 12px; font-weight: 400; }
+  .intro { color: var(--text2); margin: 0 0 20px; }
+  a { color: var(--teal); }
+  a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+  .outils { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 20px 0 8px; }
+  .outils input { flex: 1 1 260px; font: inherit; padding: 12px 14px; border: 2px solid var(--border); border-radius: 8px; background: #fff; color: var(--text); }
+  .outils button { font: inherit; font-weight: 600; padding: 12px 16px; border: 2px solid var(--teal); border-radius: 8px; background: #fff; color: var(--teal); cursor: pointer; min-height: 48px; }
+  .aide-champ { color: var(--text2); font-size: 17px; margin: 0 0 16px; }
+  nav.sommaire { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; margin: 16px 0 24px; }
+  nav.sommaire p { margin: 0 0 8px; font-weight: 700; }
+  nav.sommaire ol { margin: 0; padding-left: 24px; columns: 2 280px; }
+  nav.sommaire li { margin: 4px 0; }
+  details { background: #fff; border: 1px solid var(--border); border-radius: 10px; margin: 12px 0; }
+  summary { cursor: pointer; font-weight: 700; padding: 16px 18px; min-height: 52px; list-style-position: inside; }
+  details[open] > summary { border-bottom: 1px solid var(--border); color: var(--teal); }
+  .corps { padding: 6px 18px 16px; }
+  .corps ol, .corps ul { padding-left: 24px; }
+  .corps li { margin: 8px 0; }
+  .bouton { display: inline-block; padding: 1px 10px; border: 2px solid var(--teal); border-radius: 6px; background: var(--teal-bg); font-weight: 600; white-space: nowrap; }
+  .note { background: #fff7ed; border-left: 6px solid var(--orange); padding: 10px 14px; margin: 14px 0; border-radius: 4px; }
+  .astuce { background: var(--teal-bg); border-left: 6px solid var(--teal); padding: 10px 14px; margin: 14px 0; border-radius: 4px; }
+  .vide { display: none; padding: 16px; background: #fff; border: 1px dashed var(--border); border-radius: 10px; }
+  .pour-enseignant { margin-top: 48px; padding-top: 8px; border-top: 3px solid var(--teal); }
+  footer { max-width: 760px; margin: 0 auto; padding: 0 20px 40px; color: var(--text2); font-size: 17px; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; background: #fff; }
+  th, td { text-align: left; padding: 10px 12px; border: 1px solid var(--border); }
+  thead th { background: var(--teal-bg); }
+  code { background: #f4f2ee; padding: 1px 6px; border-radius: 4px; font-size: 17px; }
+  @media print { header, .outils, nav.sommaire { display: none; } details { border: none; } details > * { display: block; } }
+</style>
+</head>
+<body>
+<header>
+  <img src="/plai-logo.jpg" alt="PLAI">
+  <strong>LivrActif · Atelier</strong>
+  <a class="retour" href="/mode-emploi.html">Mode d’emploi de LivrActif</a>
+</header>
+
+<main>
+  <h1>Mode d’emploi de l’atelier LivrActif</h1>
+  <p class="intro">L’atelier est le programme que l’enseignant ou l’accompagnant utilise sur un ordinateur pour transformer un livre audio DAISY en fichier .zip lisible dans LivrActif. Il transcrit la voix en texte, vous laissez corriger ce qui doit l’être, puis vous exportez.</p>
+
+  <div class="outils" id="outils" hidden>
+    <input id="recherche" type="search" aria-describedby="aide-recherche" placeholder="ex. : Handy, mot de passe, durée" aria-label="Chercher dans le mode d’emploi">
+    <button type="button" id="tout-ouvrir">Tout ouvrir</button>
+    <button type="button" id="tout-fermer">Tout fermer</button>
+  </div>
+  <p class="aide-champ" id="aide-recherche" hidden>Tapez un mot : seules les parties qui le contiennent restent affichées.</p>
+  <p class="vide" id="aucun" role="status">Rien ne correspond à ce mot. Essayez un mot plus court, par exemple « Handy » ou « export ».</p>
+
+  <nav class="sommaire" aria-label="Sommaire">
+    <p>Je veux…</p>
+    <ol>
+      <li><a href="#avant">savoir ce qu’il faut avant de commencer</a></li>
+      <li><a href="#handy">installer Handy et l’indiquer à l’atelier</a></li>
+      <li><a href="#ouvrir">ouvrir un livre DAISY</a></li>
+      <li><a href="#transcrire">transcrire le livre</a></li>
+      <li><a href="#relire">relire et corriger</a></li>
+      <li><a href="#exporter">exporter pour un élève</a></li>
+      <li><a href="#temps">connaître la durée du travail</a></li>
+      <li><a href="#droits">comprendre les droits et la confidentialité</a></li>
+      <li><a href="#problemes">résoudre un problème</a></li>
+    </ol>
+  </nav>
+
+  <details id="avant" open>
+    <summary>Avant de commencer</summary>
+    <div class="corps">
+      <ul>
+        <li><strong>Un ordinateur</strong> : Mac (testé) ou Windows (prévu, pas encore testé). L’atelier ne fonctionne pas sur téléphone ni sur tablette.</li>
+        <li><strong>Un livre audio au format DAISY</strong> : un dossier qui contient un fichier <code>ncc.html</code>. Les bibliothèques spécialisées le fournissent.</li>
+        <li><strong>Handy</strong>, le logiciel de transcription, installé sur le même ordinateur (voir plus bas).</li>
+        <li><strong>De la place</strong> : prévoyez quelques gigaoctets libres pour le projet et le fichier exporté.</li>
+        <li><strong>De la patience</strong> : la transcription d’un livre entier prend de dix minutes à plusieurs heures. Elle peut être arrêtée et reprise.</li>
+      </ul>
+      <p class="astuce">L’atelier travaille sans Internet. Ni l’audio ni le texte du livre ne quittent votre ordinateur.</p>
+    </div>
+  </details>
+
+  <details id="handy">
+    <summary>Installer Handy et l’indiquer à l’atelier</summary>
+    <div class="corps">
+      <ol>
+        <li>Installez Handy sur l’ordinateur. Sur Mac, le fichier d’installation s’ouvre comme un disque : on dit qu’on « monte » le disque. Vous pouvez soit y travailler directement, soit glisser Handy dans le dossier Applications.</li>
+        <li>Ouvrez l’atelier. Sur l’<span class="bouton">Accueil</span>, la zone « Préparer un livre » dit si Handy est prêt ou s’il n’est pas trouvé.</li>
+        <li>S’il n’est pas trouvé, touchez <span class="bouton">Choisir Handy…</span> et sélectionnez l’application Handy, puis <span class="bouton">Enregistrer ce chemin</span>.</li>
+      </ol>
+      <p class="astuce">Vous n’indiquez l’emplacement qu’une seule fois : l’atelier le retient.</p>
+      <p class="note">Handy a besoin de modèles de transcription (Parakeet et, facultativement, Whisper). Handy les télécharge lui-même la première fois, avec Internet. Après, tout se fait hors connexion.</p>
+    </div>
+  </details>
+
+  <details id="ouvrir">
+    <summary>Ouvrir un livre DAISY</summary>
+    <div class="corps">
+      <ol>
+        <li>Sur l’<span class="bouton">Accueil</span>, trouvez « Dossier du livre DAISY ».</li>
+        <li>Touchez <span class="bouton">Ouvrir un livre DAISY</span> et choisissez le dossier qui contient <code>ncc.html</code>.</li>
+        <li>L’atelier lit le titre, l’auteur et les chapitres. Un projet est créé sur l’ordinateur.</li>
+      </ol>
+      <p>Pour retrouver un travail commencé, touchez <span class="bouton">Reprendre le projet</span>.</p>
+    </div>
+  </details>
+
+  <details id="transcrire">
+    <summary>Transcrire le livre</summary>
+    <div class="corps">
+      <ol>
+        <li>Touchez <span class="bouton">Transcrire</span> en haut de la fenêtre.</li>
+        <li>Touchez <span class="bouton">1. Transcrire avec Parakeet (le texte du livre)</span>. Une barre avance et le temps restant s’affiche après quelques dizaines de phrases. Le texte du livre vient de cette passe.</li>
+        <li><strong>Facultatif :</strong> quand cette passe est terminée, <span class="bouton">2. Second avis avec Whisper (facultatif)</span> donne une deuxième transcription. Quand les deux transcriptions ne disent pas la même chose, la phrase est marquée « à relire en priorité ».</li>
+      </ol>
+      <ul>
+        <li><span class="bouton">Arrêter</span> interrompt la passe. En relançant, <strong>rien n’est refait</strong> : l’atelier reprend où il s’était arrêté, même après une coupure ou une fermeture du programme.</li>
+        <li>Un livre transcrit avec Parakeet seul est déjà utilisable.</li>
+        <li>Laissez l’ordinateur branché et éveillé pendant les longues passes.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details id="relire">
+    <summary>Relire et corriger</summary>
+    <div class="corps">
+      <p>Touchez <span class="bouton">Relire</span>. À gauche, la liste des <strong>Chapitres</strong> indique pour chacun combien de phrases sont à relire en priorité et combien ne sont pas relues. À droite, les phrases du chapitre choisi, avec les filtres <strong>Toutes</strong>, <strong>À relire en priorité</strong>, <strong>Non relues</strong> et <strong>Relues</strong>.</p>
+      <ol>
+        <li>Touchez une phrase. Réécoutez-la avec <span class="bouton">Écouter</span>.</li>
+        <li>Corrigez le champ « Texte de la phrase » : <em>ce que l’élève lira à l’écran</em>. Corrigez ce que la voix dit vraiment, pas ce que vous croyez qu’elle devrait dire.</li>
+        <li>Touchez <span class="bouton">Valider</span> : la phrase est alors marquée comme relue.</li>
+        <li>Quand tout un chapitre est relu, <span class="bouton">Marquer le chapitre comme relu</span>, puis <span class="bouton">Confirmer</span>, le marque d’un coup.</li>
+      </ol>
+      <p><strong>Corriger un mot partout, d’un coup</strong> (surtout les noms propres) :</p>
+      <ul>
+        <li><span class="bouton">Remplacer partout</span> : saisissez le mot mal transcrit (par exemple « Fermin ») et le bon (« Firmin »). Un aperçu montre les 5 premières phrases touchées et le nombre total. Les phrases déjà relues sont comptées à part et ne sont pas modifiées. <span class="bouton">Annuler ce remplacement</span> revient en arrière tant que vous n’avez rien changé d’autre.</li>
+        <li><span class="bouton">Dictionnaire du livre</span> : choisissez un fichier avec une ligne par mot, le bon mot puis les erreurs séparées par des virgules, par exemple <code>Firmin,Fermin,Firmaine</code>. Touchez ensuite <span class="bouton">Appliquer aux phrases non relues</span>. Le fichier est du même format que celui de VolubilActif.</li>
+      </ul>
+      <p class="note">Vous n’avez pas à tout relire pour exporter. Mais les élèves verront un avertissement tant que des phrases ne sont pas relues. Plus vous relisez, plus le livre est fiable.</p>
+      <p class="astuce"><strong>Votre part.</strong> Une transcription automatique propose ; vous décidez. Les noms propres, les mots rares et les phrases signalées sont les endroits où votre relecture compte le plus. Ce sont aussi ceux où l’élève se tromperait en suivant le texte.</p>
+    </div>
+  </details>
+
+  <details id="exporter">
+    <summary>Exporter pour un élève</summary>
+    <div class="corps">
+      <ol>
+        <li>Touchez <span class="bouton">Exporter</span>. L’écran annonce : combien de phrases sont transcrites, relues, non relues, dont combien à relire en priorité.</li>
+        <li><strong>Code de l’élève</strong> : un code, jamais un nom (par exemple E07). Il sert à retrouver à qui le fichier est destiné.</li>
+        <li><strong>Mot de passe</strong> d’au moins 8 caractères, saisi deux fois. Sans lui, l’élève ne peut pas ouvrir le livre : notez-le.</li>
+        <li>Cochez la case des droits (voir « droits et confidentialité »).</li>
+        <li>Touchez <span class="bouton">Exporter</span> en bas du formulaire, puis choisissez où enregistrer le fichier. Il s’appelle <code>titre-code.zip</code>.</li>
+      </ol>
+      <p><strong>Remettre le livre :</strong> donnez le fichier .zip à l’élève, et le mot de passe <strong>par un autre moyen</strong> (de vive voix, ou un autre message). L’élève l’ajoute dans LivrActif avec « Ajouter un livre » (voir le <a href="/mode-emploi.html#ajouter">mode d’emploi de LivrActif</a>).</p>
+      <p class="astuce">Le bouton Exporter reste grisé tant que le code, les deux mots de passe identiques et la case des droits ne sont pas tous remplis. Après un export réussi, le mot de passe et la case sont effacés : il faut les ressaisir pour un autre élève.</p>
+      <p class="note">Un livre de 6 heures donne un fichier d’environ 130 Mo. Prévoyez une clé USB ou un partage adapté : le courrier électronique refuse souvent un fichier aussi lourd.</p>
+    </div>
+  </details>
+
+  <details id="temps">
+    <summary>Combien de temps faut-il ? (indicatif)</summary>
+    <div class="corps">
+      <p>Repères pour <strong>20 pages</strong> de livre. Ils sont <strong>indicatifs</strong> et dépendent de l’ordinateur, de la voix et du livre.</p>
+      <table>
+        <thead><tr><th scope="col">Étape</th><th scope="col">Durée pour 20 pages</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Transcription Parakeet</th><td>environ 3 à 7 minutes</td></tr>
+          <tr><th scope="row">Second avis Whisper (facultatif)</th><td>environ 15 à 20 minutes</td></tr>
+          <tr><th scope="row">Relecture humaine</th><td>environ 15 à 35 minutes</td></tr>
+          <tr><th scope="row">Export</th><td>moins de 2 minutes</td></tr>
+        </tbody>
+      </table>
+      <p><strong>D’où viennent ces chiffres.</strong> Vingt pages représentent environ 30 à 40 minutes d’audio, à raison d’une minute et demie à deux minutes par page. Cette équivalence est une hypothèse de ma part : elle varie selon la mise en page et la vitesse de la voix.</p>
+      <ul>
+        <li><strong>Transcription et second avis :</strong> mesurés sur un Mac Apple M2. Parakeet : deux livres (6 heures et 3 heures 20 d’audio), soit environ 6 à 10 fois plus vite que l’écoute. Whisper : un seul livre (6 heures), environ 2 fois plus vite que l’écoute.</li>
+        <li><strong>Relecture :</strong> estimation non mesurée, d’après environ un quart des phrases à vérifier, une quinzaine de secondes chacune. Elle dépend surtout de votre exigence.</li>
+        <li><strong>Ordinateur plus ancien ou Windows :</strong> non mesuré. Comptez plus long.</li>
+      </ul>
+      <p class="astuce">Pour un livre entier, multipliez : 300 pages donnent environ 1 h de Parakeet, 4 h de Whisper et une ou deux journées de relecture étalées, si vous relisez tout.</p>
+    </div>
+  </details>
+
+  <details id="droits">
+    <summary>Comprendre les droits et la confidentialité</summary>
+    <div class="corps">
+      <ul>
+        <li><strong>Les livres de bibliothèque sont réservés aux élèves concernés.</strong> L’accès demande un trouble de la lecture reconnu.</li>
+        <li>La case à l’export, « Je confirme que cet élève remplit la condition d’accès de la bibliothèque », est <strong>à cocher par la personne qui a accès au diagnostic de l’élève</strong>.</li>
+        <li><strong>L’atelier n’enregistre aucun diagnostic ni preuve.</strong> Il garde seulement le code élève (anonyme) et cette confirmation.</li>
+        <li><strong>Rien ne part sur Internet</strong> depuis l’atelier : ni l’audio, ni le texte.</li>
+        <li>Ne diffusez pas le fichier .zip au-delà de l’élève. Le mot de passe sert à cela.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details id="problemes">
+    <summary>Résoudre un problème</summary>
+    <div class="corps">
+      <ul>
+        <li><strong>« Handy n’est pas trouvé »</strong> : montez son disque ou installez-le, puis indiquez son emplacement sur l’<span class="bouton">Accueil</span>.</li>
+        <li><strong>« Handy ne répond plus »</strong> : si l’image disque de Handy a été éjectée, montez-la de nouveau, puis relancez la transcription : elle reprend sans rien refaire.</li>
+        <li><strong>Des phrases en erreur</strong> : quelques extraits ne répondent pas à temps. Relancez la passe : l’atelier réessaie ceux-là seulement.</li>
+        <li><strong>Un mot de passe oublié</strong> : l’export ne peut pas être rouvert. Refaites un export avec un nouveau mot de passe.</li>
+        <li><strong>L’élève voit « phrases à relire »</strong> : c’est normal tant que tout n’est pas relu. Le bandeau l’informe que le texte peut contenir des erreurs.</li>
+      </ul>
+    </div>
+  </details>
+</main>
+
+<footer>
+  <p>Atelier LivrActif · Pôle Territorial de la Ville de Liège (PLAI). Une question ou un problème : <a href="mailto:jeanfrancois.beguin@ens.ecl.be">jeanfrancois.beguin@ens.ecl.be</a>.</p>
+</footer>
+<script>
+(function () {
+  var details = Array.prototype.slice.call(document.querySelectorAll('main details'));
+  var champ = document.getElementById('recherche');
+  var aucun = document.getElementById('aucun');
+  document.getElementById('outils').hidden = false;
+  document.getElementById('aide-recherche').hidden = false;
+  function norm(s) { return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function filtrer() {
+    var q = norm(champ.value.trim());
+    var trouves = 0;
+    details.forEach(function (d) {
+      var ok = !q || norm(d.textContent).indexOf(q) !== -1;
+      d.hidden = !ok;
+      if (ok) trouves++;
+      if (q && ok) d.open = true;
+    });
+    aucun.style.display = q && !trouves ? 'block' : 'none';
+  }
+  champ.addEventListener('input', filtrer);
+  document.getElementById('tout-ouvrir').addEventListener('click', function () { details.forEach(function (d) { d.open = true; }); });
+  document.getElementById('tout-fermer').addEventListener('click', function () { details.forEach(function (d) { d.open = false; }); });
+  // Un lien du sommaire ouvre la section visée.
+  document.querySelectorAll('nav.sommaire a').forEach(function (a) {
+    a.addEventListener('click', function () {
+      var d = document.getElementById(a.getAttribute('href').slice(1));
+      if (d && d.tagName === 'DETAILS') { d.hidden = false; d.open = true; }
+    });
+  });
+  if (location.hash) { var d = document.getElementById(location.hash.slice(1)); if (d && d.tagName === 'DETAILS') d.open = true; }
+})();
+</script>
+</body>
+</html>
