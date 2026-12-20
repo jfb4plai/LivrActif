@@ -211,7 +211,7 @@ export function EcranVoix({ jouer = jouerWav, encoder }: { jouer?: (wav: Uint8Ar
         <label htmlFor="voix-vitesse" className="plai-label" style={{ marginTop: 12, display: 'block' }}>Vitesse de lecture</label>
         <input id="voix-vitesse" className="plai-input" type="number" step={0.1} min={VITESSE_MIN} max={VITESSE_MAX} value={vitesseSaisie} placeholder="1" aria-describedby="voix-vitesse-aide"
           onChange={(e) => setVitesseSaisie(e.target.value)} />
-        <p id="voix-vitesse-aide" style={aide}>1 = normale ; 0,8 = plus lente. Un changement de vitesse, de modèle ou de locuteur vous sera proposé de refaire tout le livre.</p>
+        <p id="voix-vitesse-aide" style={aide}>1 = normale ; 0,8 = plus lente. Les pauses entre les phrases suivent la vitesse : plus lente, elles s’allongent. Un changement de vitesse, de modèle ou de locuteur vous sera proposé de refaire tout le livre.</p>
         {!vitesseValide && <p role="alert" className="plai-error">La vitesse doit être un nombre entre 0,5 et 1,5.</p>}
         <button type="button" className="plai-btn" style={{ marginTop: 12 }} disabled={!pret || essaiEnCours || enCours || texteEssai.trim() === ''} aria-describedby={blocage ? 'voix-blocage' : undefined}
           onClick={() => void ecouter(texteEssai)}>Écouter un essai</button>

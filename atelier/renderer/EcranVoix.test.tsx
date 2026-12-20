@@ -58,7 +58,7 @@ describe('EcranVoix — essai', () => {
     const { user } = monter(api, p)
     const vitesse = await screen.findByLabelText('Vitesse de lecture')
     expect(vitesse).toHaveValue(1)
-    expect(vitesse).toHaveAccessibleDescription('1 = normale ; 0,8 = plus lente. Un changement de vitesse, de modèle ou de locuteur vous sera proposé de refaire tout le livre.')
+    expect(vitesse).toHaveAccessibleDescription('1 = normale ; 0,8 = plus lente. Les pauses entre les phrases suivent la vitesse : plus lente, elles s’allongent. Un changement de vitesse, de modèle ou de locuteur vous sera proposé de refaire tout le livre.')
     await user.clear(vitesse)
     await user.type(vitesse, '0.8')
     await user.click(screen.getByRole('button', { name: 'Écouter un essai' }))

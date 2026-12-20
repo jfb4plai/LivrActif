@@ -12,10 +12,15 @@ export type EncodeurMp3 = (pcm: Pcm) => Uint8Array
 export interface ClipChapitre { pcm: Pcm | null; para: number }
 export interface Borne { debut: number; fin: number }
 
+/** Les pauses et la phrase muette suivent la vitesse de lecture : plus lent = pauses plus longues. */
 export function assemblerChapitre(
   clips: ClipChapitre[],
   frequenceParDefaut = 22050,
+  vitesse = 1,
 ): { pcm: Pcm; bornes: Borne[] } {
+  if (typeof vitesse !== 'number' || !Number.isFinite(vitesse) || vitesse <= 0) {
+    throw new Error(`Vitesse de lecture invalide (${String(vitesse)}) : un nombre strictement positif est attendu.`)
+  }
   if (clips.length === 0) throw new Error("Aucune phrase à assembler : le chapitre est vide.")
   const frequences = new Set(clips.flatMap((c) => (c.pcm ? [c.pcm.frequence] : [])))
   if (frequences.size > 1) {
@@ -23,12 +28,12 @@ export function assemblerChapitre(
   }
   const frequence = frequences.size === 1 ? [...frequences][0] : frequenceParDefaut
 
-  const muet = Math.round(DUREE_MUETTE * frequence)
+  const muet = Math.round((DUREE_MUETTE / vitesse) * frequence)
   // Un clip absent ou vide (0 échantillon) compte comme une phrase muette.
   const plein = (c: ClipChapitre) => (c.pcm && c.pcm.echantillons.length > 0 ? c.pcm : null)
   const longueur = (c: ClipChapitre) => plein(c)?.echantillons.length ?? muet
   const pause = (i: number) =>
-    Math.round((clips[i].para === clips[i - 1].para ? PAUSE_PHRASE : PAUSE_PARAGRAPHE) * frequence)
+    Math.round(((clips[i].para === clips[i - 1].para ? PAUSE_PHRASE : PAUSE_PARAGRAPHE) / vitesse) * frequence)
 
   // Positions entières en échantillons : bornes exactes, sans dérive cumulée.
   const debuts: number[] = []

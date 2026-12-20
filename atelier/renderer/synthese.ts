@@ -57,7 +57,7 @@ export async function synthetiserLivre(o: {
         pcm: estMuet(textes[j]) ? null : lireWav(wavs[k++]),
         para: p.para,
       }))
-      const { pcm, bornes } = assemblerChapitre(clips)
+      const { pcm, bornes } = assemblerChapitre(clips, undefined, o.vitesse)
       const mp3 = encoder(pcm)
       await o.api.ecrireAudioChapitre(o.dossier, i, mp3)
       projet = appliquerAudio(projet, i, bornes)

@@ -25,6 +25,36 @@ describe('assemblerChapitre', () => {
     expect(pcm.frequence).toBe(16000)
   })
 
+  it('vitesse 0,8 : pauses et phrase muette divisées par la vitesse, positions entières', () => {
+    const { pcm, bornes } = assemblerChapitre([
+      { pcm: clip(1), para: 0 },
+      { pcm: clip(1), para: 0 },
+      { pcm: null, para: 0 },
+      { pcm: clip(1), para: 1 },
+    ], 16000, 0.8)
+    expect(bornes[1].debut - bornes[0].fin).toBeCloseTo(PAUSE_PHRASE / 0.8, 9)
+    expect(bornes[2].fin - bornes[2].debut).toBeCloseTo(DUREE_MUETTE / 0.8, 9)
+    expect(bornes[3].debut - bornes[2].fin).toBeCloseTo(PAUSE_PARAGRAPHE / 0.8, 9)
+    expect(Number.isInteger(pcm.echantillons.length)).toBe(true)
+  })
+
+  it('vitesse 1,25 : pauses plus courtes', () => {
+    const { bornes } = assemblerChapitre([{ pcm: clip(1), para: 0 }, { pcm: clip(1), para: 0 }], 16000, 1.25)
+    expect(bornes[1].debut - bornes[0].fin).toBeCloseTo(PAUSE_PHRASE / 1.25, 9)
+  })
+
+  it('vitesse 1 explicite = vitesse par défaut, échantillon par échantillon', () => {
+    const clips = [{ pcm: clip(1), para: 0 }, { pcm: null, para: 0 }, { pcm: clip(1), para: 1 }]
+    const a = assemblerChapitre(clips, 16000)
+    const b = assemblerChapitre(clips, 16000, 1)
+    expect(b.bornes).toEqual(a.bornes)
+    expect(Array.from(b.pcm.echantillons)).toEqual(Array.from(a.pcm.echantillons))
+  })
+
+  it.each([0, -1, NaN, Infinity])('vitesse %s refusée en français', (v) => {
+    expect(() => assemblerChapitre([{ pcm: clip(1), para: 0 }], 16000, v)).toThrow(/vitesse/i)
+  })
+
   it('copie les échantillons à la position annoncée et laisse du silence entre', () => {
     const { pcm, bornes } = assemblerChapitre([{ pcm: clip(1), para: 0 }, { pcm: clip(1, 16000, -0.25), para: 0 }])
     const e = pcm.echantillons

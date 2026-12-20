@@ -171,14 +171,22 @@ describe('synthetiserLivre', () => {
     expect(e.projet.voixAJour).toEqual({ c1: true, c2: true, c3: false })
   })
 
-  it('pauses : PAUSE_PHRASE dans un paragraphe, PAUSE_PARAGRAPHE au changement de paragraphe', async () => {
+  it.each([[1], [0.8]])('pauses à la vitesse %s : PAUSE_PHRASE/v dans un paragraphe, PAUSE_PARAGRAPHE/v au changement de paragraphe', async (v) => {
     const { api } = fauxApi()
     const p = projet([{ titre: 'Un', textes: ['Un.', 'Deux.', 'Trois.'] }])
     p.livre.chapitres[0].phrases[2].para = 1
-    const r = await synthetiserLivre({ ...base, api, projet: p, signal: new AbortController().signal })
+    const r = await synthetiserLivre({ ...base, vitesse: v, api, projet: p, signal: new AbortController().signal })
     const [a, b, c] = r.livre.chapitres[0].phrases
-    expect(b.debut - a.fin).toBeCloseTo(PAUSE_PHRASE, 4)
-    expect(c.debut - b.fin).toBeCloseTo(PAUSE_PARAGRAPHE, 4)
+    expect(b.debut - a.fin).toBeCloseTo(PAUSE_PHRASE / v, 4)
+    expect(c.debut - b.fin).toBeCloseTo(PAUSE_PARAGRAPHE / v, 4)
+  })
+
+  it('phrase muette à la vitesse 0,8 : DUREE_MUETTE/0,8', async () => {
+    const { api } = fauxApi()
+    const p = projet([{ titre: 'Un', textes: ['Bonjour.', '***', 'Salut.'] }])
+    const r = await synthetiserLivre({ ...base, vitesse: 0.8, api, projet: p, signal: new AbortController().signal })
+    const m = r.livre.chapitres[0].phrases[1]
+    expect(m.fin - m.debut).toBeCloseTo(DUREE_MUETTE / 0.8, 3)
   })
 
   it('encodeur MP3 réel (lamejs) sous jsdom : un chapitre de 2 phrases', async () => {
