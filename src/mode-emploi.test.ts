@@ -47,7 +47,7 @@ describe('mode d’emploi en ligne', () => {
     const texte = doc.body.textContent!
     expect(texte).toMatch(/toujours visibles/i)
     expect(doc.getElementById('chercher')!.textContent).toMatch(/par défaut/i)
-    expect(doc.getElementById('chercher')!.textContent).toMatch(/décochez/i)
+    expect(doc.getElementById('chercher')!.textContent).toMatch(/décoche/i)
     expect(texte).not.toMatch(/Cette phrase/)
     expect(texte).not.toMatch(/Menu<\/span>, puis/)
     expect(texte).not.toMatch(/Menu, puis (Chapitres|Rechercher|Mes notes)/)
