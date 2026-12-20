@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { idDuProjet, type ProjetEpub } from '../../src/core/assemblage'
+import type { ProjetEpub } from '../../src/core/assemblage'
 import type { EncodeurMp3 } from '../../src/core/audio-chapitre'
 import { estMuet, lireWav } from '../../src/core/piper'
 import { pourLaVoix } from '../../src/core/prononciation'
@@ -90,16 +90,22 @@ export function EcranVoix({ jouer = jouerWav, encoder }: { jouer?: (wav: Uint8Ar
     const ctrl = new AbortController()
     arret.current = ctrl
     setEnCours(true)
+    let termine = 0
     try {
-      const d = await api.dossierDe(idDuProjet(epub))
+      // Même dossier que la sauvegarde du projet ouvert : la reprise retrouve les chapitres déjà faits.
+      let vu = 0
       const fini = await synthetiserLivre({
-        api, dossier: d, projet: epub, vitesse, signal: ctrl.signal, encoder,
-        progression: (f) => setFiche({ chapitre: f.chapitre, total: f.total }),
+        api, dossier: dossier!, projet: epub, vitesse, signal: ctrl.signal, encoder,
+        progression: (f) => {
+          // Deux appels par chapitre traité : le second signale qu'il est terminé.
+          if (f.chapitre === vu) termine = f.chapitre
+          else vu = f.chapitre
+          setFiche({ chapitre: f.chapitre, total: f.total })
+        },
       })
       await enregistrer(fini)
       if (ctrl.signal.aborted) {
-        const x = fini.livre.chapitres.reduce((m, c, i) => (fini.voixAJour[c.id] ? i + 1 : m), 0)
-        setResultat(x > 0 ? `Arrêté après le chapitre ${x}. Reprenez quand vous voulez.` : 'Arrêté avant la fin du premier chapitre. Reprenez quand vous voulez.')
+        setResultat(termine > 0 ? `Arrêté après le chapitre ${termine}. Reprenez quand vous voulez.` : 'Arrêté avant la fin du premier chapitre. Reprenez quand vous voulez.')
       } else {
         setResultat(`Voix fabriquée pour ${chapitres(fini.livre.chapitres.length)}.`)
       }
@@ -151,8 +157,9 @@ export function EcranVoix({ jouer = jouerWav, encoder }: { jouer?: (wav: Uint8Ar
         <p style={aide}>Un chapitre terminé est conservé : si vous arrêtez, la fabrication reprend au chapitre suivant.</p>
         <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
           <button type="button" className="plai-btn" disabled={!pret || enCours} aria-describedby={blocage ? 'voix-blocage' : undefined} onClick={() => void fabriquer()}>Fabriquer la voix</button>
-          {enCours && <button type="button" className="plai-btn-ghost" onClick={() => arret.current?.abort()}>Arrêter</button>}
+          {enCours && <button type="button" className="plai-btn-ghost" aria-describedby="voix-arret-aide" onClick={() => arret.current?.abort()}>Arrêter</button>}
         </div>
+        {enCours && <p id="voix-arret-aide" style={aide}>L’arrêt prend effet à la fin du chapitre en cours.</p>}
         {enCours && (
           <div role="status" style={{ marginTop: 12 }}>
             <p>{fiche ? `Chapitre ${fiche.chapitre} sur ${fiche.total}` : 'Préparation…'}</p>
@@ -168,7 +175,10 @@ export function EcranVoix({ jouer = jouerWav, encoder }: { jouer?: (wav: Uint8Ar
         : <PanneauPrononciation projet={epub} ecouter={ecouter} onChange={(p) => void enregistrer(p)} />}
 
       <footer style={{ color: 'var(--text2)', fontSize: 16 }}>
-        <p>Voix : {modele ?? epub.voix} — licence CC BY-SA 4.0 (jeu de données UPMC), lecture locale.</p>
+        <p>{(() => {
+          const nom = modele ?? epub.voix
+          return /upmc/i.test(nom) ? `Voix : ${nom} — licence CC BY-SA 4.0 (jeu de données UPMC), lecture locale.` : `Voix : ${nom} — licence du modèle à vérifier, lecture locale.`
+        })()}</p>
       </footer>
     </section>
   )

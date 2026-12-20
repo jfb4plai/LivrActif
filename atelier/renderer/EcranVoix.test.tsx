@@ -110,9 +110,33 @@ describe('EcranVoix — Piper', () => {
     monter(faireApi())
     expect(await screen.findByText('Voix : fr_FR-upmc-medium — licence CC BY-SA 4.0 (jeu de données UPMC), lecture locale.')).toBeInTheDocument()
   })
+
+  it('autre modèle : aucune licence affirmée', async () => {
+    monter(faireApi({ piper: { ...PIPER_OK, modele: '/voix/fr_FR-siwis-medium.onnx' } }))
+    expect(await screen.findByText('Voix : fr_FR-siwis-medium — licence du modèle à vérifier, lecture locale.')).toBeInTheDocument()
+  })
 })
 
 describe('EcranVoix — fabrication', () => {
+  it('le message d’arrêt cite le dernier chapitre terminé dans cette exécution', async () => {
+    let appels = 0
+    let liberer: () => void = () => {}
+    const api = faireApi({
+      synth: (t) => {
+        if (++appels === 1) return Promise.resolve(t.map(() => wav()))
+        return new Promise((resolve) => { liberer = () => resolve(t.map(() => wav())) })
+      },
+    })
+    const p = projetEpubEssai(TROIS_CHAPITRES)
+    p.voixAJour.c3 = true // à jour dans le projet, mais sans fichier : refait ; on le marque aussi fini plus tard
+    const { user } = monter(api, p)
+    await user.click(await screen.findByRole('button', { name: 'Fabriquer la voix' }))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Chapitre 2 sur 3'))
+    await user.click(screen.getByRole('button', { name: 'Arrêter' }))
+    liberer()
+    expect(await screen.findByText('Arrêté après le chapitre 1. Reprenez quand vous voulez.')).toBeInTheDocument()
+  })
+
   it('compte les chapitres à fabriquer', async () => {
     const p = projetEpubEssai(TROIS_CHAPITRES)
     p.voixAJour.c2 = true
@@ -125,8 +149,8 @@ describe('EcranVoix — fabrication', () => {
     const { user } = monter(api)
     await user.click(await screen.findByRole('button', { name: 'Fabriquer la voix' }))
     expect(await screen.findByText('Voix fabriquée pour 3 chapitres.')).toBeInTheDocument()
-    expect(api.dossierDe).toHaveBeenCalledWith('livre-essai')
     expect(api.ecrireAudioChapitre).toHaveBeenCalledTimes(3)
+    expect(api.ecrireAudioChapitre.mock.calls.map((c) => c[0])).toEqual(['/p', '/p', '/p'])
     const dernier = api.sauverProjet.mock.calls.at(-1)!
     expect(dernier[0]).toBe('/p')
     expect((dernier[1] as ProjetEpub).voixAJour).toEqual({ c1: true, c2: true, c3: true })
@@ -148,6 +172,7 @@ describe('EcranVoix — fabrication', () => {
     await user.click(await screen.findByRole('button', { name: 'Fabriquer la voix' }))
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Chapitre 2 sur 3'))
     expect(screen.getByRole('progressbar')).toBeInTheDocument()
+    expect(screen.getByText('L’arrêt prend effet à la fin du chapitre en cours.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Arrêter' }))
     liberer()
     expect(await screen.findByText('Arrêté après le chapitre 1. Reprenez quand vous voulez.')).toBeInTheDocument()

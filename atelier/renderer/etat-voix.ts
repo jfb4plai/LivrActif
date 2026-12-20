@@ -1,13 +1,16 @@
 // Calculs de l'écran Voix, sans interface : quels chapitres deviennent périmés quand la prononciation change.
 import type { ProjetEpub } from '../../src/core/assemblage'
-import { contientEntree, type EntreePrononciation } from '../../src/core/prononciation'
+import { motEntierRegex } from '../../src/core/dictionnaire'
+import type { EntreePrononciation } from '../../src/core/prononciation'
 
 /** Les chapitres dont au moins une phrase contient l'un des `ecrits` (même correspondance que `pourLaVoix`) passent « voix à refaire ». Le texte du livre n'est jamais touché. */
 export function perimerChapitres(p: ProjetEpub, ecrits: string[]): ProjetEpub {
   if (ecrits.length === 0) return p
   const voixAJour = { ...p.voixAJour }
+  // Une regex par entrée, construite une seule fois (même correspondance que pourLaVoix / contientEntree).
+  const regex = ecrits.filter((e) => e !== '').map((e) => motEntierRegex(e, 'u'))
   for (const c of p.livre.chapitres) {
-    if (c.phrases.some((ph) => ecrits.some((e) => contientEntree(ph.texte, e)))) voixAJour[c.id] = false
+    if (c.phrases.some((ph) => regex.some((r) => r.test(ph.texte)))) voixAJour[c.id] = false
   }
   return { ...p, voixAJour }
 }

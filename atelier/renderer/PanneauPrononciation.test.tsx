@@ -61,6 +61,15 @@ describe('PanneauPrononciation', () => {
     await user.type(champ, 'quatorze')
     await user.click(within(ligne('XIV')).getByRole('button', { name: 'Valider' }))
     expect(vus[0].prononciation).toEqual([{ ecrit: 'XIV', dit: 'quatorze' }])
+    expect(vus[0].voixAJour).toEqual({ c1: false, c2: true, c3: false })
+  })
+
+  it('vide le brouillon après Valider et après Retirer', async () => {
+    const { user } = monter(projetEpubEssai(TROIS_CHAPITRES, true))
+    await user.type(within(ligne('XIV')).getByLabelText(/^Se dit/), 'quatorze')
+    await user.click(within(ligne('XIV')).getByRole('button', { name: 'Valider' }))
+    await user.click(within(screen.getByRole('listitem', { name: 'Entrée : XIV' })).getByRole('button', { name: /Retirer/ }))
+    expect(within(ligne('XIV')).getByLabelText(/^Se dit/)).toHaveValue('')
   })
 
   it('refuse un « Se dit » vide', async () => {
@@ -116,6 +125,44 @@ describe('PanneauPrononciation', () => {
       await user.upload(screen.getByLabelText('Importer un CSV'), fichier('IV;quatre\n'))
       expect(await screen.findByText('1 entrée importée.')).toBeInTheDocument()
       expect(vus[0].voixAJour).toEqual({ c1: true, c2: true, c3: true })
+    })
+
+    it('ignore les lignes sans prononciation et le dit', async () => {
+      const { user, vus } = monter(projetEpubEssai(TROIS_CHAPITRES, true))
+      await user.upload(screen.getByLabelText('Importer un CSV'), fichier('XIV;quatorze\nUne phrase collée sans point-virgule\nIV;\n'))
+      expect(await screen.findByText(/1 entrée importée/)).toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent('2 lignes ignorées : pas de prononciation après le point-virgule')
+      expect(vus[0].prononciation).toEqual([{ ecrit: 'XIV', dit: 'quatorze' }])
+    })
+
+    it('rien de valide : erreur, projet inchangé', async () => {
+      const { user, vus } = monter(projetEpubEssai(TROIS_CHAPITRES, true))
+      await user.upload(screen.getByLabelText('Importer un CSV'), fichier('du texte\nencore du texte\n'))
+      expect(await screen.findByRole('alert')).toHaveTextContent(/Aucune entrée/)
+      expect(vus).toHaveLength(0)
+    })
+
+    it('refuse un fichier de plus de 200 Ko', async () => {
+      const { user, vus } = monter(projetEpubEssai(TROIS_CHAPITRES, true))
+      await user.upload(screen.getByLabelText('Importer un CSV'), fichier('XIV;' + 'a'.repeat(205 * 1024)))
+      expect(await screen.findByRole('alert')).toHaveTextContent(/200 Ko/)
+      expect(vus).toHaveLength(0)
+    })
+
+    it('refuse plus de 2 000 entrées', async () => {
+      const { user, vus } = monter(projetEpubEssai(TROIS_CHAPITRES, true))
+      const csv = Array.from({ length: 2001 }, (_, i) => `m${i};d${i}`).join('\n')
+      await user.upload(screen.getByLabelText('Importer un CSV'), fichier(csv))
+      expect(await screen.findByRole('alert')).toHaveTextContent(/2 000 entrées/)
+      expect(vus).toHaveLength(0)
+    })
+
+    it('vide le brouillon d’un mot importé', async () => {
+      const { user } = monter(projetEpubEssai(TROIS_CHAPITRES, true))
+      await user.type(within(ligne('XIV')).getByLabelText(/^Se dit/), 'brouillon')
+      await user.upload(screen.getByLabelText('Importer un CSV'), fichier('XIV;quatorze\n'))
+      await screen.findByText(/1 entrée importée/)
+      expect(within(ligne('XIV')).getByLabelText(/^Se dit/)).toHaveValue('quatorze')
     })
 
     it('un fichier sans entrée donne une erreur en français', async () => {

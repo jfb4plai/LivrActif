@@ -4,6 +4,8 @@ import { lirePrononciation, motsAVerifier, type MotAVerifier } from '../../src/c
 import { fusionnerPrononciation, retirerPrononciation } from './etat-voix'
 
 const PAR_PAGE = 50
+const TAILLE_MAX_CSV = 200 * 1024
+const ENTREES_MAX = 2000
 const NATURES: Record<MotAVerifier['raison'], string> = {
   chiffre_romain: 'chiffre romain', sigle: 'sigle', nombre: 'nombre', ordinal: 'nombre ordinal', majuscules: 'mot en majuscules',
 }
@@ -28,20 +30,35 @@ export function PanneauPrononciation({ projet, onChange, ecouter }: { projet: Pr
     setBilan(null)
     setErreur(null)
     onChange(fusionnerPrononciation(projet, [{ ecrit: mot, dit: texte }]).projet)
+    oublier([mot])
+  }
+  function oublier(mots: string[]) {
+    setBrouillons((b) => { const n = { ...b }; for (const m of mots) delete n[m]; return n })
   }
 
   async function importer(fichier: File | undefined) {
     setBilan(null)
     setErreur(null)
     if (!fichier) return
+    if (fichier.size > TAILLE_MAX_CSV) {
+      setErreur('Ce fichier dépasse 200 Ko : il ne s’agit probablement pas d’un dictionnaire de prononciation. Rien n’a été importé.')
+      return
+    }
     try {
-      const entrees = lirePrononciation(new TextDecoder('utf-8').decode(await fichier.arrayBuffer()))
+      const lues = lirePrononciation(new TextDecoder('utf-8').decode(await fichier.arrayBuffer()))
+      const entrees = lues.filter((e) => e.dit.trim() !== '')
+      const ignorees = lues.length - entrees.length
       if (entrees.length === 0) {
-        setErreur('Aucune entrée lue : chaque ligne doit être de la forme « écrit;dit », par exemple XIVe;quatorzième.')
+        setErreur('Aucune entrée lue : chaque ligne doit être de la forme « écrit;dit », par exemple XIVe;quatorzième. Rien n’a été importé.')
+        return
+      }
+      if (entrees.length > ENTREES_MAX) {
+        setErreur(`Ce fichier contient ${entrees.length} entrées : le maximum est 2 000 entrées. Rien n’a été importé.`)
         return
       }
       onChange(fusionnerPrononciation(projet, entrees).projet)
-      setBilan(`${pluriel(entrees.length, 'entrée importée', 'entrées importées')}.`)
+      oublier(entrees.map((e) => e.ecrit))
+      setBilan(`${pluriel(entrees.length, 'entrée importée', 'entrées importées')}.${ignorees > 0 ? ` ${pluriel(ignorees, 'ligne ignorée', 'lignes ignorées')} : pas de prononciation après le point-virgule.` : ''}`)
     } catch (e) {
       setErreur(`Impossible de lire ce fichier : ${(e as Error).message}`)
     }
@@ -92,7 +109,7 @@ export function PanneauPrononciation({ projet, onChange, ecouter }: { projet: Pr
           {projet.prononciation.map((e) => (
             <li key={e.ecrit} aria-label={`Entrée : ${e.ecrit}`} style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
               <span>{e.ecrit} → {e.dit}</span>
-              <button type="button" className="plai-btn-ghost" aria-label={`Retirer ${e.ecrit}`} onClick={() => onChange(retirerPrononciation(projet, e.ecrit))}>Retirer</button>
+              <button type="button" className="plai-btn-ghost" aria-label={`Retirer ${e.ecrit}`} onClick={() => { onChange(retirerPrononciation(projet, e.ecrit)); oublier([e.ecrit]) }}>Retirer</button>
             </li>
           ))}
         </ul>
