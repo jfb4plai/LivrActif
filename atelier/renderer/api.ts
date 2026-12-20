@@ -21,6 +21,8 @@ export interface ApiAtelier {
   journal(dossier: string): Journal
   ecrireFichier(chemin: string, octets: Uint8Array): Promise<void>
   choisirSortie(nomSuggere: string): Promise<string | null>
+  /** Montre le fichier dans le gestionnaire de fichiers du système. */
+  ouvrirDossier(chemin: string): Promise<void>
 }
 
 declare global {

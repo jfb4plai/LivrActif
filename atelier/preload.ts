@@ -19,5 +19,6 @@ const api: ApiAtelier = {
   journal: (d) => ({ lire: () => appeler('journal:lire', d), ajouter: (r) => appeler('journal:ajouter', d, r) }),
   ecrireFichier: (c, o) => appeler('fs:ecrire', c, o),
   choisirSortie: (n) => appeler('dialogue:sortie', n),
+  ouvrirDossier: (c) => appeler('systeme:montrer-fichier', c),
 }
 contextBridge.exposeInMainWorld('atelier', api)

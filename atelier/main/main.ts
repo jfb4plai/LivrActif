@@ -1,9 +1,10 @@
 // Processus principal : fenêtre, disque, Handy. L'interface n'a aucun accès direct à Node (contextIsolation).
-import { app, BrowserWindow, dialog, ipcMain, session } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, session, shell } from 'electron'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { candidatsHandy, transcrireClip, trouverHandy, type Moteur } from '../../src/core/handy'
+import { dossierSortieSuggere } from './export-dossier'
 import { executerHandy, fichierExiste, globSimple } from './handy-ipc'
 import { dossierProjet, journalFichier, lireProjet, sauverProjet } from './projet'
 
@@ -14,7 +15,7 @@ const DELAI_HANDY_MS = 60_000
 const racineProjets = () => join(app.getPath('userData'), 'projets')
 const fichierReglages = () => join(app.getPath('userData'), 'reglages.json')
 
-async function lireReglages(): Promise<{ handy?: string; sources?: string[] }> {
+async function lireReglages(): Promise<{ handy?: string; sources?: string[]; dernierDossierExport?: string }> {
   try {
     return JSON.parse(await readFile(fichierReglages(), 'utf8'))
   } catch {
@@ -67,11 +68,19 @@ function brancherPont() {
     return r.filePaths[0]
   })
   ipcMain.handle('dialogue:sortie', async (_e, nom: string) => {
-    const r = await dialog.showSaveDialog({ title: 'Enregistrer le livre', defaultPath: join(homedir(), 'Documents', nom) })
+    const reglages = await lireReglages()
+    const proposition = dossierSortieSuggere(reglages, homedir())
+    // Le dossier proposé est créé au besoin pour que la fenêtre s'y ouvre.
+    await mkdir(proposition, { recursive: true }).catch(() => undefined)
+    const r = await dialog.showSaveDialog({ title: 'Enregistrer le livre', defaultPath: join(proposition, nom) })
     if (r.canceled || !r.filePath) return null
     autorises.add(resolve(r.filePath))
+    await mkdir(app.getPath('userData'), { recursive: true })
+    await writeFile(fichierReglages(), JSON.stringify({ ...(await lireReglages()), dernierDossierExport: dirname(r.filePath) }))
     return r.filePath
   })
+  // Montre le fichier exporté dans le Finder ou l'Explorateur (aucun accès réseau).
+  ipcMain.handle('systeme:montrer-fichier', (_e, chemin: string) => shell.showItemInFolder(verifier(chemin)))
   ipcMain.handle('fs:lire', async (_e, chemin: string) => new Uint8Array(await readFile(verifier(chemin))))
   ipcMain.handle('fs:existe', (_e, chemin: string) => fichierExiste(verifier(chemin)))
   ipcMain.handle('fs:ecrire', async (_e, chemin: string, octets: Uint8Array) => {

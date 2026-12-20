@@ -145,3 +145,56 @@ describe('EcranExport : DAISY audio, export protégé', () => {
     expect(bouton()).toBeDisabled()
   })
 })
+
+describe('EcranExport : où le fichier est enregistré', () => {
+  const synchro = '/Users/jf/Library/CloudStorage/OneDrive-Personnel/livres/mini-audio-E07.zip'
+  const montrerBoutons = (user: ReturnType<typeof userEvent.setup>) => user.click(bouton())
+
+  it('prévient avant d’écrire dans un dossier synchronisé, sans rien écrire tant que l’enseignant n’a pas décidé', async () => {
+    api.choisirSortie.mockResolvedValueOnce(synchro)
+    const user = monter()
+    await toutRemplir(user)
+    await montrerBoutons(user)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/OneDrive/)
+    expect(screen.getByRole('alert')).toHaveTextContent(/rien n’est envoyé sur Internet/i)
+    expect(api.ecrireFichier).not.toHaveBeenCalled()
+  })
+
+  it('« Enregistrer quand même » écrit dans ce dossier', async () => {
+    api.choisirSortie.mockResolvedValueOnce(synchro)
+    const user = monter()
+    await toutRemplir(user)
+    await montrerBoutons(user)
+    await user.click(await screen.findByRole('button', { name: 'Enregistrer quand même' }))
+    await waitFor(() => expect(api.ecrireFichier).toHaveBeenCalledWith(synchro, expect.any(Uint8Array)))
+  })
+
+  it('« Choisir un autre dossier » rouvre le choix et écrit dans le nouveau dossier', async () => {
+    api.choisirSortie.mockResolvedValueOnce(synchro).mockResolvedValueOnce('/Volumes/CLE/mini-audio-E07.zip')
+    const user = monter()
+    await toutRemplir(user)
+    await montrerBoutons(user)
+    await user.click(await screen.findByRole('button', { name: 'Choisir un autre dossier' }))
+    await waitFor(() => expect(api.ecrireFichier).toHaveBeenCalledWith('/Volumes/CLE/mini-audio-E07.zip', expect.any(Uint8Array)))
+    expect(api.choisirSortie).toHaveBeenCalledTimes(2)
+  })
+
+  it('un dossier ordinaire s’enregistre sans avertissement', async () => {
+    const user = monter()
+    await toutRemplir(user)
+    await montrerBoutons(user)
+    await waitFor(() => expect(api.ecrireFichier).toHaveBeenCalled())
+    expect(screen.queryByRole('button', { name: 'Enregistrer quand même' })).not.toBeInTheDocument()
+  })
+
+  it('après l’export, « Ouvrir le dossier » montre le fichier dans le Finder ou l’Explorateur', async () => {
+    const ouvrirDossier = vi.fn(async () => {})
+    ;(api as unknown as { ouvrirDossier: typeof ouvrirDossier }).ouvrirDossier = ouvrirDossier
+    const user = monter()
+    await toutRemplir(user)
+    await montrerBoutons(user)
+    await user.click(await screen.findByRole('button', { name: 'Ouvrir le dossier' }))
+    expect(ouvrirDossier).toHaveBeenCalledWith('/sortie/mini-audio-E07.zip')
+  })
+})
+

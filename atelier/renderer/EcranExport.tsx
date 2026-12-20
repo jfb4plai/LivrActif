@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { dossierSynchronise } from '../../src/core/dossier-synchronise'
 import { useAtelier } from './contexte'
 import { decompte } from './etat-relecture'
 import { exporterLivre, nomDeFichier } from './exporter'
@@ -16,6 +17,8 @@ export function EcranExport() {
   const [enCours, setEnCours] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
+  const [synchro, setSynchro] = useState<{ service: string; sortie: string } | null>(null)
+  const [enregistre, setEnregistre] = useState<string | null>(null)
 
   const d = useMemo(() => (projet ? decompte(projet) : null), [projet])
   if (!projet || !d) return <p className="plai-empty" style={{ padding: '1.5rem' }}>Ouvrez d’abord un livre depuis l’accueil.</p>
@@ -33,8 +36,22 @@ export function EcranExport() {
     if (!projet) return
     setErreur(null)
     setMessage(null)
+    setEnregistre(null)
+    setSynchro(null)
     const sortie = await api.choisirSortie(nomDeFichier(projet.livre.titre, codePropre))
     if (!sortie) return
+    const service = dossierSynchronise(sortie)
+    if (service) {
+      // Rien n'est écrit tant que l'enseignant n'a pas décidé : un fichier de bibliothèque ne doit pas partir vers un nuage par mégarde.
+      setSynchro({ service, sortie })
+      return
+    }
+    await ecrire(sortie)
+  }
+
+  async function ecrire(sortie: string) {
+    if (!projet) return
+    setSynchro(null)
     setEnCours(true)
     setProgression({ faits: 0, total: projet.daisy.fichiers.length })
     try {
@@ -47,6 +64,7 @@ export function EcranExport() {
       })
       await api.ecrireFichier(sortie, new Uint8Array(await blob.arrayBuffer()))
       setMessage(`Livre enregistré : ${sortie}`)
+      setEnregistre(sortie)
       setMdp('')
       setMdp2('')
       setDroits(false)
@@ -103,7 +121,23 @@ export function EcranExport() {
           <progress aria-label="Avancement de l’export" style={{ width: '100%' }} value={progression.faits} max={progression.total} />
         </div>
       )}
-      {message && <p role="status" className="plai-success">{message}</p>}
+      {synchro && (
+        <div role="alert" className="plai-card">
+          <p><strong>Ce dossier est synchronisé par {synchro.service}.</strong> Le fichier serait copié sur Internet : or un livre de bibliothèque ne doit pas quitter votre ordinateur, et rien n’est envoyé sur Internet par l’atelier lui-même. Le fichier est protégé par le mot de passe, mais il vaut mieux l’enregistrer ailleurs, par exemple dans « LivrActif-exports » ou sur une clé USB.</p>
+          <p style={aide}>{synchro.sortie}</p>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="plai-btn" onClick={() => void exporter()}>Choisir un autre dossier</button>
+            <button type="button" className="plai-btn-ghost" onClick={() => void ecrire(synchro.sortie)}>Enregistrer quand même</button>
+          </div>
+        </div>
+      )}
+      {message && (
+        <div role="status" className="plai-success">
+          <p>{message}</p>
+          {enregistre && <button type="button" className="plai-btn-ghost" onClick={() => void api.ouvrirDossier(enregistre)}>Ouvrir le dossier</button>}
+          <p style={aide}>Notez le mot de passe ailleurs que dans ce dossier : sans lui, le fichier ne s’ouvre pas.</p>
+        </div>
+      )}
       {erreur && <p role="alert" className="plai-error">{erreur}</p>}
     </section>
   )
