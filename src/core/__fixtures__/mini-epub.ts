@@ -7,6 +7,10 @@ export interface OptionsMiniEpub {
   chapitreVide?: boolean
   toc?: 'nav' | 'ncx' | 'aucune'
   sansContainer?: boolean
+  /** nav.xhtml et toc.ncx rangés dans OEBPS/Text/ (hrefs relatifs à leur propre dossier). */
+  tocSousDossier?: boolean
+  /** chap-a en XHTML mal formé : &nbsp; et <br> non fermé. */
+  malForme?: boolean
 }
 
 const xhtml = (corps: string) =>
@@ -35,18 +39,20 @@ export function construireMiniEpub(o: OptionsMiniEpub = {}): Uint8Array {
     f['OEBPS/police.otf'] = new Uint8Array([1, 2, 3])
   }
 
+  const d = o.tocSousDossier ? 'Text/' : ''
+  const r = o.tocSousDossier ? '../' : ''
   const manifest = [
     `<item id="a" href="chap-a.xhtml" media-type="application/xhtml+xml"/>`,
     `<item id="b" href="chap-b.xhtml" media-type="application/xhtml+xml"/>`,
     `<item id="c" href="chap%2Dc.xhtml" media-type="application/xhtml+xml"/>`,
     `<item id="img" href="image.xhtml" media-type="application/xhtml+xml"/>`,
-    `<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>`,
-    `<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>`,
+    `<item id="ncx" href="${d}toc.ncx" media-type="application/x-dtbncx+xml"/>`,
+    `<item id="nav" href="${d}nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>`,
   ]
   const spine = ['b', 'c', 'a']
   if (o.chapitreVide) {
     manifest.push(`<item id="vide" href="vide.xhtml" media-type="application/xhtml+xml"/>`)
-    spine.splice(1, 0, 'vide')
+    spine.splice(1, 0, 'vide', 'img')
     f['OEBPS/vide.xhtml'] = strToU8(xhtml('<h1>   </h1><p>  </p>'))
   }
   f['OEBPS/content.opf'] = strToU8(
@@ -64,21 +70,23 @@ export function construireMiniEpub(o: OptionsMiniEpub = {}): Uint8Array {
     ),
   )
   f['OEBPS/chap-a.xhtml'] = strToU8(
-    xhtml(`<h3>Titre du fichier A</h3><p>${LOREM}${LOREM}</p><p>Dernier paragraphe de l'histoire, long et calme.</p>`),
+    o.malForme
+      ? `<html><body><h3>Titre du fichier A</h3><p>Premier vers&nbsp;calme<br>Second vers du soir. ${LOREM}${LOREM}</p></body></html>`
+      : xhtml(`<h3>Titre du fichier A</h3><p>${LOREM}${LOREM}</p><p>Dernier paragraphe de l'histoire, long et calme.</p>`),
   )
   f['OEBPS/image.xhtml'] = strToU8(xhtml('<div><img src="a.png" alt=""/></div>'))
 
   const lien = (href: string, t: string) => `<li><a href="${href}">${t}</a></li>`
-  f['OEBPS/nav.xhtml'] = strToU8(
+  f[`OEBPS/${d}nav.xhtml`] = strToU8(
     xhtml(
       toc === 'nav'
-        ? `<nav epub:type="toc"><ol>${lien('chap-b.xhtml', 'Le départ')}${lien('chap%2Dc.xhtml#s1', 'La route')}${lien('chap-a.xhtml', 'Le retour')}</ol></nav>`
+        ? `<nav epub:type="toc"><ol>${lien(`${r}chap-b.xhtml`, 'Le départ')}${lien(`${r}chap%2Dc.xhtml#s1`, 'La route')}${lien(`${r}chap-a.xhtml`, 'Le retour')}</ol></nav>`
         : `<nav epub:type="landmarks"><ol>${lien('chap-a.xhtml', 'Début')}</ol></nav>`,
     ),
   )
-  f['OEBPS/toc.ncx'] = strToU8(
+  f[`OEBPS/${d}toc.ncx`] = strToU8(
     toc === 'ncx'
-      ? `<?xml version="1.0"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><navMap><navPoint id="1"><navLabel><text>Départ NCX</text></navLabel><content src="chap-b.xhtml"/></navPoint><navPoint id="2"><navLabel><text>Route NCX</text></navLabel><content src="chap%2Dc.xhtml"/></navPoint><navPoint id="3"><navLabel><text>Retour NCX</text></navLabel><content src="chap-a.xhtml"/></navPoint></navMap></ncx>`
+      ? `<?xml version="1.0"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><navMap><navPoint id="1"><navLabel><text>Départ NCX</text></navLabel><content src="${r}chap-b.xhtml"/></navPoint><navPoint id="2"><navLabel><text>Route NCX</text></navLabel><content src="${r}chap%2Dc.xhtml"/></navPoint><navPoint id="3"><navLabel><text>Retour NCX</text></navLabel><content src="${r}chap-a.xhtml"/></navPoint></navMap></ncx>`
       : `<?xml version="1.0"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><navMap/></ncx>`,
   )
   return zipSync(f)

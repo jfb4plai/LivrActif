@@ -89,7 +89,7 @@ describe('lireEpub', () => {
   it('écarte un chapitre vide et un chapitre image, et le signale', () => {
     const epub = lireEpub(construireMiniEpub({ chapitreVide: true }))
     expect(epub.chapitres.map((c) => c.id)).toEqual(['b', 'c', 'a'])
-    expect(epub.avertissements.join(' ')).toMatch(/1 chapitre sans texte/)
+    expect(epub.avertissements.join(' ')).toMatch(/2 chapitres sans texte écartés/)
   })
 
   it("lève 'sans_texte' sous 200 caractères", () => {
@@ -102,7 +102,24 @@ describe('lireEpub', () => {
       ),
       'a.xhtml': strToU8('<html xmlns="http://www.w3.org/1999/xhtml"><body><p>Trop court.</p></body></html>'),
     })
-    expect(erreurDe(zip).cause_).toBe('sans_texte')
+    const e = erreurDe(zip)
+    expect(e.cause_).toBe('sans_texte')
+    expect(e.message).toContain('11 caractères')
+    expect(e.message).toContain('200')
+  })
+
+  it('nav et NCX rangés dans un autre dossier que l\'OPF : titres issus de la table des matières', () => {
+    const nav = lireEpub(construireMiniEpub({ toc: 'nav', tocSousDossier: true }))
+    expect(nav.chapitres.map((c) => c.titre)).toEqual(['Le départ', 'La route', 'Le retour'])
+    const ncx = lireEpub(construireMiniEpub({ toc: 'ncx', tocSousDossier: true }))
+    expect(ncx.chapitres.map((c) => c.titre)).toEqual(['Départ NCX', 'Route NCX', 'Retour NCX'])
+  })
+
+  it('XHTML mal formé (&nbsp;, br non fermé) : repli HTML, le texte est rendu', () => {
+    const a = lireEpub(construireMiniEpub({ malForme: true })).chapitres.find((c) => c.id === 'a')!
+    const textes = a.blocs.map((b) => b.texte)
+    expect(textes).toContain('Premier vers\u00a0calme')
+    expect(textes[2]).toMatch(/^Second vers du soir\./)
   })
 
   it("un zip sans container.xml lève 'illisible'", () => {

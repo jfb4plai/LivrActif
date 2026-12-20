@@ -73,6 +73,8 @@ function resoudre(base: string, href: string): string {
   return sortie.join('/')
 }
 
+const dossierDe = (chemin: string) => (chemin.includes('/') ? chemin.slice(0, chemin.lastIndexOf('/') + 1) : '')
+
 function estNote(el: Element): boolean {
   const t = (el.getAttribute('epub:type') ?? el.getAttribute('type') ?? '').toLowerCase()
   return /\b(footnote|endnote|rearnote)s?\b/.test(t)
@@ -156,27 +158,32 @@ function extraireBlocs(corps: Element): Bloc[] {
 
 function tableDesMatieres(zip: Record<string, Uint8Array>, items: Map<string, { href: string; type: string; props: string }>, baseOpf: string): Map<string, string> {
   const titres = new Map<string, string>()
-  const ajoute = (href: string, titre: string) => {
-    const chemin = resoudre(baseOpf, href)
+  // Les href du nav et du NCX sont relatifs au dossier de ce fichier, pas à celui de l'OPF.
+  const ajoute = (base: string, href: string, titre: string) => {
+    const chemin = resoudre(base, href)
     const t = nettoyer(titre)
     if (t && !titres.has(chemin)) titres.set(chemin, t)
   }
   const navItem = [...items.values()].find((i) => i.props.split(/\s+/).includes('nav'))
-  const navOctets = navItem && zip[resoudre(baseOpf, navItem.href)]
+  const cheminNav = navItem ? resoudre(baseOpf, navItem.href) : ''
+  const navOctets = navItem && zip[cheminNav]
   if (navOctets) {
+    const baseNav = dossierDe(cheminNav)
     const doc = parser(decoderTexte(navOctets))
     const navs = enfants(doc.documentElement, 'nav')
     const toc = navs.find((n) => /\btoc\b/.test(n.getAttribute('epub:type') ?? ''))
-    if (toc) enfants(toc, 'a').forEach((a) => a.getAttribute('href') && ajoute(a.getAttribute('href')!, a.textContent ?? ''))
+    if (toc) enfants(toc, 'a').forEach((a) => a.getAttribute('href') && ajoute(baseNav, a.getAttribute('href')!, a.textContent ?? ''))
   }
   const ncxItem = [...items.values()].find((i) => i.type === 'application/x-dtbncx+xml')
-  const ncxOctets = ncxItem && zip[resoudre(baseOpf, ncxItem.href)]
+  const cheminNcx = ncxItem ? resoudre(baseOpf, ncxItem.href) : ''
+  const ncxOctets = ncxItem && zip[cheminNcx]
   if (ncxOctets) {
+    const baseNcx = dossierDe(cheminNcx)
     const doc = parser(decoderTexte(ncxOctets))
     enfants(doc.documentElement, 'navpoint').forEach((p) => {
       const label = enfants(p, 'text')[0]
       const contenu = enfants(p, 'content')[0]
-      if (label && contenu?.getAttribute('src')) ajoute(contenu.getAttribute('src')!, label.textContent ?? '')
+      if (label && contenu?.getAttribute('src')) ajoute(baseNcx, contenu.getAttribute('src')!, label.textContent ?? '')
     })
   }
   return titres
@@ -236,7 +243,7 @@ export function lireEpub(octets: Uint8Array): EpubLu {
   if (caracteres < SEUIL_TEXTE) {
     throw new ErreurEpub(
       'sans_texte',
-      `Ce livre ne contient pas de texte exploitable : ${caracteres} caractères dans ${chapitres.length} chapitre${chapitres.length > 1 ? 's' : ''} lisible${chapitres.length > 1 ? 's' : ''} sur ${ordre.length} (${ecartes} sans texte). Un livre en images ou à mise en page fixe n'est pas pris en charge.`,
+      `Ce livre ne contient pas de texte exploitable : ${caracteres} caractères lus (minimum ${SEUIL_TEXTE}) dans ${chapitres.length} chapitre${chapitres.length > 1 ? 's' : ''} lisible${chapitres.length > 1 ? 's' : ''} sur ${ordre.length} (${ecartes} sans texte). Un livre en images ou à mise en page fixe n'est pas pris en charge.`,
     )
   }
 
