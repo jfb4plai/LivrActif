@@ -27,16 +27,42 @@ const dossierDe = (args: string[]) => args[args.indexOf('-d') + 1]
 const configure = { programme: '/p/piper', modele: '/m/voix.onnx', locuteur: 1 }
 
 describe('réglage Piper', () => {
+  // Des fichiers réels : memoriserPiper vérifie que le programme et le modèle existent.
+  async function fichiersReels() {
+    const programme = join(racine, 'piper')
+    const modele = join(racine, 'voix.onnx')
+    await writeFile(programme, 'x')
+    await writeFile(modele, 'x')
+    return { programme, modele }
+  }
   it('est mémorisé, relu, et ne supprime ni handy ni sources', async () => {
     const f = join(racine, 'reglages.json')
+    const { programme, modele } = await fichiersReels()
     await writeFile(f, JSON.stringify({ handy: '/h', sources: ['/s'], dernierDossierExport: '/e' }))
-    await memoriserPiper(f, '/p/piper', '/m/voix.onnx', 1)
-    expect(await lireReglagesPiper(f)).toEqual({ handy: '/h', sources: ['/s'], dernierDossierExport: '/e', piper: configure })
+    await memoriserPiper(f, programme, modele, 1)
+    expect(await lireReglagesPiper(f)).toEqual({ handy: '/h', sources: ['/s'], dernierDossierExport: '/e', piper: { programme, modele, locuteur: 1 } })
   })
   it('refuse un locuteur invalide ou des chemins qui ne sont pas du texte', async () => {
     const f = join(racine, 'reglages.json')
-    for (const l of [-1, 1.5, NaN]) await expect(memoriserPiper(f, '/p', '/m', l)).rejects.toThrow(/locuteur/i)
-    await expect(memoriserPiper(f, 3 as unknown as string, '/m', 0)).rejects.toThrow(/chemin/i)
+    const { programme, modele } = await fichiersReels()
+    for (const l of [-1, 1.5, NaN]) await expect(memoriserPiper(f, programme, modele, l)).rejects.toThrow(/locuteur/i)
+    await expect(memoriserPiper(f, 3 as unknown as string, modele, 0)).rejects.toThrow(/chemin/i)
+    await expect(stat(f)).rejects.toThrow()
+  })
+  it('refuse un programme introuvable ou qui n’est pas un fichier, sans rien écrire', async () => {
+    const f = join(racine, 'reglages.json')
+    const { modele } = await fichiersReels()
+    await expect(memoriserPiper(f, join(racine, 'absent'), modele, 0)).rejects.toThrow(/programme Piper.*introuvable/i)
+    await expect(memoriserPiper(f, racine, modele, 0)).rejects.toThrow(/programme Piper.*pas un fichier/i)
+    await expect(stat(f)).rejects.toThrow()
+  })
+  it('refuse un modèle sans extension .onnx, introuvable ou qui n’est pas un fichier', async () => {
+    const f = join(racine, 'reglages.json')
+    const { programme } = await fichiersReels()
+    await writeFile(join(racine, 'voix.txt'), 'x')
+    await expect(memoriserPiper(f, programme, join(racine, 'voix.txt'), 0)).rejects.toThrow(/\.onnx/)
+    await expect(memoriserPiper(f, programme, join(racine, 'absent.onnx'), 0)).rejects.toThrow(/modèle.*introuvable/i)
+    await expect(memoriserPiper(f, programme, racine + '.onnx', 0)).rejects.toThrow(/modèle.*introuvable/i)
     await expect(stat(f)).rejects.toThrow()
   })
 })
@@ -128,7 +154,7 @@ describe('synthetiserChapitreMain', () => {
         return { code: 0, sortie: '', erreur: '' }
       },
     })
-    expect(delai).toBe(60_000 + 1_500 * 2)
+    expect(delai).toBe(60_000 + 6_000 * 2)
   })
 })
 
@@ -151,6 +177,16 @@ describe('audio des chapitres', () => {
     const noms = await readdir(join(racine, 'audio')).catch(() => [] as string[])
     expect(noms.filter((n) => n === 'chapitre-001.mp3')).toEqual([])
     expect(noms.some((n) => n.endsWith('.tmp'))).toBe(false)
+  })
+  it('le fichier temporaire a un nom unique (pid et horodatage) : deux écritures du même chapitre ne se marchent pas dessus', async () => {
+    const noms: string[] = []
+    const capter = async (c: string) => void noms.push(c)
+    await ecrireAudioChapitreMain(verifierRacine, racine, 0, new Uint8Array([1]), async (c, o) => { await capter(c); await writeFile(c, o) })
+    await new Promise((r) => setTimeout(r, 3))
+    await ecrireAudioChapitreMain(verifierRacine, racine, 0, new Uint8Array([2]), async (c, o) => { await capter(c); await writeFile(c, o) })
+    expect(noms[0]).not.toBe(noms[1])
+    for (const n of noms) expect(n).toMatch(new RegExp(`chapitre-001\\.mp3\\.${process.pid}\\.\\d+\\.tmp$`))
+    expect(await readdir(join(racine, 'audio'))).toEqual(['chapitre-001.mp3'])
   })
   it('une écriture interrompue ne détruit pas le MP3 déjà là', async () => {
     await ecrireAudioChapitreMain(verifierRacine, racine, 0, new Uint8Array([7]))
