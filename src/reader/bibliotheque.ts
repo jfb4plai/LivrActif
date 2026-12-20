@@ -13,6 +13,15 @@ export interface ResumeLivre {
   dureeSecondes: number
 }
 
+export interface Reprise {
+  id: string
+  titre: string
+  numeroChapitre: number
+  titreChapitre: string
+  /** Part des phrases situées avant la position, de 0 à 100. */
+  pourcent: number
+}
+
 export class ErreurStockage extends Error {
   octetsManquants?: number
   constructor(message: string, octetsManquants?: number) {
@@ -28,6 +37,8 @@ interface EnregistrementLivre {
   position: string | null
   /** Index des chapitres lus de suite jusqu'à leur dernière phrase (absent sur les livres importés avant cet ajout). */
   chapitresLus?: number[]
+  /** Date du dernier enregistrement de position (absente sur les livres lus avant cet ajout). */
+  lectureLe?: number
   resume: ResumeLivre
 }
 
@@ -89,6 +100,7 @@ export class Bibliotheque {
         livre,
         position: existe ? ancien!.position : null,
         chapitresLus: ancien?.chapitresLus,
+        lectureLe: ancien?.lectureLe,
         resume: {
           id: livre.id,
           titre: livre.titre,
@@ -126,8 +138,25 @@ export class Bibliotheque {
   async enregistrerPosition(id: string, phraseId: string): Promise<void> {
     const tx = this.db.transaction('livres', 'readwrite')
     const e = await tx.store.get(id)
-    if (e) await tx.store.put({ ...e, position: phraseId })
+    if (e) await tx.store.put({ ...e, position: phraseId, lectureLe: Date.now() })
     await tx.done
+  }
+
+  /** Le livre à reprendre : celui dont la position a été enregistrée en dernier. */
+  async reprise(): Promise<Reprise | null> {
+    const tous = (await this.db.getAll('livres')).filter((e) => e.position !== null)
+    if (tous.length === 0) return null
+    const e = tous.reduce((a, b) => ((b.lectureLe ?? 0) > (a.lectureLe ?? 0) ? b : a))
+    const phrases = aplatirPhrases(e.livre)
+    const p = phrases.find((x) => x.id === e.position)
+    if (!p) return null
+    return {
+      id: e.id,
+      titre: e.livre.titre,
+      numeroChapitre: p.chapitre + 1,
+      titreChapitre: e.livre.chapitres[p.chapitre].titre,
+      pourcent: Math.round((p.index / phrases.length) * 100),
+    }
   }
 
   async chapitresLus(id: string): Promise<number[]> {

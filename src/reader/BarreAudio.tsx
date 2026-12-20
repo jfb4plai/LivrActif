@@ -15,7 +15,7 @@ interface Props {
   onMenu(): void
 }
 
-const cible = { minHeight: 48, paddingInline: 4, lineHeight: 1.25 } as const
+const cible = { minHeight: 48, paddingInline: 4, lineHeight: 1.25, borderRadius: 12 } as const
 
 /** Barre du bas, toujours visible : la lecture, puis les accès au livre. La vitesse et les réglages sont dans Menu. */
 export function BarreAudio({ etat, optionsDisponible, onLecture, onPause, onPrecedente, onSuivante, onChapitres, onRecherche, onOptions, onNotes, onMenu }: Props) {
@@ -23,7 +23,7 @@ export function BarreAudio({ etat, optionsDisponible, onLecture, onPause, onPrec
   return (
     <div
       data-barre-audio
-      style={{ position: 'sticky', bottom: 0, background: 'var(--surface)', borderTop: '1px solid var(--border2)', padding: '0.5rem 0.5rem', color: 'var(--text)' }}
+      style={{ position: 'sticky', bottom: 0, background: 'var(--surface)', borderTop: '1px solid var(--border2)', borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: '0.5rem 0.5rem', color: 'var(--text)' }}
     >
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, maxWidth: 560, marginInline: 'auto' }}>
         <button className="plai-btn-ghost" type="button" style={cible} onClick={onPrecedente}>Phrase précédente</button>

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ErreurFormat } from '../core/format'
-import type { ResumeLivre } from './bibliotheque'
+import type { Reprise, ResumeLivre } from './bibliotheque'
 import { ErreurStockage } from './bibliotheque'
+import { Amorce } from './Amorce'
 import { exporterNotes } from './annotations'
 import { useContexte } from './contexte'
 import { formaterDuree, formaterOctets, nomFichierNotes } from './formats'
@@ -10,9 +11,22 @@ import { ErreurImportAnnule, importerLivre } from './import-zip'
 import { PanneauAideAppareil } from './PanneauAideAppareil'
 import { telechargerTexte } from './telecharger'
 
+/** Couverture de remplacement : l'initiale du titre sur fond teal (les fichiers n'ont pas de couverture). */
+function Tuile({ titre }: { titre: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      style={{ width: 56, height: 72, flexShrink: 0, borderRadius: 8, background: 'var(--teal)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'DM Serif Display', serif", fontSize: 28 }}
+    >
+      {titre.trim().charAt(0).toUpperCase()}
+    </div>
+  )
+}
+
 export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) {
   const { bib } = useContexte()
   const [livres, setLivres] = useState<ResumeLivre[] | null>(null)
+  const [reprise, setReprise] = useState<Reprise | null>(null)
   const [importEnCours, setImportEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   const [aSupprimer, setASupprimer] = useState<{ livre: ResumeLivre; nbNotes: number } | null>(null)
@@ -21,7 +35,10 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
   const entree = useRef<HTMLInputElement>(null)
   const [demande, setDemande] = useState<{ essai: number; erreur?: string; repondre(mdp: string | null): void } | null>(null)
 
-  const rafraichir = useCallback(async () => setLivres(await bib.lister()), [bib])
+  const rafraichir = useCallback(async () => {
+    setLivres(await bib.lister())
+    setReprise(await bib.reprise())
+  }, [bib])
   useEffect(() => {
     void rafraichir()
   }, [rafraichir])
@@ -73,6 +90,25 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
 
   return (
     <section className="plai-container" style={{ padding: '1.5rem' }} aria-labelledby="titre-bibliotheque">
+      <Amorce />
+      {reprise && (
+        <section className="plai-card" style={{ margin: '0 0 1.25rem', borderRadius: 16 }} aria-labelledby="titre-reprise">
+          <h2 id="titre-reprise" style={{ fontSize: 16, fontWeight: 500, color: 'var(--text2)', margin: '0 0 0.75rem' }}>Reprendre là où tu t’es arrêté</h2>
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+            <Tuile titre={reprise.titre} />
+            <div style={{ minWidth: 0 }}>
+              <p style={{ fontFamily: "'DM Serif Display', serif", fontSize: 22, lineHeight: 1.25, margin: 0 }}>{reprise.titre}</p>
+              <p style={{ margin: '2px 0 0', color: 'var(--text2)' }}>Chapitre {reprise.numeroChapitre} · {reprise.pourcent} %</p>
+            </div>
+          </div>
+          <div aria-hidden="true" style={{ height: 8, borderRadius: 4, background: 'var(--teal-bg)', margin: '0.75rem 0' }}>
+            <div style={{ width: `${reprise.pourcent}%`, height: 8, borderRadius: 4, background: 'var(--teal)' }} />
+          </div>
+          <button className="plai-btn" type="button" style={{ width: '100%', minHeight: 52, borderRadius: 12 }} aria-label={`Reprendre la lecture de ${reprise.titre}`} onClick={() => onOuvrir(reprise.id)}>
+            Reprendre la lecture
+          </button>
+        </section>
+      )}
       <h2 id="titre-bibliotheque" style={{ fontFamily: "'DM Serif Display', serif", fontSize: 28 }}>Mes livres</h2>
       {livres !== null && livres.length === 0 && (
         <p className="plai-empty" style={{ margin: '0.75rem 0' }}>
@@ -122,8 +158,11 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
 
       <ul style={{ listStyle: 'none' }}>
         {(livres ?? []).map((l) => (
-          <li key={l.id} className="plai-card" style={{ marginTop: 12 }}>
-            <h3 style={{ fontFamily: "'DM Serif Display', serif", fontSize: 22 }}>{l.titre}</h3>
+          <li key={l.id} className="plai-card" style={{ marginTop: 12, borderRadius: 16 }}>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+              <Tuile titre={l.titre} />
+              <h3 style={{ fontFamily: "'DM Serif Display', serif", fontSize: 22, minWidth: 0 }}>{l.titre}</h3>
+            </div>
             {l.auteur && <p>{l.auteur}</p>}
             <p style={{ color: 'var(--text2)' }}>
               {formaterDuree(l.dureeSecondes)} d’écoute, {formaterOctets(l.octets)} sur cet appareil

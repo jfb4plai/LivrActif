@@ -141,3 +141,40 @@ describe('Bibliotheque', () => {
     expect(await b.chapitresLus('absent')).toEqual([])
   })
 })
+
+describe('Bibliotheque.reprise : le livre à reprendre', () => {
+  it('aucune position enregistrée : rien à reprendre', async () => {
+    const b = await Bibliotheque.ouvrir(nomBase())
+    await b.enregistrer(livre('L1'), audios())
+    expect(await b.reprise()).toBeNull()
+  })
+
+  it('donne le livre, le chapitre et l’avancée à partir de la position', async () => {
+    const b = await Bibliotheque.ouvrir(nomBase())
+    await b.enregistrer(livre('L1'), audios())
+    await b.enregistrerPosition('L1', 'p3')
+    expect(await b.reprise()).toEqual({ id: 'L1', titre: 'Titre L1', numeroChapitre: 2, titreChapitre: 'C2', pourcent: 67 })
+  })
+
+  it('plusieurs livres : le dernier dont la position a été enregistrée', async () => {
+    const b = await Bibliotheque.ouvrir(nomBase())
+    await b.enregistrer(livre('L1'), audios())
+    await b.enregistrer(livre('L2'), audios())
+    const maintenant = vi.spyOn(Date, 'now')
+    maintenant.mockReturnValue(1000)
+    await b.enregistrerPosition('L2', 'p2')
+    maintenant.mockReturnValue(2000)
+    await b.enregistrerPosition('L1', 'p1')
+    expect((await b.reprise())?.id).toBe('L1')
+  })
+
+  it('livre importé avant cet ajout (position sans date) : repris quand même', async () => {
+    const b = await Bibliotheque.ouvrir(nomBase())
+    await b.enregistrer(livre('L1'), audios())
+    const tx = b.base.transaction('livres', 'readwrite')
+    const e = await tx.store.get('L1')
+    await tx.store.put({ ...e!, position: 'p2' })
+    await tx.done
+    expect((await b.reprise())?.pourcent).toBe(33)
+  })
+})

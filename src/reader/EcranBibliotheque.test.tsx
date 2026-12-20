@@ -191,3 +191,33 @@ describe('EcranBibliotheque', () => {
     }, 30_000)
   })
 })
+
+describe('EcranBibliotheque : accueil moderne', () => {
+  it('affiche l’amorce d’ouverture', async () => {
+    await monter()
+    expect(await screen.findByRole('heading', { name: 'Ton livre, à ta façon.' })).toBeInTheDocument()
+  })
+
+  it('sans position enregistrée : pas de carte « Reprendre »', async () => {
+    const bib = await Bibliotheque.ouvrir(`ui-${++n}`)
+    await bib.enregistrer(livre('Sans position'), [new Blob([new Uint8Array(3)])])
+    render(<Fournisseur bib={bib}><EcranBibliotheque onOuvrir={vi.fn()} /></Fournisseur>)
+    await screen.findByRole('button', { name: 'Ouvrir Sans position' })
+    expect(screen.queryByRole('region', { name: /reprendre/i })).not.toBeInTheDocument()
+  })
+
+  it('avec une position : carte « Reprendre là où tu t’es arrêté », qui ouvre le livre', async () => {
+    const bib = await Bibliotheque.ouvrir(`ui-${++n}`)
+    const l = livre('Reprise')
+    await bib.enregistrer(l, [new Blob([new Uint8Array(3)])])
+    await bib.enregistrerPosition(l.id, 'p1')
+    const onOuvrir = vi.fn()
+    const user = userEvent.setup()
+    render(<Fournisseur bib={bib}><EcranBibliotheque onOuvrir={onOuvrir} /></Fournisseur>)
+    const carte = await screen.findByRole('region', { name: /reprendre là où tu t’es arrêté/i })
+    expect(within(carte).getByText('Reprise')).toBeInTheDocument()
+    expect(within(carte).getByText(/Chapitre 1 · 0 %/)).toBeInTheDocument()
+    await user.click(within(carte).getByRole('button', { name: 'Reprendre la lecture de Reprise' }))
+    expect(onOuvrir).toHaveBeenCalledWith(l.id)
+  })
+})
