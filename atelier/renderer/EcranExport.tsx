@@ -157,6 +157,7 @@ function ExportEpub({ projet }: { projet: ProjetEpub }) {
   const { api, dossier, aller } = useAtelier()
   const [code, setCode] = useState('')
   const [mdp, setMdp] = useState('')
+  const [mdp2, setMdp2] = useState('')
   const [droits, setDroits] = useState(false)
   const [progression, setProgression] = useState<{ faits: number; total: number } | null>(null)
   const [enCours, setEnCours] = useState(false)
@@ -169,8 +170,11 @@ function ExportEpub({ projet }: { projet: ProjetEpub }) {
   const perimes = chapitresAFabriquer(projet)
   const codePropre = code.trim()
   const mdpTropCourt = mdp !== '' && mdp.length < MIN_MDP_EPUB
+  // La confirmation n'est demandée que si un mot de passe est saisi ; une faute de frappe donnerait un fichier que l'élève ne peut pas ouvrir.
+  const mdpDifferent = mdp2 !== '' && mdp !== mdp2
+  const confirmationOk = mdp === mdp2
   const bloque = perimes > 0
-  const pret = !enCours && !bloque && droits && !mdpTropCourt && dossier !== null
+  const pret = !enCours && !bloque && droits && !mdpTropCourt && confirmationOk && dossier !== null
   const aide = { color: 'var(--text2)', fontSize: 16, marginTop: 4 } as const
 
   async function exporter() {
@@ -208,6 +212,7 @@ function ExportEpub({ projet }: { projet: ProjetEpub }) {
       setMessage(`Livre enregistré : ${sortie}`)
       setEnregistre(sortie)
       setMdp('')
+      setMdp2('')
       setDroits(false)
     } catch (e) {
       setErreur((e as Error).message)
@@ -240,6 +245,11 @@ function ExportEpub({ projet }: { projet: ProjetEpub }) {
         <input id="export-mdp" type="password" autoComplete="new-password" className="plai-input" value={mdp} placeholder="ex. : au moins 8 caractères" aria-describedby="export-mdp-aide" onChange={(e) => setMdp(e.target.value)} />
         <p id="export-mdp-aide" style={aide}>Sans mot de passe, le fichier s’ouvre librement. Avec, il faut le transmettre à l’élève ou à sa famille par un autre canal que le fichier.</p>
         {mdpTropCourt && <p role="alert" className="plai-error">Le mot de passe doit faire au moins {MIN_MDP_EPUB} caractères.</p>}
+
+        <label htmlFor="export-mdp2" className="plai-label" style={{ marginTop: 12, display: 'block' }}>Mot de passe (encore une fois)</label>
+        <input id="export-mdp2" type="password" autoComplete="new-password" className="plai-input" value={mdp2} placeholder="ex. : le même mot de passe" aria-describedby="export-mdp2-aide" onChange={(e) => setMdp2(e.target.value)} />
+        <p id="export-mdp2-aide" style={aide}>Pour éviter une faute de frappe : sans le bon mot de passe, l’élève ne pourra pas ouvrir le livre. Retapez le même mot de passe ; sans mot de passe ci-dessus, laissez ce champ vide.</p>
+        {mdpDifferent && <p role="alert" className="plai-error">Les deux mots de passe ne sont pas identiques.</p>}
 
         <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginTop: 12 }}>
           <input type="checkbox" checked={droits} onChange={(e) => setDroits(e.target.checked)} aria-describedby="export-droits-aide" style={{ marginTop: 6 }} />

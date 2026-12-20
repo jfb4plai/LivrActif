@@ -125,6 +125,14 @@ describe('exporterLivre : EPUB, aller-retour avec le lecteur', () => {
     expect(livre.source.voix).toBe('fr_FR-siwis-medium')
   })
 
+  it('après un changement de réglage, source.voix nomme la nouvelle voix, pas l’ancienne', async () => {
+    const ancien = projetPret(VOIX)
+    const change: ProjetEpub = { ...ancien, voix: 'fr_FR-siwis-medium (locuteur 1)', reglageVoix: { modele: '/v/fr_FR-siwis-medium.onnx', locuteur: 1, vitesse: 1 } }
+    const { livre } = await lireZipLivre(await exporterLivre(optsEpub(change)))
+    expect(livre.source.voix).toBe('fr_FR-siwis-medium (locuteur 1)')
+    expect(livre.source.voix).not.toMatch(/upmc/)
+  })
+
   it('avec mot de passe : le bon ouvre, le mauvais est refusé, un fichier tronqué est refusé', async () => {
     const blob = await exporterLivre(optsEpub(projetPret(), { motDePasse: 'un mot de passe' }))
     expect(estConteneurChiffre((await octets(blob)).subarray(0, 8))).toBe(true)

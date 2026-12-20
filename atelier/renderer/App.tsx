@@ -19,20 +19,21 @@ export function PageVoix() {
   )
 }
 
-function Cadre() {
-  const { page, aller, projet } = useAtelier()
+export function Cadre() {
+  const { page, aller, projet, fabrication } = useAtelier()
   return (
     <>
       <header className="plai-nav" style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '8px 24px', flexWrap: 'wrap' }}>
         <img src="./plai-logo.jpg" alt="PLAI" style={{ height: 32, width: 'auto' }} />
         <strong style={{ fontFamily: "'DM Serif Display', serif", fontSize: 20 }}>LivrActif — Atelier</strong>
-        <nav aria-label="Étapes" style={{ display: 'flex', gap: 8, marginLeft: 'auto' }}>
+        <nav aria-label="Étapes" aria-describedby={fabrication ? 'cadre-fabrication' : undefined} style={{ display: 'flex', gap: 8, marginLeft: 'auto' }}>
           {etapesPour(projet?.kind).map((e) => (
-            <button key={e.page} type="button" className={page === e.page ? 'plai-btn' : 'plai-btn-ghost'} aria-current={page === e.page ? 'page' : undefined} disabled={e.page !== 'accueil' && !projet} onClick={() => aller(e.page)}>
+            <button key={e.page} type="button" className={page === e.page ? 'plai-btn' : 'plai-btn-ghost'} aria-current={page === e.page ? 'page' : undefined} disabled={fabrication || (e.page !== 'accueil' && !projet)} onClick={() => aller(e.page)}>
               {e.nom}
             </button>
           ))}
         </nav>
+        {fabrication && <p id="cadre-fabrication" role="status" style={{ flexBasis: '100%', fontSize: 16, margin: 0 }}>Fabrication de la voix en cours : les étapes sont verrouillées. Arrêtez la fabrication (bouton « Arrêter » de l’écran Voix) pour changer d’écran.</p>}
       </header>
       <main>{page === 'accueil' && <EcranAccueil />}
         {page === 'transcription' && <EcranTranscription />}

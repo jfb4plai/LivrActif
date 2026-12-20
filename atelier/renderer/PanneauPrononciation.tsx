@@ -17,6 +17,7 @@ export function PanneauPrononciation({ projet, onChange, ecouter }: { projet: Pr
   const [brouillons, setBrouillons] = useState<Record<string, string>>({})
   const [bilan, setBilan] = useState<string | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
+  const [erreurEcoute, setErreurEcoute] = useState<string | null>(null)
 
   const mots = useMemo(() => motsAVerifier(projet.livre.chapitres.flatMap((c) => c.phrases.map((p) => p.texte))), [projet.livre])
   const pages = Math.max(1, Math.ceil(mots.length / PAR_PAGE))
@@ -31,6 +32,15 @@ export function PanneauPrononciation({ projet, onChange, ecouter }: { projet: Pr
     setErreur(null)
     onChange(fusionnerPrononciation(projet, [{ ecrit: mot, dit: texte }]).projet)
     oublier([mot])
+  }
+  /** Fait entendre ce que l'enseignant vient de saisir (brouillon rogné) ; à défaut, le mot lui-même. L'écran Voix le lit tel quel, sans y réappliquer le dictionnaire. */
+  async function ecouterLigne(mot: string) {
+    setErreurEcoute(null)
+    try {
+      await ecouter(dit(mot).trim() || mot)
+    } catch (e) {
+      setErreurEcoute((e as Error).message)
+    }
   }
   function oublier(mots: string[]) {
     setBrouillons((b) => { const n = { ...b }; for (const m of mots) delete n[m]; return n })
@@ -86,13 +96,14 @@ export function PanneauPrononciation({ projet, onChange, ecouter }: { projet: Pr
                     onKeyDown={(e) => { if (e.key === 'Enter') valider(m.mot) }} />
                   <p id={`${id}-aide`} style={aide}>Ne change que la voix, pas le texte affiché.</p>
                   <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                    <button type="button" className="plai-btn-ghost" aria-label={`Écouter ${m.mot}`} onClick={() => void ecouter(m.mot)}>Écouter</button>
+                    <button type="button" className="plai-btn-ghost" aria-label={`Écouter ${m.mot}`} onClick={() => void ecouterLigne(m.mot)}>Écouter</button>
                     <button type="button" className="plai-btn" disabled={dit(m.mot).trim() === ''} onClick={() => valider(m.mot)}>Valider</button>
                   </div>
                 </li>
               )
             })}
           </ul>
+          {erreurEcoute && <p role="alert" className="plai-error">{erreurEcoute}</p>}
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 12 }}>
             <button type="button" className="plai-btn-ghost" disabled={courante === 0} onClick={() => setPage(courante - 1)}>Précédent</button>
             <span>Page {courante + 1} sur {pages} ({mots.length} mots)</span>

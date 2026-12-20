@@ -40,6 +40,30 @@ describe('PanneauPrononciation', () => {
     expect(ecouter).toHaveBeenCalledWith('XIV')
   })
 
+  it('« Écouter » fait entendre ce qui vient d’être saisi dans « Se dit », pas l’entrée enregistrée', async () => {
+    const p = { ...projetEpubEssai(TROIS_CHAPITRES, true), prononciation: [{ ecrit: 'XIV', dit: 'quatorze' }] }
+    const { user, ecouter } = monter(p)
+    const champ = within(ligne('XIV')).getByLabelText(/^Se dit/)
+    await user.clear(champ)
+    await user.type(champ, '  quatorzième ')
+    await user.click(within(ligne('XIV')).getByRole('button', { name: /Écouter/ }))
+    expect(ecouter).toHaveBeenCalledTimes(1)
+    expect(ecouter).toHaveBeenCalledWith('quatorzième')
+  })
+
+  it('« Écouter » avec un champ vidé retombe sur le mot lui-même', async () => {
+    const { user, ecouter } = monter(projetEpubEssai(TROIS_CHAPITRES, true))
+    await user.click(within(ligne('XIVe')).getByRole('button', { name: /Écouter/ }))
+    expect(ecouter).toHaveBeenCalledWith('XIVe')
+  })
+
+  it('une erreur de Piper à l’écoute s’affiche dans le panneau', async () => {
+    const { user } = monter(projetEpubEssai(TROIS_CHAPITRES, true), vi.fn(async () => { throw new Error('Piper a échoué : modèle illisible.') }))
+    await user.click(within(ligne('XIV')).getByRole('button', { name: /Écouter/ }))
+    const alerte = await within(screen.getByRole('region', { name: 'Prononciation' })).findByRole('alert')
+    expect(alerte).toHaveTextContent('Piper a échoué : modèle illisible.')
+  })
+
   it('valider ajoute l’entrée et périme seulement les chapitres 1 et 3, sans toucher au texte', async () => {
     const p = projetEpubEssai(TROIS_CHAPITRES, true)
     const { user, vus } = monter(p)

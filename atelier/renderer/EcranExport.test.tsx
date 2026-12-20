@@ -235,6 +235,55 @@ describe('EcranExport : livre EPUB', () => {
     expect(screen.getByLabelText('Mot de passe (facultatif)')).toHaveAccessibleDescription(/Sans mot de passe, le fichier s’ouvre librement/)
   })
 
+  describe('confirmation du mot de passe', () => {
+    const confirmation = () => screen.getByLabelText('Mot de passe (encore une fois)')
+
+    it('champ de confirmation : label, exemple, aide', () => {
+      monter(projetEpubEssai(TROIS_CHAPITRES, true))
+      expect(confirmation()).toHaveAttribute('placeholder', expect.stringMatching(/^ex\. :/))
+      expect(confirmation()).toHaveAccessibleDescription(/faute de frappe/)
+    })
+
+    it('sans mot de passe, la confirmation n’est pas demandée', async () => {
+      const user = monter(projetEpubEssai(TROIS_CHAPITRES, true))
+      await user.click(cases())
+      expect(bouton()).toBeEnabled()
+    })
+
+    it('mot de passe sans confirmation : export impossible, on explique pourquoi', async () => {
+      const user = monter(projetEpubEssai(TROIS_CHAPITRES, true))
+      await user.type(mdp(), 'motdepasse1')
+      await user.click(cases())
+      expect(bouton()).toBeDisabled()
+      expect(confirmation()).toHaveAccessibleDescription(/Retapez le même mot de passe/)
+    })
+
+    it('deux saisies différentes : alerte en français et rien n’est exporté', async () => {
+      const user = monter(projetEpubEssai(TROIS_CHAPITRES, true))
+      await user.type(mdp(), 'motdepasse1')
+      await user.type(confirmation(), 'motdepasse2')
+      await user.click(cases())
+      expect(screen.getByRole('alert')).toHaveTextContent('Les deux mots de passe ne sont pas identiques.')
+      expect(bouton()).toBeDisabled()
+      await user.click(bouton())
+      expect(api.choisirSortie).not.toHaveBeenCalled()
+      expect(exporter).not.toHaveBeenCalled()
+    })
+
+    it('deux saisies identiques : export avec le mot de passe, champs vidés ensuite', async () => {
+      const user = monter(projetEpubEssai(TROIS_CHAPITRES, true))
+      await user.type(mdp(), 'motdepasse1')
+      await user.type(confirmation(), 'motdepasse1')
+      await user.click(cases())
+      await user.click(bouton())
+      await waitFor(() => expect(exporter).toHaveBeenCalled())
+      expect(exporter.mock.calls[0][0]).toMatchObject({ motDePasse: 'motdepasse1' })
+      await screen.findByText(/Livre enregistré/)
+      expect(mdp()).toHaveValue('')
+      expect(confirmation()).toHaveValue('')
+    })
+  })
+
   it('exporte sans mot de passe ni code : droits transmis, audio lu par chapitre via l’API', async () => {
     const lireAudioChapitre = vi.fn(async () => new Uint8Array([0xff, 0xfb]))
     api = { ...api, lireAudioChapitre } as never
@@ -258,6 +307,7 @@ describe('EcranExport : livre EPUB', () => {
     const user = monter(projetEpubEssai(TROIS_CHAPITRES, true))
     await user.type(screen.getByLabelText("Code de l'élève (facultatif)"), 'E07')
     await user.type(mdp(), 'motdepasse1')
+    await user.type(screen.getByLabelText('Mot de passe (encore une fois)'), 'motdepasse1')
     await user.click(cases())
     await user.click(bouton())
     await waitFor(() => expect(exporter).toHaveBeenCalled())
