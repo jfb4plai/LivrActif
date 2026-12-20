@@ -45,7 +45,7 @@ export async function synthetiserLivre(o: {
       if (projet.voixAJour[c.id] && (await o.api.lireAudioChapitre(o.dossier, i)) !== null) continue
       if (o.signal.aborted) return projet
       o.progression(fiche)
-      const textes = c.phrases.map((p) => pourLaVoix(p.texte, projet.prononciation))
+      const textes = c.phrases.map((p) => pourLaVoix(p.texte, projet.prononciation, { nombresBelges: projet.reglageVoix?.nombresBelges === true }))
       const envoyes = textes.filter((t) => !estMuet(t))
       const wavs = envoyes.length > 0 ? await o.api.synthetiserChapitre(envoyes, o.vitesse) : []
       if (wavs.length !== envoyes.length) {

@@ -23,6 +23,8 @@ export interface ReglageVoix {
   modele: string
   locuteur: number
   vitesse: number
+  /** Nombres lus à la belge (septante, nonante). Présent seulement s'il est vrai ; absent = faux (projets antérieurs : leur audio a été fait avec des nombres de France). */
+  nombresBelges?: boolean
 }
 
 export interface ProjetEpub {

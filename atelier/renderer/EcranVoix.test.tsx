@@ -321,13 +321,13 @@ describe('EcranVoix — réglage de voix lié au projet (I1)', () => {
     api.synthetiserChapitre.mockImplementationOnce(async (t: string[]) => {
       // À ce stade, le projet sauvé porte déjà le réglage.
       const sauve = api.sauverProjet.mock.calls.at(-1)![1] as ProjetEpub
-      expect(sauve.reglageVoix).toEqual({ modele: '/voix/fr_FR-upmc-medium.onnx', locuteur: 1, vitesse: 0.9 })
+      expect(sauve.reglageVoix).toEqual({ modele: '/voix/fr_FR-upmc-medium.onnx', locuteur: 1, vitesse: 0.9, nombresBelges: true })
       return t.map(() => wav())
     })
     await user.click(screen.getByRole('button', { name: 'Fabriquer la voix' }))
     expect(await screen.findByText('Voix fabriquée pour 3 chapitres.')).toBeInTheDocument()
     const dernier = api.sauverProjet.mock.calls.at(-1)![1] as ProjetEpub
-    expect(dernier.reglageVoix).toEqual({ modele: '/voix/fr_FR-upmc-medium.onnx', locuteur: 1, vitesse: 0.9 })
+    expect(dernier.reglageVoix).toEqual({ modele: '/voix/fr_FR-upmc-medium.onnx', locuteur: 1, vitesse: 0.9, nombresBelges: true })
     expect(dernier.voix).toBe('fr_FR-upmc-medium (locuteur 1)')
     expect(screen.queryByRole('alertdialog')).toBeNull()
   })
@@ -424,6 +424,58 @@ describe('EcranVoix — réglage de voix lié au projet (I1)', () => {
     expect(await screen.findByText('Voix fabriquée pour 3 chapitres.')).toBeInTheDocument()
     expect((api.sauverProjet.mock.calls.at(-1)![1] as ProjetEpub).voix).toBe('fr_FR-siwis-medium (locuteur 0)')
     expect(screen.getByText('Voix : fr_FR-siwis-medium — licence du modèle à vérifier, lecture locale.')).toBeInTheDocument()
+  })
+})
+
+describe('EcranVoix — nombres à la belge', () => {
+  const REGLAGE_OK = { modele: '/voix/fr_FR-upmc-medium.onnx', locuteur: 0, vitesse: 1 }
+  const NOMBRES = [['Il avait 99 ans en 1975.'], ['Rien ici.'], ['Fin.']]
+  const envoyes = (api: ReturnType<typeof faireApi>) => api.synthetiserChapitre.mock.calls.map((c) => c[0] as string[])
+
+  it('projet neuf : case cochée, libellé, aide liée avec exemple ; l’essai et la fabrication lisent à la belge', async () => {
+    const api = faireApi()
+    const { user } = monter(api, projetEpubEssai(NOMBRES))
+    const case_ = await screen.findByLabelText('Lire les nombres à la belge (septante, nonante)')
+    expect(case_).toBeChecked()
+    expect(case_).toHaveAccessibleDescription(/70 se dit septante, 90 nonante, 80 reste quatre-vingts\. Le texte affiché ne change pas\..*1975 se dit mille neuf cent septante-cinq/)
+    await user.click(screen.getByRole('button', { name: 'Écouter un essai' }))
+    await waitFor(() => expect(api.synthetiserChapitre).toHaveBeenCalledWith(['Il avait nonante-neuf ans en mille neuf cent septante-cinq.'], 1))
+    await user.click(screen.getByRole('button', { name: 'Fabriquer la voix' }))
+    expect(await screen.findByText('Voix fabriquée pour 3 chapitres.')).toBeInTheDocument()
+    expect(envoyes(api).some((t) => t[0] === 'Il avait nonante-neuf ans en mille neuf cent septante-cinq.')).toBe(true)
+    expect((api.sauverProjet.mock.calls.at(-1)![1] as ProjetEpub).reglageVoix?.nombresBelges).toBe(true)
+    expect((api.sauverProjet.mock.calls.at(-1)![1] as ProjetEpub).livre.chapitres[0].phrases[0].texte).toBe('Il avait 99 ans en 1975.')
+  })
+
+  it('ancien projet (réglage sans la clé) : case décochée, voix de France inchangée', async () => {
+    const api = faireApi()
+    const p: ProjetEpub = { ...projetEpubEssai(NOMBRES, true), reglageVoix: REGLAGE_OK }
+    const { user } = monter(api, p)
+    expect(await screen.findByLabelText('Lire les nombres à la belge (septante, nonante)')).not.toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Écouter un essai' }))
+    await waitFor(() => expect(api.synthetiserChapitre).toHaveBeenCalledWith(['Il avait 99 ans en 1975.'], 1))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+
+  it('cocher la case sur un projet dont des chapitres sont à jour : confirmation, puis tous les chapitres sont refaits', async () => {
+    const api = faireApi()
+    await api.ecrireAudioChapitre('/p', 0, Uint8Array.of(1))
+    await api.ecrireAudioChapitre('/p', 1, Uint8Array.of(1))
+    await api.ecrireAudioChapitre('/p', 2, Uint8Array.of(1))
+    const p: ProjetEpub = { ...projetEpubEssai(NOMBRES, true), reglageVoix: REGLAGE_OK }
+    const { user } = monter(api, p)
+    await user.click(await screen.findByLabelText('Lire les nombres à la belge (septante, nonante)'))
+    await user.click(screen.getByRole('button', { name: 'Fabriquer la voix' }))
+    const dialogue = await screen.findByRole('alertdialog')
+    expect(api.synthetiserChapitre).not.toHaveBeenCalled()
+    await user.click(within(dialogue).getByRole('button', { name: 'Annuler' }))
+    expect(api.sauverProjet).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Fabriquer la voix' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Refaire tout le livre avec ce réglage' }))
+    expect(await screen.findByText('Voix fabriquée pour 3 chapitres.')).toBeInTheDocument()
+    expect(api.synthetiserChapitre).toHaveBeenCalledTimes(3)
+    expect(envoyes(api)[0]).toEqual(['Il avait nonante-neuf ans en mille neuf cent septante-cinq.'])
+    expect((api.sauverProjet.mock.calls.at(-1)![1] as ProjetEpub).reglageVoix).toEqual({ ...REGLAGE_OK, nombresBelges: true })
   })
 })
 

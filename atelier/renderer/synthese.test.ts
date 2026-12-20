@@ -44,6 +44,17 @@ function fauxApi() {
 const encoder = () => Uint8Array.of(1, 2, 3)
 const base = { dossier: '/d', vitesse: 1, progression: () => {}, encoder }
 
+describe('synthetiserLivre — nombres à la belge', () => {
+  it('lit à la belge si le réglage du projet le demande, sinon à la française', async () => {
+    for (const [belges, attendu] of [[true, 'Il a nonante ans.'], [false, 'Il a 90 ans.']] as const) {
+      const { api } = fauxApi()
+      const p = { ...projet([{ titre: 'Un', textes: ['Il a 90 ans.'] }]), reglageVoix: { modele: 'm', locuteur: 0, vitesse: 1, ...(belges ? { nombresBelges: true } : {}) } }
+      await synthetiserLivre({ ...base, api, projet: p, signal: new AbortController().signal })
+      expect(api.synthetiserChapitre).toHaveBeenCalledWith([attendu], 1)
+    }
+  })
+})
+
 describe('synthetiserLivre', () => {
   it('premier passage : un appel d\'écriture par chapitre, voix à jour partout', async () => {
     const { api } = fauxApi()

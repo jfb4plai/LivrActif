@@ -15,7 +15,7 @@ const aide = { color: 'var(--text2)', fontSize: 16, marginTop: 4 } as const
 const VITESSE_MIN = 0.5
 const VITESSE_MAX = 1.5
 
-const memeReglage = (a: ReglageVoix, b: ReglageVoix) => a.modele === b.modele && a.locuteur === b.locuteur && a.vitesse === b.vitesse
+const memeReglage = (a: ReglageVoix, b: ReglageVoix) => a.modele === b.modele && a.locuteur === b.locuteur && a.vitesse === b.vitesse && !!a.nombresBelges === !!b.nombresBelges
 const chapitres = (n: number) => `${n} ${n > 1 ? 'chapitres' : 'chapitre'}`
 
 /** `jouer` et `encoder` sont injectables pour les tests ; par défaut : lecteur du navigateur et lamejs. */
@@ -25,6 +25,11 @@ export function EcranVoix({ jouer = jouerWav, encoder }: { jouer?: (wav: Uint8Ar
   const [phrase, setPhrase] = useState<string | null>(null)
   // La vitesse du projet (celle de sa dernière fabrication) ; 1 si le projet n'en connaît pas encore.
   const [vitesseSaisie, setVitesseSaisie] = useState(() => String(projet?.kind === 'epub' ? projet.reglageVoix?.vitesse ?? 1 : 1))
+  // Projet neuf (aucun réglage, aucun chapitre fabriqué) : nombres à la belge par défaut ; projet plus ancien : voix de France, comme son audio.
+  const [nombresBelges, setNombresBelges] = useState(() => {
+    if (projet?.kind !== 'epub') return false
+    return projet.reglageVoix ? projet.reglageVoix.nombresBelges === true : !Object.values(projet.voixAJour).some(Boolean)
+  })
   const [erreur, setErreur] = useState<string | null>(null)
   const [lance, setLance] = useState(false) // cette instance de l'écran a lancé la fabrication en cours (sinon : une fabrication quittée se termine)
   const [confirmation, setConfirmation] = useState<ReglageVoix | null>(null)
@@ -89,7 +94,7 @@ export function EcranVoix({ jouer = jouerWav, encoder }: { jouer?: (wav: Uint8Ar
   // sinon la prononciation enregistrée lui est appliquée comme pour le livre. Renvoie le message d'erreur, ou null.
   async function jouerTexte(texte: string, tel: boolean): Promise<string | null> {
     if (!epub) return null
-    const dit = tel ? texte : pourLaVoix(texte, epub.prononciation)
+    const dit = tel ? texte : pourLaVoix(texte, epub.prononciation, { nombresBelges })
     if (estMuet(dit)) return 'Cette phrase ne contient rien que la voix puisse lire.'
     if (!vitesseValide) return null
     setEssaiEnCours(true)
@@ -117,7 +122,7 @@ export function EcranVoix({ jouer = jouerWav, encoder }: { jouer?: (wav: Uint8Ar
     if (message) throw new Error(message)
   }
 
-  const reglageActuel = (): ReglageVoix => ({ modele: piper!.modele!, locuteur: piper!.locuteur, vitesse })
+  const reglageActuel = (): ReglageVoix => ({ modele: piper!.modele!, locuteur: piper!.locuteur, vitesse, ...(nombresBelges ? { nombresBelges } : {}) })
 
   /** Un changement de voix rend les chapitres déjà faits incohérents avec les suivants : on demande avant de les refaire. */
   function demander() {
@@ -212,6 +217,13 @@ export function EcranVoix({ jouer = jouerWav, encoder }: { jouer?: (wav: Uint8Ar
         <input id="voix-vitesse" className="plai-input" type="number" step={0.1} min={VITESSE_MIN} max={VITESSE_MAX} value={vitesseSaisie} placeholder="1" aria-describedby="voix-vitesse-aide"
           onChange={(e) => setVitesseSaisie(e.target.value)} />
         <p id="voix-vitesse-aide" style={aide}>1 = normale ; 0,8 = plus lente. Les pauses entre les phrases suivent la vitesse : plus lente, elles s’allongent. Un changement de vitesse, de modèle ou de locuteur vous sera proposé de refaire tout le livre.</p>
+        <div style={{ marginTop: 12 }}>
+          <label htmlFor="voix-belge" style={{ fontSize: 16, display: 'flex', gap: 8, alignItems: 'center' }}>
+            <input id="voix-belge" type="checkbox" checked={nombresBelges} aria-describedby="voix-belge-aide" onChange={(e) => setNombresBelges(e.target.checked)} />
+            Lire les nombres à la belge (septante, nonante)
+          </label>
+          <p id="voix-belge-aide" style={aide}>Pour la voix seulement : 70 se dit septante, 90 nonante, 80 reste quatre-vingts. Le texte affiché ne change pas. Changer ce réglage vous proposera de refaire tout le livre. Exemple : 1975 se dit mille neuf cent septante-cinq.</p>
+        </div>
         {!vitesseValide && <p role="alert" className="plai-error">La vitesse doit être un nombre entre 0,5 et 1,5.</p>}
         <button type="button" className="plai-btn" style={{ marginTop: 12 }} disabled={!pret || essaiEnCours || enCours || texteEssai.trim() === ''} aria-describedby={blocage ? 'voix-blocage' : undefined}
           onClick={() => void ecouter(texteEssai)}>Écouter un essai</button>
@@ -230,7 +242,7 @@ export function EcranVoix({ jouer = jouerWav, encoder }: { jouer?: (wav: Uint8Ar
         {confirmation && (
           <div role="alertdialog" aria-labelledby="voix-confirmation-titre" aria-describedby="voix-confirmation-texte" className="plai-card" style={{ marginTop: 12, border: '2px solid var(--teal)' }}>
             <p id="voix-confirmation-titre"><strong>La voix a changé.</strong></p>
-            <p id="voix-confirmation-texte">Les chapitres déjà faits sonneraient différemment des suivants (vitesse, modèle ou locuteur modifié). Pour un livre cohérent, il faut refaire tous les chapitres avec le nouveau réglage.</p>
+            <p id="voix-confirmation-texte">Les chapitres déjà faits sonneraient différemment des suivants (vitesse, modèle, locuteur ou lecture des nombres modifiés). Pour un livre cohérent, il faut refaire tous les chapitres avec le nouveau réglage.</p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
               <button type="button" className="plai-btn" onClick={() => void fabriquer(confirmation, true)}>Refaire tout le livre avec ce réglage</button>
               <button type="button" className="plai-btn-ghost" onClick={() => setConfirmation(null)}>Annuler</button>
