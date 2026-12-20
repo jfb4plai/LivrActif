@@ -7,7 +7,7 @@ import type { Annotation, Couleur } from './annotations'
 import { exporterNotes } from './annotations'
 import { nomFichierNotes } from './formats'
 import { Historique } from './historique'
-import { MenuLecture, type AccesMenu } from './MenuLecture'
+import { MenuLecture } from './MenuLecture'
 import { MenuPhrase } from './MenuPhrase'
 import { PanneauNotes } from './PanneauNotes'
 import { telechargerTexte } from './telecharger'
@@ -150,17 +150,9 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
     }
   }
 
-  /** Un choix du Menu referme la feuille et ouvre le panneau (ou le menu de la phrase) demandé. */
-  function choisirAcces(acces: AccesMenu) {
-    if (acces === 'phrase') {
-      setPanneau(null)
-      setMenu(l.phraseCourante)
-    } else if (acces === 'reglages') {
-      setCibleReglage(undefined)
-      setPanneau('reglages')
-    } else {
-      setPanneau(acces)
-    }
+  function ouvrirReglages() {
+    setCibleReglage(undefined)
+    setPanneau('reglages')
   }
 
   function revenir() {
@@ -238,10 +230,15 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
         onPause={l.pause}
         onPrecedente={l.precedente}
         onSuivante={l.suivante}
+        optionsDisponible={phrases.length > 0}
+        onChapitres={() => setPanneau('chapitres')}
+        onRecherche={() => setPanneau('recherche')}
+        onOptions={() => setMenu(l.phraseCourante)}
+        onNotes={() => setPanneau('notes')}
         onMenu={() => setPanneau('menu')}
       />
       {panneau === 'menu' && (
-        <MenuLecture phraseDisponible={phrases.length > 0} vitesse={l.vitesse} onVitesse={l.fixerVitesse} onChoisir={choisirAcces} onFermer={() => setPanneau(null)} />
+        <MenuLecture vitesse={l.vitesse} onVitesse={l.fixerVitesse} onReglages={ouvrirReglages} onFermer={() => setPanneau(null)} />
       )}
       {panneau === 'reglages' && (
         <PanneauReglages reglages={reglages} onChange={changerReglages} onFermer={() => setPanneau(null)} cible={cibleReglage} onAide={() => setPanneau('aide')} />

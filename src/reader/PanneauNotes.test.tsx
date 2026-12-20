@@ -47,11 +47,7 @@ async function monter(position = 'p3') {
 beforeEach(() => vi.mocked(telechargerTexte).mockClear())
 afterEach(() => vi.useRealTimers())
 
-const viaMenu = async (user: ReturnType<typeof userEvent.setup>, nom: string) => {
-  await user.click(screen.getByRole('button', { name: 'Menu' }))
-  await user.click(within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('button', { name: nom }))
-}
-const ouvrirOptions = (user: ReturnType<typeof userEvent.setup>) => viaMenu(user, 'Cette phrase')
+const ouvrirOptions = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Options' }))
 const dialogue = () => screen.getByRole('dialog')
 
 describe('surlignage', () => {
@@ -112,7 +108,7 @@ describe('notes', () => {
     await user.type(within(dialogue()).getByLabelText('Ma note'), 'Pourquoi a-t-il peur ?')
     await user.click(within(dialogue()).getByRole('button', { name: 'Enregistrer la note' }))
     expect((await bib.annotations('NOT-1')).map((a) => a.texte)).toEqual(['Pourquoi a-t-il peur ?'])
-    await viaMenu(user, 'Mes notes')
+    await user.click(screen.getByRole('button', { name: 'Mes notes' }))
     expect(within(dialogue()).getByText('Pourquoi a-t-il peur ?')).toBeInTheDocument()
     expect(within(dialogue()).getByText('Il avait peur.')).toBeInTheDocument()
   })
@@ -124,7 +120,7 @@ describe('notes', () => {
     const faux = fauxLecteur()
     render(<Fournisseur bib={bib} creerLecteur={() => faux as unknown as LecteurAudio}><EcranLecture livreId="NOT-1" onRetour={() => undefined} /></Fournisseur>)
     await screen.findByRole('heading', { name: 'Le Passeur' })
-    await viaMenu(user, 'Mes notes')
+    await user.click(screen.getByRole('button', { name: 'Mes notes' }))
     expect(within(dialogue()).getByText('<img src=x onerror=alert(1)> <b>gras</b>')).toBeInTheDocument()
     expect(document.querySelector('img')).toBeNull()
     expect(dialogue().querySelector('b')).toBeNull()
@@ -138,10 +134,10 @@ describe('signets et panneau', () => {
     await user.click(within(dialogue()).getByRole('button', { name: 'Poser un signet' }))
     await waitFor(() => expect(screen.getByText('Il avait peur.').parentElement).toHaveTextContent('Signet'))
     // on s'éloigne, puis on revient par le signet
-    await viaMenu(user, 'Chapitres')
+    await user.click(screen.getByRole('button', { name: 'Chapitres' }))
     await user.click(within(dialogue()).getByRole('button', { name: 'Chapitre 2' }))
     expect(screen.getByText('La neige tombait doucement.')).toBeInTheDocument()
-    await viaMenu(user, 'Mes notes')
+    await user.click(screen.getByRole('button', { name: 'Mes notes' }))
     const entree = within(dialogue()).getByText('Il avait peur.').closest('li')!
     expect(entree).toHaveTextContent('Signet')
     await user.click(within(entree as HTMLElement).getByRole('button', { name: 'Aller au passage' }))
@@ -165,7 +161,7 @@ describe('signets et panneau', () => {
     const faux = fauxLecteur()
     render(<Fournisseur bib={bib} creerLecteur={() => faux as unknown as LecteurAudio}><EcranLecture livreId="NOT-1" onRetour={() => undefined} /></Fournisseur>)
     await screen.findByRole('heading', { name: 'Le Passeur' })
-    await viaMenu(user, 'Mes notes')
+    await user.click(screen.getByRole('button', { name: 'Mes notes' }))
     await user.click(within(dialogue()).getByRole('button', { name: 'Supprimer' }))
     await waitFor(async () => expect(await bib.annotations('NOT-1')).toEqual([]))
     expect(within(dialogue()).getByText(/aucune note, aucun signet/i)).toBeInTheDocument()
@@ -181,7 +177,7 @@ describe('signets et panneau', () => {
     const faux = fauxLecteur()
     render(<Fournisseur bib={bib} creerLecteur={() => faux as unknown as LecteurAudio}><EcranLecture livreId="NOT-1" onRetour={() => undefined} /></Fournisseur>)
     await screen.findByRole('heading', { name: 'Le Passeur' })
-    await viaMenu(user, 'Mes notes')
+    await user.click(screen.getByRole('button', { name: 'Mes notes' }))
     const liste = within(dialogue()).getAllByRole('listitem')
     expect(liste).toHaveLength(3)
     expect(liste[0]).toHaveTextContent(/Surlignage vert/)
@@ -197,7 +193,7 @@ describe('signets et panneau', () => {
     const faux = fauxLecteur()
     render(<Fournisseur bib={bib} creerLecteur={() => faux as unknown as LecteurAudio}><EcranLecture livreId="NOT-1" onRetour={() => undefined} /></Fournisseur>)
     await screen.findByRole('heading', { name: 'Le Passeur' })
-    await viaMenu(user, 'Mes notes')
+    await user.click(screen.getByRole('button', { name: 'Mes notes' }))
     await user.click(within(dialogue()).getByRole('button', { name: 'Exporter mes notes' }))
     await waitFor(() => expect(telechargerTexte).toHaveBeenCalledTimes(1))
     const [nom, texte] = vi.mocked(telechargerTexte).mock.calls[0]
@@ -209,7 +205,7 @@ describe('signets et panneau', () => {
 
   it('l’export est désactivé et expliqué quand il n’y a aucune note', async () => {
     const { user } = await monter()
-    await viaMenu(user, 'Mes notes')
+    await user.click(screen.getByRole('button', { name: 'Mes notes' }))
     expect(within(dialogue()).getByRole('button', { name: 'Exporter mes notes' })).toBeDisabled()
     expect(within(dialogue()).getByText(/aucune note, aucun signet/i)).toBeInTheDocument()
   })

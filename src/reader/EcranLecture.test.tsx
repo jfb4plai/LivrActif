@@ -8,7 +8,7 @@ import { EcranLecture } from './EcranLecture'
 import type { LecteurAudio, EtatLecteur } from './lecteur-audio'
 import type { Livre, Phrase } from '../core/format'
 
-/** Les accès (chapitres, recherche, notes, phrase, réglages) passent par le bouton Menu de la barre audio. */
+/** Chapitres, Rechercher, Mes notes et Options sont toujours visibles dans la barre du bas ; Menu porte la vitesse et les réglages. */
 async function viaMenu(user: ReturnType<typeof userEvent.setup>, nom: string) {
   await user.click(screen.getByRole('button', { name: 'Menu' }))
   await user.click(within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('button', { name: nom }))
@@ -313,7 +313,7 @@ describe('EcranLecture : confort visuel', () => {
 describe('EcranLecture : recherche de réglages et aide de l’appareil', () => {
   async function chercher(texte: string) {
     const m = await monter()
-    await viaMenu(m.user, 'Rechercher')
+    await m.user.click(screen.getByRole('button', { name: 'Rechercher' }))
     await m.user.type(screen.getByLabelText(/rechercher dans ce que j.ai déjà lu/i), texte)
     return m
   }
@@ -350,13 +350,13 @@ describe('EcranLecture : recherche de réglages et aide de l’appareil', () => 
 
   it('marque un chapitre comme lu quand on atteint sa dernière phrase en avançant de suite', async () => {
     const { faux, user, bib } = await monter(livre(), 'p3')
-    await viaMenu(user, 'Chapitres')
+    await user.click(screen.getByRole('button', { name: 'Chapitres' }))
     expect(screen.getByText('En cours')).toBeInTheDocument()
     expect(screen.queryByText('Lu')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Fermer' }))
     faux.emettrePhrase(3)
     await waitFor(async () => expect(await bib.chapitresLus('LEC-1')).toEqual([0]))
-    await viaMenu(user, 'Chapitres')
+    await user.click(screen.getByRole('button', { name: 'Chapitres' }))
     expect(screen.getByRole('button', { name: /Chapitre 1.*Lu/ })).toBeInTheDocument()
   })
 
@@ -368,36 +368,44 @@ describe('EcranLecture : recherche de réglages et aide de l’appareil', () => 
   })
 })
 
-describe('EcranLecture : le Menu de la barre audio', () => {
-  it('la barre du bas porte « Menu » et plus « Réglages » ; le haut de l’écran ne porte plus les quatre accès', async () => {
+describe('EcranLecture : accès permanents et Menu', () => {
+  it('la barre du bas montre en permanence Chapitres, Rechercher, Options et Mes notes, et rien de tout cela en haut', async () => {
     await monter()
-    expect(screen.getByRole('button', { name: 'Menu' })).toBeInTheDocument()
-    for (const nom of ['Réglages', 'Chapitres', 'Rechercher', 'Mes notes', 'Options']) {
-      expect(screen.queryByRole('button', { name: nom }), nom).not.toBeInTheDocument()
+    const barre = screen.getByRole('button', { name: 'Lecture' }).closest('div[data-barre-audio]') as HTMLElement
+    expect(barre).not.toBeNull()
+    for (const nom of ['Phrase précédente', 'Lecture', 'Phrase suivante', 'Chapitres', 'Rechercher', 'Options', 'Mes notes', 'Menu']) {
+      expect(within(barre).getByRole('button', { name: nom }), nom).toBeInTheDocument()
     }
   })
 
-  it('Menu ouvre une feuille avec cinq boutons nommés', async () => {
+  it('les accès restent là pendant la lecture', async () => {
+    const { user } = await monter()
+    await user.click(screen.getByRole('button', { name: 'Lecture' }))
+    for (const nom of ['Chapitres', 'Rechercher', 'Options', 'Mes notes']) expect(screen.getByRole('button', { name: nom }), nom).toBeInTheDocument()
+  })
+
+  it('Chapitres, Rechercher et Mes notes ouvrent leur panneau en un seul toucher', async () => {
+    const { user } = await monter()
+    await user.click(screen.getByRole('button', { name: 'Chapitres' }))
+    expect(screen.getByRole('dialog', { name: /chapitres/i })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Fermer' }))
+    await user.click(screen.getByRole('button', { name: 'Mes notes' }))
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+  })
+
+  it('Options ouvre le menu de la phrase en cours', async () => {
+    const { user } = await monter()
+    await user.click(screen.getByRole('button', { name: 'Options' }))
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument()
+  })
+
+  it('Menu ne porte plus que la vitesse et les réglages', async () => {
     const { user } = await monter()
     await user.click(screen.getByRole('button', { name: 'Menu' }))
     const feuille = screen.getByRole('dialog', { name: 'Menu' })
-    expect(within(feuille).getAllByRole('button').map((b) => b.textContent).filter((t) => t !== 'Fermer')).toEqual([
-      'Chapitres', 'Rechercher', 'Mes notes', 'Cette phrase', 'Réglages',
-    ])
-  })
-
-  it('choisir un accès ferme le Menu et ouvre le panneau demandé', async () => {
-    const { user } = await monter()
-    await viaMenu(user, 'Chapitres')
-    expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument()
-    expect(screen.getByRole('dialog', { name: /chapitres/i })).toBeInTheDocument()
-  })
-
-  it('« Cette phrase » ouvre le menu de la phrase en cours, même en mode une phrase à la fois', async () => {
-    const { user } = await monter()
-    await viaMenu(user, 'Cette phrase')
-    expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument()
-    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(within(feuille).getByLabelText('Vitesse')).toBeInTheDocument()
+    expect(within(feuille).getAllByRole('button').map((b) => b.textContent).filter((t) => t !== 'Fermer')).toEqual(['Réglages'])
   })
 
   it('Échap ferme le Menu et rend le focus au bouton Menu', async () => {
@@ -410,7 +418,7 @@ describe('EcranLecture : le Menu de la barre audio', () => {
 
   it('« Revenir au passage précédent » reste en haut de l’écran quand un saut a eu lieu', async () => {
     const { user } = await monter(livre(), 'p1')
-    await viaMenu(user, 'Chapitres')
+    await user.click(screen.getByRole('button', { name: 'Chapitres' }))
     await user.click(screen.getAllByRole('button', { name: /chapitre/i }).find((b) => /Chapitre 2/.test(b.textContent ?? ''))!)
     expect(screen.getByRole('button', { name: /revenir au passage précédent/i })).toBeInTheDocument()
   })

@@ -43,12 +43,14 @@ describe('mode d’emploi en ligne', () => {
     for (const nom of cites) expect(code, nom).toContain(nom)
   })
 
-  it('explique que les accès passent par le bouton Menu et que la recherche se limite à ce qui précède', () => {
+  it('dit que Chapitres, Rechercher, Options et Mes notes sont toujours en bas de l’écran, et que la recherche se limite à ce qui précède', () => {
     const texte = doc.body.textContent!
-    expect([...doc.querySelectorAll('.bouton')].some((b) => b.textContent!.trim() === 'Menu')).toBe(true)
+    expect(texte).toMatch(/toujours visibles/i)
     expect(doc.getElementById('chercher')!.textContent).toMatch(/par défaut/i)
     expect(doc.getElementById('chercher')!.textContent).toMatch(/décochez/i)
-    expect(texte).not.toMatch(/bouton\s*Options/)
+    expect(texte).not.toMatch(/Cette phrase/)
+    expect(texte).not.toMatch(/Menu<\/span>, puis/)
+    expect(texte).not.toMatch(/Menu, puis (Chapitres|Rechercher|Mes notes)/)
   })
 
   it('place la vitesse de la voix dans le Menu, plus dans la barre de lecture', () => {
