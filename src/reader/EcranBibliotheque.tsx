@@ -114,6 +114,10 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
       <div style={{ margin: '0 0 1rem' }}>
         <button className="plai-btn-ghost" type="button" onClick={() => setAideOuverte(true)}>Aide de l’appareil</button>
         <p style={{ marginTop: 4, color: 'var(--text2)' }}>Lecteur d’écran, texte plus grand, raccourcis : comment régler votre téléphone ou votre ordinateur.</p>
+        <p style={{ marginTop: 12 }}>
+          <a href="/mode-emploi.html" target="_blank" rel="noopener noreferrer" className="plai-btn-ghost" style={{ display: 'inline-block', textDecoration: 'none' }}>Mode d’emploi</a>
+        </p>
+        <p style={{ marginTop: 4, color: 'var(--text2)' }}>Comment ajouter un livre, lire, régler le texte, chercher et prendre des notes.</p>
       </div>
 
       <ul style={{ listStyle: 'none' }}>

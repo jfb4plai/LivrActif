@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f6e56">
+<title>Mode d’emploi · LivrActif</title>
+<style>
+  :root { --teal: #0f6e56; --teal-bg: #e1f5ee; --bg: #faf9f7; --text: #1a1814; --text2: #4a463f; --border: #d4cfc6; --orange: #f97316; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 18px; line-height: 1.65; }
+  header { background: #fff; border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header img { height: 32px; width: auto; }
+  header a.retour { margin-left: auto; font-size: 17px; color: var(--teal); font-weight: 600; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 20px 64px; }
+  h1 { font-family: "DM Serif Display", Georgia, serif; font-size: 34px; line-height: 1.2; margin: 8px 0 12px; font-weight: 400; }
+  h2 { font-family: "DM Serif Display", Georgia, serif; font-size: 26px; margin: 40px 0 12px; font-weight: 400; }
+  .intro { color: var(--text2); margin: 0 0 20px; }
+  a { color: var(--teal); }
+  a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+  .outils { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 20px 0 8px; }
+  .outils input { flex: 1 1 260px; font: inherit; padding: 12px 14px; border: 2px solid var(--border); border-radius: 8px; background: #fff; color: var(--text); }
+  .outils button { font: inherit; font-weight: 600; padding: 12px 16px; border: 2px solid var(--teal); border-radius: 8px; background: #fff; color: var(--teal); cursor: pointer; min-height: 48px; }
+  .aide-champ { color: var(--text2); font-size: 17px; margin: 0 0 16px; }
+  nav.sommaire { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; margin: 16px 0 24px; }
+  nav.sommaire p { margin: 0 0 8px; font-weight: 700; }
+  nav.sommaire ol { margin: 0; padding-left: 24px; columns: 2 280px; }
+  nav.sommaire li { margin: 4px 0; }
+  details { background: #fff; border: 1px solid var(--border); border-radius: 10px; margin: 12px 0; }
+  summary { cursor: pointer; font-weight: 700; padding: 16px 18px; min-height: 52px; list-style-position: inside; }
+  details[open] > summary { border-bottom: 1px solid var(--border); color: var(--teal); }
+  .corps { padding: 6px 18px 16px; }
+  .corps ol, .corps ul { padding-left: 24px; }
+  .corps li { margin: 8px 0; }
+  .bouton { display: inline-block; padding: 1px 10px; border: 2px solid var(--teal); border-radius: 6px; background: var(--teal-bg); font-weight: 600; white-space: nowrap; }
+  .note { background: #fff7ed; border-left: 6px solid var(--orange); padding: 10px 14px; margin: 14px 0; border-radius: 4px; }
+  .astuce { background: var(--teal-bg); border-left: 6px solid var(--teal); padding: 10px 14px; margin: 14px 0; border-radius: 4px; }
+  .vide { display: none; padding: 16px; background: #fff; border: 1px dashed var(--border); border-radius: 10px; }
+  .pour-enseignant { margin-top: 48px; padding-top: 8px; border-top: 3px solid var(--teal); }
+  footer { max-width: 760px; margin: 0 auto; padding: 0 20px 40px; color: var(--text2); font-size: 17px; }
+  @media print { header, .outils, nav.sommaire { display: none; } details { border: none; } details > * { display: block; } }
+</style>
+</head>
+<body>
+<header>
+  <img src="/plai-logo.jpg" alt="PLAI">
+  <strong>LivrActif</strong>
+  <a class="retour" href="/">Retour à mes livres</a>
+</header>
+
+<main>
+  <h1>Mode d’emploi de LivrActif</h1>
+  <p class="intro">LivrActif lit un livre à voix haute et surligne la phrase lue. Vous réglez la lecture comme vous voulez. Cette page explique chaque geste, pas à pas.</p>
+
+  <div class="outils" id="outils" hidden>
+    <input id="recherche" type="search" aria-describedby="aide-recherche" placeholder="ex. : police, note, mot de passe" aria-label="Chercher dans le mode d’emploi">
+    <button type="button" id="tout-ouvrir">Tout ouvrir</button>
+    <button type="button" id="tout-fermer">Tout fermer</button>
+  </div>
+  <p class="aide-champ" id="aide-recherche" hidden>Tapez un mot : seules les parties qui le contiennent restent affichées.</p>
+  <p class="vide" id="aucun" role="status">Rien ne correspond à ce mot. Essayez un mot plus court, par exemple « police » ou « note ».</p>
+
+  <nav class="sommaire" aria-label="Sommaire">
+    <p>Je veux…</p>
+    <ol>
+      <li><a href="#ajouter">ajouter un livre</a></li>
+      <li><a href="#lire">lire et écouter</a></li>
+      <li><a href="#chapitres">aller à un chapitre</a></li>
+      <li><a href="#regler">régler la lecture</a></li>
+      <li><a href="#chercher">chercher dans le livre</a></li>
+      <li><a href="#notes">surligner, noter, poser un signet</a></li>
+      <li><a href="#revenir">revenir où j’étais</a></li>
+      <li><a href="#relire">comprendre « phrases à relire »</a></li>
+      <li><a href="#appareil">régler mon téléphone ou mon ordinateur</a></li>
+      <li><a href="#supprimer">supprimer un livre</a></li>
+      <li><a href="#problemes">résoudre un problème</a></li>
+      <li><a href="#enseignant">préparer un livre (enseignant)</a></li>
+    </ol>
+  </nav>
+
+  <details id="ajouter" open>
+    <summary>Ajouter un livre</summary>
+    <div class="corps">
+      <ol>
+        <li>Votre enseignant vous remet un fichier qui se termine par <strong>.zip</strong>. Ne l’ouvrez pas : il faut le donner tel quel à LivrActif.</li>
+        <li>Sur l’écran « Mes livres », touchez <span class="bouton">Ajouter un livre</span>.</li>
+        <li>Choisissez le fichier .zip.</li>
+        <li>Si le livre est protégé, une fenêtre « Ce livre est protégé » demande le mot de passe. Votre enseignant ou votre famille vous l’a donné avec le fichier. Tapez-le, puis touchez <span class="bouton">Ouvrir</span>.</li>
+        <li>Le livre apparaît dans la liste. Touchez <span class="bouton">Ouvrir</span> pour le lire.</li>
+      </ol>
+      <p class="astuce">Le livre reste sur votre appareil. Rien n’est envoyé sur Internet. Le mot de passe ne sert qu’une fois, pour ouvrir le fichier.</p>
+    </div>
+  </details>
+
+  <details id="lire">
+    <summary>Lire et écouter</summary>
+    <div class="corps">
+      <ul>
+        <li>Touchez <span class="bouton">Lecture</span> : la voix lit le livre et la phrase lue est surlignée. Touchez <span class="bouton">Pause</span> pour arrêter.</li>
+        <li><span class="bouton">Phrase précédente</span> et <span class="bouton">Phrase suivante</span> vous déplacent d’une phrase.</li>
+        <li><strong>Toucher une phrase du texte</strong> lance la lecture à partir de cette phrase.</li>
+        <li>Le curseur <strong>Vitesse</strong>, sous les boutons, ralentit ou accélère la voix sans la déformer.</li>
+      </ul>
+      <p class="astuce">L’application retient où vous vous êtes arrêté. Vous reprenez au même endroit la fois suivante.</p>
+    </div>
+  </details>
+
+  <details id="chapitres">
+    <summary>Aller à un chapitre</summary>
+    <div class="corps">
+      <ol>
+        <li>Touchez <span class="bouton">Chapitres</span>.</li>
+        <li>Touchez le titre du chapitre voulu : le texte s’ouvre à son début, sans lancer la voix.</li>
+      </ol>
+      <p>Dans la liste :</p>
+      <ul>
+        <li><strong>En cours</strong> marque le chapitre où vous êtes.</li>
+        <li><strong>Lu</strong> marque un chapitre que vous avez lu de suite jusqu’à sa dernière phrase, à la voix ou avec <span class="bouton">Phrase suivante</span>.</li>
+      </ul>
+      <p class="note">Sauter directement à la fin d’un chapitre ne le marque pas « Lu ». Les chapitres lus restent mémorisés sur cet appareil.</p>
+    </div>
+  </details>
+
+  <details id="regler">
+    <summary>Régler la lecture (police, taille, couleurs…)</summary>
+    <div class="corps">
+      <p>Touchez <span class="bouton">Réglages</span>. Un aperçu montre l’effet de chaque choix. Vous pouvez tout changer quand vous voulez.</p>
+      <ul>
+        <li><strong>Police</strong> : police de l’appareil, Atkinson, Lexend ou OpenDyslexic. Gardez celle où les lettres vous semblent les plus stables.</li>
+        <li><strong>Taille du texte</strong> : agrandit ou réduit les lettres.</li>
+        <li><strong>Espace entre les lignes</strong>, <strong>les lettres</strong> et <strong>les mots</strong> : aèrent le texte si les lignes se mélangent.</li>
+        <li><strong>Couleur de fond</strong> : clair, crème, jaune ou sombre. Les lettres s’adaptent pour rester lisibles.</li>
+        <li><strong>Couleur de la phrase lue</strong> : la couleur du surlignage. Le contraste reste suffisant avec chaque fond.</li>
+        <li><strong>Défilement du texte</strong> et <strong>Position de la phrase lue</strong> : choisissez où la phrase lue se place sur l’écran, à l’endroit où vos yeux sont le plus à l’aise.</li>
+        <li><strong>Une phrase à la fois</strong> : n’affiche que la phrase lue, en grand et toujours au même endroit. Le reste du texte est masqué.</li>
+      </ul>
+      <p class="astuce">Vos réglages sont gardés sur l’appareil. La vitesse de la voix se règle dans la barre de lecture, pas dans les réglages.</p>
+    </div>
+  </details>
+
+  <details id="chercher">
+    <summary>Chercher dans le livre</summary>
+    <div class="corps">
+      <ol>
+        <li>Touchez <span class="bouton">Rechercher</span>.</li>
+        <li><strong>Noms de la phrase en cours</strong> : touchez un nom (un personnage, un lieu) pour retrouver où vous l’avez déjà entendu, sans lire la suite de l’histoire.</li>
+        <li>Ou tapez un mot ou une expression, au moins 3 lettres, par exemple « Jonas » ou « trop petit ».</li>
+        <li>Cochez « Seulement ce que j’ai déjà entendu » pour ne voir que les passages avant votre position : pas de mauvaise surprise sur la suite.</li>
+        <li>Touchez un résultat pour aller à ce passage.</li>
+      </ol>
+      <p class="astuce">La recherche trouve aussi les réglages. Tapez par exemple « police » ou « trop petit » : « Réglages correspondants » vous mène au bon réglage.</p>
+    </div>
+  </details>
+
+  <details id="notes">
+    <summary>Surligner, noter, poser un signet</summary>
+    <div class="corps">
+      <ol>
+        <li>Ouvrez le menu d’une phrase : <strong>appui long</strong> (une demi-seconde) sur la phrase, <strong>clic droit</strong> avec une souris, ou le bouton <span class="bouton">Options</span> pour la phrase lue.</li>
+        <li>Choisissez : <span class="bouton">Écouter cette phrase</span>, <span class="bouton">Surligner</span> (une couleur au choix), <span class="bouton">Poser un signet</span> ou <span class="bouton">Ma note</span>.</li>
+        <li>Pour une note, écrivez puis touchez <strong>Enregistrer la note</strong>.</li>
+      </ol>
+      <p>Touchez <span class="bouton">Mes notes</span> pour retrouver vos notes, signets et surlignages. <strong>Aller au passage</strong> vous y emmène. <span class="bouton">Exporter mes notes</span> en fait un fichier à garder ou à montrer.</p>
+      <p class="astuce">Seul vous voyez vos notes. Elles restent sur cet appareil.</p>
+    </div>
+  </details>
+
+  <details id="revenir">
+    <summary>Revenir où j’étais</summary>
+    <div class="corps">
+      <p>Quand vous sautez vers un autre passage (chapitre, recherche, signet), un bouton <span class="bouton">Revenir au passage précédent</span> apparaît. Touchez-le pour retourner où vous étiez.</p>
+    </div>
+  </details>
+
+  <details id="relire">
+    <summary>Comprendre « phrases à relire »</summary>
+    <div class="corps">
+      <p>Le texte des livres audio est écrit par un ordinateur qui écoute la voix. Il peut se tromper, surtout sur les noms propres. Un message prévient quand des phrases n’ont pas été relues par une personne. Touchez <span class="bouton">J’ai compris</span> pour le fermer.</p>
+      <p class="note">Si un mot vous semble faux, fiez-vous à la voix et dites-le à votre enseignant : il pourra corriger le livre.</p>
+    </div>
+  </details>
+
+  <details id="appareil">
+    <summary>Régler mon téléphone ou mon ordinateur</summary>
+    <div class="corps">
+      <p>Sur l’écran « Mes livres » (et dans <span class="bouton">Réglages</span>), touchez <span class="bouton">Aide de l’appareil</span>. Elle explique, pour votre appareil :</p>
+      <ul>
+        <li>comment allumer un <strong>lecteur d’écran</strong> (VoiceOver sur iPhone, iPad et Mac, TalkBack sur Android, Narrateur sur Windows), qui lit à voix haute ce que vous touchez ;</li>
+        <li>le <strong>raccourci</strong> pour l’allumer ou l’éteindre vite ;</li>
+        <li>comment obtenir un <strong>texte plus grand</strong> et plus lisible.</li>
+      </ul>
+    </div>
+  </details>
+
+  <details id="supprimer">
+    <summary>Supprimer un livre</summary>
+    <div class="corps">
+      <ol>
+        <li>Sur « Mes livres », touchez <span class="bouton">Supprimer</span> sous le livre.</li>
+        <li>Une fenêtre demande de confirmer. Si vous avez des notes dans ce livre, elle propose de les exporter d’abord.</li>
+      </ol>
+      <p class="note">Supprimer un livre l’enlève de l’appareil, avec vos notes. Pour le relire, il faudra ajouter de nouveau le fichier .zip.</p>
+    </div>
+  </details>
+
+  <details id="problemes">
+    <summary>Résoudre un problème</summary>
+    <div class="corps">
+      <ul>
+        <li><strong>« Mot de passe incorrect »</strong> : vérifiez les majuscules et les chiffres. Vous avez 3 essais. Ensuite, demandez le mot de passe à votre enseignant.</li>
+        <li><strong>« Le fichier est abîmé »</strong> : le téléchargement ou la copie s’est mal passé. Demandez un nouveau fichier à votre enseignant.</li>
+        <li><strong>« Il manque environ … Mo »</strong> : l’appareil n’a plus assez de place. Supprimez une application, une vidéo ou un autre livre, puis recommencez.</li>
+        <li><strong>La voix ne démarre pas</strong> : vérifiez que le son de l’appareil n’est pas coupé, puis touchez <span class="bouton">Lecture</span>.</li>
+      </ul>
+    </div>
+  </details>
+
+  <section class="pour-enseignant" aria-labelledby="titre-ens">
+    <h2 id="titre-ens">Pour l’enseignant ou l’accompagnant</h2>
+    <details id="enseignant">
+      <summary>Préparer un livre avec l’atelier LivrActif (ordinateur)</summary>
+      <div class="corps">
+        <p>L’atelier est un programme pour ordinateur, à part de l’application des élèves. Il transforme un livre audio DAISY en fichier .zip pour LivrActif. Il fonctionne <strong>sans Internet</strong> : ni l’audio ni le texte du livre ne quittent votre ordinateur.</p>
+        <ol>
+          <li><strong>Ouvrir un livre DAISY</strong> : choisissez le dossier du livre audio.</li>
+          <li><strong>Choisir Handy…</strong> : indiquez une seule fois où se trouve Handy, le logiciel de transcription installé sur votre ordinateur.</li>
+          <li><strong>Transcrire avec Parakeet</strong> : l’atelier fait écouter chaque extrait à Handy. Sur un livre long, comptez plus d’une heure. Le travail peut être interrompu et repris sans rien refaire. Le <strong>second avis avec Whisper</strong> est facultatif : il est plus lent (environ 3 heures pour un livre de 6 heures) mais signale les phrases où les deux transcriptions divergent.</li>
+          <li><strong>Relire</strong> : l’atelier signale les phrases douteuses (moteurs en désaccord, phrase vide, très courte). <strong>Remplacer partout</strong> et <strong>Dictionnaire du livre</strong> corrigent les noms propres d’un coup. <strong>Marquer le chapitre comme relu</strong> n’est à faire qu’après l’avoir relu.</li>
+          <li><strong>Exporter</strong> : saisissez le <strong>code élève</strong> (un code anonyme, jamais un nom), un <strong>mot de passe</strong> d’au moins 8 caractères, et cochez la case des droits.</li>
+          <li><strong>Remettre le fichier</strong> à l’élève avec le mot de passe, par deux moyens séparés si possible.</li>
+        </ol>
+        <p class="note"><strong>Droits.</strong> La case « droits » est cochée par l’enseignant ou l’accompagnant qui a accès au diagnostic de l’élève. L’application n’enregistre ni diagnostic ni preuve : seulement le code élève et cette confirmation. Les livres de bibliothèque sont réservés aux élèves concernés : ne diffusez pas le fichier au-delà.</p>
+        <p class="astuce"><strong>À vous de jouer, le texte aussi.</strong> Un texte transcrit par ordinateur n’est jamais final. Relire les noms propres et les passages signalés avant de remettre le livre, c’est ce qui le rend fiable pour l’élève.</p>
+        <p>L’atelier est en version 0.1 et n’a pas encore été éprouvé sur tous les ordinateurs : signalez tout problème.</p>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <p>LivrActif · Pôle Territorial de la Ville de Liège (PLAI). Une question ou un problème : <a href="mailto:jeanfrancois.beguin@ens.ecl.be">jeanfrancois.beguin@ens.ecl.be</a>.</p>
+</footer>
+
+<script>
+(function () {
+  var details = Array.prototype.slice.call(document.querySelectorAll('main details'));
+  var champ = document.getElementById('recherche');
+  var aucun = document.getElementById('aucun');
+  document.getElementById('outils').hidden = false;
+  document.getElementById('aide-recherche').hidden = false;
+  function norm(s) { return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function filtrer() {
+    var q = norm(champ.value.trim());
+    var trouves = 0;
+    details.forEach(function (d) {
+      var ok = !q || norm(d.textContent).indexOf(q) !== -1;
+      d.hidden = !ok;
+      if (ok) trouves++;
+      if (q && ok) d.open = true;
+    });
+    aucun.style.display = q && !trouves ? 'block' : 'none';
+  }
+  champ.addEventListener('input', filtrer);
+  document.getElementById('tout-ouvrir').addEventListener('click', function () { details.forEach(function (d) { d.open = true; }); });
+  document.getElementById('tout-fermer').addEventListener('click', function () { details.forEach(function (d) { d.open = false; }); });
+  // Un lien du sommaire ouvre la section visée.
+  document.querySelectorAll('nav.sommaire a').forEach(function (a) {
+    a.addEventListener('click', function () {
+      var d = document.getElementById(a.getAttribute('href').slice(1));
+      if (d && d.tagName === 'DETAILS') { d.hidden = false; d.open = true; }
+    });
+  });
+  if (location.hash) { var d = document.getElementById(location.hash.slice(1)); if (d && d.tagName === 'DETAILS') d.open = true; }
+})();
+</script>
+</body>
+</html>
