@@ -42,6 +42,7 @@
   table { width: 100%; border-collapse: collapse; margin: 12px 0; background: #fff; }
   th, td { text-align: left; padding: 10px 12px; border: 1px solid var(--border); }
   thead th { background: var(--teal-bg); }
+  h3 { font-size: 20px; margin: 28px 0 8px; }
   figure { margin: 16px 0; }
   figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; }
   figcaption { color: var(--text2); font-size: 17px; margin-top: 6px; }
@@ -193,7 +194,25 @@
       <p class="astuce">Le bouton Exporter reste grisé tant que le code, les deux mots de passe identiques et la case des droits ne sont pas tous remplis. Après un export réussi, le mot de passe et la case sont effacés : il faut les ressaisir pour un autre élève.</p>
       <p class="note"><strong>Où enregistrer, et où ne pas enregistrer.</strong> Choisissez un dossier de votre ordinateur ou une clé USB. Évitez les dossiers synchronisés par <strong>OneDrive, iCloud Drive, Dropbox ou Google Drive</strong> : le fichier serait copié sur Internet, alors qu’un livre de bibliothèque ne doit pas quitter votre ordinateur. Si vous en choisissez un, l’atelier vous prévient et n’écrit rien avant votre décision : <span class="bouton">Choisir un autre dossier</span> ou <span class="bouton">Enregistrer quand même</span>. Cette détection repose sur le nom du dossier : elle ne reconnaît pas un dossier synchronisé placé ailleurs que dans l’emplacement habituel du service.</p>
       <p class="note"><strong>Le mot de passe.</strong> Notez-le dans un gestionnaire de mots de passe, jamais dans le même dossier que le fichier. Sans lui, le fichier ne s’ouvre pas et il faut refaire un export.</p>
-      <p class="note">Un livre de 6 heures donne un fichier d’environ 130 Mo. Prévoyez une clé USB ou un partage adapté : le courrier électronique refuse souvent un fichier aussi lourd.</p>
+      <p class="note">Un livre de 6 heures donne un fichier d’environ 130 Mo. Prévoyez une clé USB ou un service d’envoi de gros fichiers : le courrier électronique refuse souvent un fichier aussi lourd.</p>
+      <h3 id="swisstransfer">Remettre le livre par SwissTransfer</h3>
+      <p><a href="https://www.swisstransfer.com/fr" target="_blank" rel="noopener noreferrer">SwissTransfer</a> est un service gratuit d’envoi de gros fichiers, proposé par l’hébergeur suisse Infomaniak. Il annonce jusqu’à 50 Go par envoi, aucun compte à créer, des fichiers stockés en Suisse et chiffrés, et des réglages de sécurité (voir ci-dessous). L’élève reçoit un lien et télécharge le fichier .zip.</p>
+      <ol>
+        <li>Ouvrez SwissTransfer et déposez le fichier <code>titre-code.zip</code>.</li>
+        <li>Réglez une <strong>durée de validité</strong> courte (quelques jours suffisent) et, si le service le propose, une <strong>limite de téléchargements</strong>. Un mot de passe de protection du lien est possible : c’est une protection de plus, qui ne remplace pas le mot de passe du livre.</li>
+        <li>Envoyez le <strong>lien</strong> à l’élève ou à sa famille.</li>
+        <li>Donnez le <strong>mot de passe du livre par un autre moyen</strong> (de vive voix, par SMS). Jamais le lien et le mot de passe dans le même message.</li>
+        <li>Quand l’élève a ajouté le livre dans LivrActif, supprimez le transfert.</li>
+      </ol>
+      <p class="astuce">Le fichier est déjà chiffré par l’atelier avec le mot de passe de l’élève : le service ne peut pas lire le livre.</p>
+      <p class="note"><strong>Une réserve.</strong> Avec SwissTransfer, le fichier quitte votre ordinateur et reste quelque temps sur le serveur d’un tiers. Qu’Eole accepte ce mode de remise pour un livre de sa bibliothèque n’est pas encore vérifié. Demandez-le à Eole ou au Pôle avant d’en faire votre méthode habituelle. Sans réponse, préférez une clé USB.</p>
+      <p>Sur le téléphone, l’élève télécharge le fichier dans l’application <strong>Fichiers</strong> (iPhone) ou <strong>Téléchargements</strong> (Android), puis l’ajoute dans LivrActif. Cela n’a pas encore été essayé sur un téléphone réel : certains navigateurs renomment ou ouvrent un fichier .zip, ce qui l’empêche d’être ajouté.</p>
+      <p>Liens utiles :</p>
+      <ul>
+        <li><a href="https://www.swisstransfer.com/fr" target="_blank" rel="noopener noreferrer">SwissTransfer</a> : envoyer un fichier.</li>
+        <li><a href="https://www.infomaniak.com/fr/swisstransfer" target="_blank" rel="noopener noreferrer">Présentation de SwissTransfer par Infomaniak</a> : stockage en Suisse, chiffrement, mot de passe, limite de téléchargements, durée.</li>
+        <li><a href="https://www.infomaniak.com/fr/support/faq/search?q=swisstransfer" target="_blank" rel="noopener noreferrer">Aide d’Infomaniak sur SwissTransfer</a>.</li>
+      </ul>
     </div>
   </details>
 

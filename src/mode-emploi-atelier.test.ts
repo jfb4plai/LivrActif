@@ -17,7 +17,13 @@ describe('mode d’emploi de l’atelier', () => {
   it('est une page française sans appel externe', () => {
     expect(doc.documentElement.getAttribute('lang')).toBe('fr')
     expect(doc.querySelector('title')?.textContent).toMatch(/Atelier/)
-    expect(html).not.toMatch(/(src|href)="https?:/)
+    expect(html).not.toMatch(/src="https?:/)
+    // seuls des liens (a) vers des sites cités nommément, ouverts sans transmettre la page d'origine
+    for (const lien of doc.querySelectorAll('[href^="http"]')) {
+      expect(lien.tagName, lien.getAttribute('href')!).toBe('A')
+      expect(lien.getAttribute('href')!).toMatch(/^https:\/\/(www\.)?(swisstransfer\.com|infomaniak\.com)\//)
+      expect(lien.getAttribute('rel') ?? '').toContain('noopener')
+    }
   })
 
   it('chaque entrée du sommaire pointe vers une section existante', () => {
@@ -52,5 +58,17 @@ describe('mode d’emploi de l’atelier', () => {
       expect((img.getAttribute('alt') ?? '').length, src).toBeGreaterThanOrEqual(30)
       expect(img.closest('figure')!.querySelector('figcaption'), src).not.toBeNull()
     }
+  })
+
+  it('présente SwissTransfer avec ses précautions et ses liens officiels, sans le donner pour autorisé par Eole', () => {
+    const exporter = doc.getElementById('exporter')!.textContent!
+    expect(exporter).toMatch(/SwissTransfer/)
+    expect(exporter).toMatch(/Eole/)
+    expect(exporter).toMatch(/pas (encore )?vérifié/)
+    expect(exporter).toMatch(/durée de validité/)
+    expect(exporter).toMatch(/même message/)
+    const liens = [...doc.querySelectorAll('#exporter a[href^="https://"]')].map((a) => a.getAttribute('href')!)
+    expect(liens.some((h) => h.startsWith('https://www.swisstransfer.com/'))).toBe(true)
+    expect(liens.some((h) => h.includes('infomaniak.com/'))).toBe(true)
   })
 })
