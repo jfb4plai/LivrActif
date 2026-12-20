@@ -56,6 +56,33 @@ describe('segmenter', () => {
   })
 })
 
+describe('segmenter : fix round 1', () => {
+  it('coupe après … suivi d’une majuscule, pas d’une minuscule', () => {
+    expect(segmenter('Il hésita… Puis il partit.')).toEqual(['Il hésita…', 'Puis il partit.'])
+    expect(segmenter('Il hésita... Puis il partit.')).toEqual(['Il hésita...', 'Puis il partit.'])
+    expect(segmenter('Il hésita… — Non, dit-il.')).toEqual(['Il hésita…', '— Non, dit-il.'])
+    expect(segmenter('Il hésita… puis partit.')).toEqual(['Il hésita… puis partit.'])
+  })
+  it('coupe après un guillemet fermant précédé de ponctuation forte', () => {
+    expect(segmenter('Il dit « Non ! » Elle rit.')).toEqual(['Il dit « Non ! »', 'Elle rit.'])
+    expect(segmenter('Il dit : « Non. » Puis il partit.')).toEqual(['Il dit : « Non. »', 'Puis il partit.'])
+    expect(segmenter('Il dit « Non » puis partit.')).toEqual(['Il dit « Non » puis partit.'])
+  })
+  it('une initiale seule ne fusionne plus ; les initiales enchaînées oui', () => {
+    expect(segmenter('Plan B. Ensuite il partit.')).toEqual(['Plan B.', 'Ensuite il partit.'])
+    expect(segmenter('Le groupe A. Il partit.')).toEqual(['Le groupe A.', 'Il partit.'])
+    expect(segmenter('J. K. Rowling est venue.')).toEqual(['J. K. Rowling est venue.'])
+    expect(segmenter('J.-C. Dupont est venu.')).toEqual(['J.-C. Dupont est venu.'])
+  })
+  it('etc. et no ne sont plus des abréviations', () => {
+    expect(ABREVIATIONS).not.toContain('etc.')
+    expect(ABREVIATIONS).not.toContain('no')
+    expect(segmenter('Pommes, poires, etc. Puis il partit.')).toEqual(['Pommes, poires, etc.', 'Puis il partit.'])
+    expect(segmenter('Il dit no. Puis il partit.')).toEqual(['Il dit no.', 'Puis il partit.'])
+    expect(segmenter('Pommes, etc. et noix.')).toEqual(['Pommes, etc. et noix.'])
+  })
+})
+
 describe('decouperChapitre', () => {
   it('le rang para augmente à chaque paragraphe', () => {
     const r = decouperChapitre([

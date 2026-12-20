@@ -6,19 +6,30 @@ export const PHRASE_MAX = 280
 // Abréviations après lesquelles un point ne termine pas la phrase.
 export const ABREVIATIONS: string[] = [
   'M.', 'MM.', 'Mme', 'Mmes', 'Mlle', 'Mlles', 'Dr', 'Pr', 'Me', 'Mgr', 'St', 'Ste',
-  'Cie', 'etc.', 'p.', 'pp.', 'n°', 'vol.', 'chap.', 'av.', 'apr.', 'J.-C.',
-  'env.', 'cf.', 'fig.', 'no', 'éd.', 'tel.', 'Cdt', 'Gal', 'Lt',
+  'Cie', 'p.', 'pp.', 'n°', 'vol.', 'chap.', 'av.', 'apr.', 'J.-C.',
+  'env.', 'cf.', 'fig.', 'éd.', 'tel.', 'Cdt', 'Gal', 'Lt',
 ]
 
 const sansPoint = (s: string) => s.replace(/\.+$/, '')
 const ABREV_NORMALISEES = new Set(ABREVIATIONS.map(sansPoint))
 
-// Le dernier mot de la phrase est-il une abréviation (ou une initiale « J. ») ?
-function finitParAbreviation(phrase: string): boolean {
-  const mot = phrase.trim().split(/\s+/).pop() ?? ''
+const INITIALE = /^\p{Lu}\.$/u
+const INITIALES_CHAINEES = /^(?:\p{Lu}\.-)+\p{Lu}\.$/u
+
+// Le dernier mot de la phrase est-il une abréviation ? Une initiale seule (« B. ») ne compte
+// que si elle est enchaînée à une autre (« J. K. », « J.-C. ») ou suivie d'une initiale.
+function finitParAbreviation(phrase: string, suivant: string): boolean {
+  const mots = phrase.trim().split(/\s+/)
+  const mot = mots[mots.length - 1] ?? ''
   if (!mot.endsWith('.')) return false
-  if (/^\p{Lu}\.$/u.test(mot)) return true
-  return ABREV_NORMALISEES.has(sansPoint(mot))
+  if (INITIALES_CHAINEES.test(mot)) return true
+  if (ABREV_NORMALISEES.has(sansPoint(mot))) return true
+  if (INITIALE.test(mot)) {
+    const avant = mots[mots.length - 2] ?? ''
+    const debutSuivant = suivant.split(/\s+/)[0] ?? ''
+    return INITIALE.test(avant) || INITIALES_CHAINEES.test(avant) || INITIALE.test(debutSuivant) || INITIALES_CHAINEES.test(debutSuivant)
+  }
+  return false
 }
 
 // Un segment qui ne peut pas commencer une phrase : minuscule, guillemet fermant, ponctuation seule.
@@ -32,6 +43,11 @@ function continuePrecedent(segment: string): boolean {
 
 // Fin de phrase suivie d'un tiret cadratin : nouvelle réplique.
 const REPLIQUE = /(?<=[.!?…»”])\s+(?=[—–])/u
+
+// « … » ou « ... » suivi d'une majuscule ou d'un tiret de dialogue.
+const ELLIPSE = /(?<=(?:…|\.\.\.))\s+(?=[\p{Lu}—–])/u
+// Ponctuation forte + guillemet fermant, puis majuscule, guillemet ouvrant ou tiret.
+const CITATION = /(?<=[.!?…][\s\u00a0\u202f]*[»”])\s+(?=[\p{Lu}«—–])/u
 
 function couperLong(phrase: string): string[] {
   if (phrase.length <= PHRASE_MAX) return [phrase]
@@ -53,19 +69,23 @@ export function segmenter(texte: string): string[] {
   const propre = texte.trim()
   if (!propre) return []
   const brut = Array.from(new Intl.Segmenter('fr', { granularity: 'sentence' }).segment(propre))
-    .flatMap((s) => s.segment.split(REPLIQUE)) // ICU ne coupe pas avant un tiret de dialogue
+    // ICU ne coupe pas avant un tiret de dialogue, après « … », ni après une citation « Non ! » + majuscule
+    .flatMap((s) => s.segment.split(REPLIQUE))
+    .flatMap((s) => s.split(ELLIPSE))
+    .flatMap((s) => s.split(CITATION))
     .map((s) => s.trim())
     .filter((s) => s !== '')
   const fusionnes: string[] = []
   for (const seg of brut) {
     const prec = fusionnes.length - 1
-    if (prec >= 0 && (finitParAbreviation(fusionnes[prec]) || continuePrecedent(seg))) {
+    if (prec >= 0 && (finitParAbreviation(fusionnes[prec], seg) || continuePrecedent(seg))) {
       fusionnes[prec] = `${fusionnes[prec]} ${seg}`
     } else {
       fusionnes.push(seg)
     }
   }
-  return fusionnes.flatMap(couperLong)
+  // ICU sépare « ! » de « » » : la fusion recolle le guillemet, on recoupe après lui.
+  return fusionnes.flatMap((s) => s.split(CITATION)).flatMap(couperLong)
 }
 
 export interface PhraseBrute {
