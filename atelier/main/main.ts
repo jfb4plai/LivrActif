@@ -4,7 +4,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { candidatsHandy, transcrireClip, trouverHandy, type Moteur } from '../../src/core/handy'
-import { dossierSortieSuggere } from './export-dossier'
+import { dossierAMemoriser, dossierSortieSuggere } from './export-dossier'
 import { executerHandy, fichierExiste, globSimple } from './handy-ipc'
 import { dossierProjet, journalFichier, lireProjet, sauverProjet } from './projet'
 
@@ -75,8 +75,11 @@ function brancherPont() {
     const r = await dialog.showSaveDialog({ title: 'Enregistrer le livre', defaultPath: join(proposition, nom) })
     if (r.canceled || !r.filePath) return null
     autorises.add(resolve(r.filePath))
-    await mkdir(app.getPath('userData'), { recursive: true })
-    await writeFile(fichierReglages(), JSON.stringify({ ...(await lireReglages()), dernierDossierExport: dirname(r.filePath) }))
+    const aMemoriser = dossierAMemoriser(r.filePath)
+    if (aMemoriser) {
+      await mkdir(app.getPath('userData'), { recursive: true })
+      await writeFile(fichierReglages(), JSON.stringify({ ...(await lireReglages()), dernierDossierExport: aMemoriser }))
+    }
     return r.filePath
   })
   // Montre le fichier exporté dans le Finder ou l'Explorateur (aucun accès réseau).
