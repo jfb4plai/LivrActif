@@ -104,7 +104,7 @@ Quoi écouter :
 
 ## Non fait dans cet essai
 
-- Écoute (aucune oreille humaine) : la qualité de la voix, des pauses et de la prononciation n'est pas jugée.
+- Écoute (aucune oreille humaine) : la qualité de la voix, des pauses (qui suivent désormais la vitesse de lecture) et de la prononciation n'est pas jugée.
 - Interface graphique de l'atelier (Electron) non pilotée : l'écran Voix, la relecture et l'export à la souris restent à parcourir une fois.
 - Synthèse du livre entier : trois chapitres seulement, le reste extrapolé.
 - iPhone, iPad, Safari : non essayés.

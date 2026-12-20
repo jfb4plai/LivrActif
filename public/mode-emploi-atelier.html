@@ -258,11 +258,12 @@ export UV_PYTHON_INSTALL_DIR=~/livractif-piper/python UV_CACHE_DIR=~/livractif-p
         <li><span class="bouton">Écouter</span> fait entendre ce que vous venez d’écrire dans « Se dit », sans attendre la validation ; <span class="bouton">Valider</span> garde l’entrée.</li>
         <li>Vous pouvez aussi importer un fichier CSV, une ligne par mot : <code>écrit;dit</code>.</li>
       </ol>
+      <p>« Chapitre I », « Livre II », « Acte V »… (chapitre, livre, tome, partie, acte, scène, volume, section, canto, jusqu’à 199) sont lus automatiquement comme des nombres : « chapitre un », « livre deux ». Les autres chiffres romains (siècles, rois) restent proposés dans « Mots à vérifier ».</p>
       <p class="astuce">La correction ne change que la voix : le texte affiché à l’élève reste celui du livre. Modifier la prononciation d’un mot refait la voix des chapitres qui le contiennent.</p>
 
       <h3 id="epub-voix">L’écran Voix</h3>
       <ol>
-        <li><strong>Essai</strong> : écrivez une phrase dans « Phrase d’essai », réglez la « Vitesse de lecture » (entre 0,5 et 1,5 ; 1 = normale) et touchez <span class="bouton">Écouter un essai</span>. Le réglage de voix (modèle, locuteur, vitesse) est mémorisé avec le livre à chaque fabrication.</li>
+        <li><strong>Essai</strong> : écrivez une phrase dans « Phrase d’essai », réglez la « Vitesse de lecture » (entre 0,5 et 1,5 ; 1 = normale ; les pauses entre les phrases suivent la vitesse : plus lente, elles s’allongent) et touchez <span class="bouton">Écouter un essai</span>. Le réglage de voix (modèle, locuteur, vitesse) est mémorisé avec le livre à chaque fabrication.</li>
         <li><strong>Fabrication</strong> : touchez <span class="bouton">Fabriquer la voix</span>. L’atelier fabrique un fichier MP3 par chapitre, avec une barre d’avancement.</li>
         <li>Si vous changez de vitesse, de modèle ou de locuteur alors que des chapitres sont déjà faits, l’atelier vous le dit : ils sonneraient différemment des suivants. <span class="bouton">Refaire tout le livre avec ce réglage</span> les refait tous ; <span class="bouton">Annuler</span> ne change rien. Pendant la fabrication, les étapes et les réglages de Piper sont verrouillés : arrêtez d’abord.</li>
         <li><span class="bouton">Arrêter</span> interrompt le travail à la fin du chapitre en cours. En relançant, <strong>les chapitres terminés ne sont pas refaits</strong> ; un chapitre interrompu en plein milieu est refait. L’atelier note la progression après chaque chapitre : même si l’ordinateur s’éteint, la reprise retrouve les chapitres terminés.</li>
@@ -289,7 +290,7 @@ export UV_PYTHON_INSTALL_DIR=~/livractif-piper/python UV_CACHE_DIR=~/livractif-p
       <h3 id="epub-limites">Ce que l’outil ne fait pas bien</h3>
       <ul>
         <li><strong>Noms étrangers, noms propres rares, nombres, sigles</strong> : la voix peut se tromper. Elle ne le dit pas. <strong>Écoutez au moins un passage du début, du milieu et de la fin avant de remettre le livre.</strong></li>
-        <li><strong>Pas de pause à l’intérieur d’une phrase</strong> : les pauses sont placées entre les phrases (0,35 s) et entre les paragraphes (0,8 s), pas au milieu. Une phrase longue est lue d’un trait.</li>
+        <li><strong>Pas de pause à l’intérieur d’une phrase</strong> : les pauses sont placées entre les phrases (0,35 s à vitesse normale) et entre les paragraphes (0,8 s), pas au milieu ; elles sont divisées par la vitesse (à 0,8, elles passent à 0,44 s et 1 s). Une phrase longue est lue d’un trait.</li>
         <li><strong>Une seule voix</strong> pour tout le livre, accent de France ; pas de voix belge, pas de voix par personnage.</li>
         <li>Les <strong>images</strong>, les notes de bas de page (lues comme du texte courant) et la mise en page fixe ne sont pas gérées.</li>
         <li>Le <strong>surlignage</strong> suit la voix grâce à des repères calculés par l’atelier ; un décalage éventuel ne se constate qu’à l’écoute. Si vous en entendez un, signalez-le.</li>

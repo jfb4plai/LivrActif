@@ -127,6 +127,12 @@ describe('mode d’emploi de l’atelier', () => {
       expect(epub()).toMatch(/Écoutez au moins un passage/)
     })
 
+    it('dit que les pauses suivent la vitesse et que Chapitre I est lu comme un nombre', () => {
+      expect(epub()).toMatch(/pauses entre les phrases suivent la vitesse/)
+      expect(epub()).toMatch(/« Chapitre I », « Livre II »/)
+      expect(epub()).toMatch(/siècles, rois/)
+    })
+
     it('donne la durée mesurée de la voix et la présente comme indicative', () => {
       const temps = doc.getElementById('temps')!.textContent!
       expect(temps).toMatch(/Voix Piper/)
