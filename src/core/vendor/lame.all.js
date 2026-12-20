@@ -1,4 +1,4 @@
-// Source : lamejs 1.2.1 (npm), fichier lame.all.js copié tel quel, licence LGPL (voir node_modules/lamejs/LICENSE).
+// Source : lamejs 1.2.1 (npm), fichier lame.all.js copié tel quel, licence LGPL (texte : LICENSE-lamejs, à côté de ce fichier).
 // Seule modification : `export default lamejs` en fin de fichier, pour l'importer sans eval (CSP de l'atelier).
 // Ne pas reformater ni éditer le reste.
 function lamejs() {
