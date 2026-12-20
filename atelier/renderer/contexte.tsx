@@ -2,7 +2,7 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from 're
 import type { Projet } from '../../src/core/assemblage'
 import type { ApiAtelier } from './api'
 
-export type Page = 'accueil' | 'transcription' | 'relecture' | 'export'
+export type Page = 'accueil' | 'transcription' | 'relecture' | 'voix' | 'export'
 
 export interface EtatAtelier {
   api: ApiAtelier

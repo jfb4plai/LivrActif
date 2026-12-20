@@ -7,6 +7,10 @@ const api: ApiAtelier = {
   choisirDossier: (t) => appeler('dialogue:dossier', t),
   choisirFichier: (t, ext) => appeler('dialogue:fichier', t, ext),
   lireFichier: async (c) => new Uint8Array(await appeler<Uint8Array>('fs:lire', c)),
+  choisirEpub: async () => {
+    const r = await appeler<{ nom: string; octets: Uint8Array } | null>('dialogue:epub')
+    return r ? { nom: r.nom, octets: new Uint8Array(r.octets) } : null
+  },
   existe: (c) => appeler('fs:existe', c),
   handy: () => appeler('handy:trouver'),
   definirHandy: (c) => appeler('handy:definir', c),

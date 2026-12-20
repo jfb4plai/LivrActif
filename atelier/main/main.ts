@@ -15,6 +15,7 @@ import {
   synthetiserChapitreMain,
   trouverPiperConfigure,
 } from './piper-ipc'
+import { lireEpubDisque } from './epub-ipc'
 import { dossierProjet, journalFichier, lireProjet, sauverProjet } from './projet'
 
 const URL_DEV = process.env.ATELIER_DEV_URL
@@ -75,6 +76,11 @@ function brancherPont() {
     if (r.canceled || !r.filePaths[0]) return null
     autorises.add(resolve(r.filePaths[0]))
     return r.filePaths[0]
+  })
+  ipcMain.handle('dialogue:epub', async () => {
+    const r = await dialog.showOpenDialog({ title: 'Choisir un livre EPUB', properties: ['openFile'], filters: [{ name: 'Livre EPUB', extensions: ['epub'] }] })
+    if (r.canceled || !r.filePaths[0]) return null
+    return lireEpubDisque(r.filePaths[0]) // le chemin reste dans le processus principal : il n'est pas ajouté à `autorises`
   })
   ipcMain.handle('dialogue:sortie', async (_e, nom: string) => {
     const reglages = await lireReglages()

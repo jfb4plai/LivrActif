@@ -1,16 +1,10 @@
-import { FournisseurAtelier, useAtelier, type Page } from './contexte'
+import { FournisseurAtelier, useAtelier } from './contexte'
+import { etapesPour } from './etapes'
 import { EcranAccueil } from './EcranAccueil'
 import { EcranExport } from './EcranExport'
 import { EcranRelecture } from './EcranRelecture'
 import { EcranTranscription } from './EcranTranscription'
 import type { ApiAtelier } from './api'
-
-const ETAPES: { page: Page; nom: string }[] = [
-  { page: 'accueil', nom: 'Accueil' },
-  { page: 'transcription', nom: 'Transcrire' },
-  { page: 'relecture', nom: 'Relire' },
-  { page: 'export', nom: 'Exporter' },
-]
 
 function Cadre() {
   const { page, aller, projet } = useAtelier()
@@ -20,7 +14,7 @@ function Cadre() {
         <img src="./plai-logo.jpg" alt="PLAI" style={{ height: 32, width: 'auto' }} />
         <strong style={{ fontFamily: "'DM Serif Display', serif", fontSize: 20 }}>LivrActif — Atelier</strong>
         <nav aria-label="Étapes" style={{ display: 'flex', gap: 8, marginLeft: 'auto' }}>
-          {ETAPES.map((e) => (
+          {etapesPour(projet?.kind).map((e) => (
             <button key={e.page} type="button" className={page === e.page ? 'plai-btn' : 'plai-btn-ghost'} aria-current={page === e.page ? 'page' : undefined} disabled={e.page !== 'accueil' && !projet} onClick={() => aller(e.page)}>
               {e.nom}
             </button>
@@ -30,6 +24,7 @@ function Cadre() {
       <main>{page === 'accueil' && <EcranAccueil />}
         {page === 'transcription' && <EcranTranscription />}
         {page === 'relecture' && <EcranRelecture />}
+        {page === 'voix' && <p style={{ padding: '1.5rem', fontSize: 18 }}>Écran Voix : à venir (tâche 11).</p>}
         {page === 'export' && <EcranExport />}</main>
     </>
   )

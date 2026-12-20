@@ -7,6 +7,8 @@ export interface ApiAtelier {
   choisirDossier(titre: string): Promise<string | null>
   choisirFichier(titre: string, extensions: string[]): Promise<string | null>
   lireFichier(chemin: string): Promise<Uint8Array>
+  /** Fenêtre de choix d'un .epub ; renvoie le nom du fichier (sans dossier) et son contenu. Le chemin n'est pas transmis. */
+  choisirEpub(): Promise<{ nom: string; octets: Uint8Array } | null>
   existe(chemin: string): Promise<boolean>
   /** Handy trouvé (réglage de l'enseignant ou emplacement habituel) et les emplacements essayés. */
   handy(): Promise<{ chemin: string | null; essais: string[] }>
