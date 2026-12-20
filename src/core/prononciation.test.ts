@@ -163,3 +163,26 @@ describe('pourLaVoix : chiffres romains des titres', () => {
     expect(r.find((x) => x.mot === 'XIV')?.raison).toBe('chiffre_romain')
   })
 })
+
+describe('pourLaVoix — nombres à la belge', () => {
+  const belge = { nombresBelges: true }
+  it('option active : septante, nonante ; texte écrit inchangé', () => {
+    const texte = 'Il avait 99 ans en 1975.'
+    expect(pourLaVoix(texte, [], belge)).toBe('Il avait nonante-neuf ans en mille neuf cent septante-cinq.')
+    expect(texte).toBe('Il avait 99 ans en 1975.')
+  })
+  it('option absente ou fausse : aucun changement', () => {
+    expect(pourLaVoix('Il avait 99 ans.', [])).toBe('Il avait 99 ans.')
+    expect(pourLaVoix('Il avait 99 ans.', [], { nombresBelges: false })).toBe('Il avait 99 ans.')
+  })
+  it('décimaux, ordinaux, collés aux lettres : inchangés', () => {
+    expect(pourLaVoix('3,75 € ; 70.5 ; 90ème ; 70e ; 1er ; A90', [], belge)).toBe('3,75 € ; 70.5 ; 90ème ; 70e ; 1er ; A90')
+  })
+  it('l’entrée du dictionnaire de l’enseignant pour « 90 » l’emporte et n’est pas retraitée', () => {
+    expect(pourLaVoix('Il a 90 ans et 91 jours.', [{ ecrit: '90', dit: 'quatre-vingt-dix' }], belge)).toBe('Il a quatre-vingt-dix ans et nonante et un jours.')
+    expect(pourLaVoix('Il a 90 ans.', [{ ecrit: '90', dit: '99' }], belge)).toBe('Il a 99 ans.')
+  })
+  it('« Chapitre XC » : le titre romain passe en 90 puis en nonante', () => {
+    expect(pourLaVoix('Chapitre XC', [], belge)).toBe('Chapitre nonante')
+  })
+})

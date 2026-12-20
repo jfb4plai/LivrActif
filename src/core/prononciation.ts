@@ -1,5 +1,6 @@
 // Prononciation : corrige ce que dit la voix, jamais ce qui est affiché.
 import { motEntierRegex } from './dictionnaire'
+import { nombresALaBelge } from './nombres-belges'
 
 export interface EntreePrononciation {
   ecrit: string
@@ -69,9 +70,9 @@ const BASE_INDEX = 0xe100
 /**
  * Texte pour la voix : mots entiers, sensible à la casse, entrées longues d'abord, remplacement littéral.
  * Ensuite seulement, « Chapitre I », « Livre II »… passent en chiffres arabes ; ce que le dictionnaire
- * de l'enseignant a écrit est protégé et n'est pas retraité.
+ * de l'enseignant a écrit est protégé et n'est pas retraité. Avec `nombresBelges`, 70-79 et 90-99 passent en mots (septante, nonante).
  */
-export function pourLaVoix(texte: string, dico: EntreePrononciation[]): string {
+export function pourLaVoix(texte: string, dico: EntreePrononciation[], options?: { nombresBelges?: boolean }): string {
   const dits: string[] = []
   let t = texte
   for (const { ecrit, dit } of [...dico].sort((a, b) => b.ecrit.length - a.ecrit.length)) {
@@ -85,6 +86,7 @@ export function pourLaVoix(texte: string, dico: EntreePrononciation[]): string {
     const n = romainVersEntier(romain)
     return n === null ? tout : `${mot}${n}`
   })
+  if (options?.nombresBelges) t = nombresALaBelge(t)
   return dits.length === 0 ? t : t.replace(/\uE000([\uE100-\uF8FF])/g, (_, c: string) => dits[c.charCodeAt(0) - BASE_INDEX])
 }
 
