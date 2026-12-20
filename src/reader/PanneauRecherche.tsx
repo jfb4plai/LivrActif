@@ -17,7 +17,8 @@ export function PanneauRecherche({ livre, phrases, courante, onChoisir, onEcoute
   onFermer(): void
 }) {
   const [requete, setRequete] = useState('')
-  const [avant, setAvant] = useState(false)
+  // Par défaut on ne cherche que dans ce qui précède la position : comme si l'élève revenait en arrière dans son livre.
+  const [avant, setAvant] = useState(true)
   const index = useMemo(() => indexerNoms(phrases), [phrases])
   const noms = useMemo(() => nomsDansPhrase(phrases[courante]?.texte ?? '', index), [phrases, courante, index])
   const resultats = useMemo(() => rechercher(phrases, requete, avant ? { avant: courante } : {}), [phrases, requete, avant, courante])
@@ -47,7 +48,7 @@ export function PanneauRecherche({ livre, phrases, courante, onChoisir, onEcoute
       )}
 
       <div style={{ marginBottom: '1rem' }}>
-        <label htmlFor="recherche" className="plai-label">Rechercher dans le livre</label>
+        <label htmlFor="recherche" className="plai-label">Rechercher dans ce que j’ai déjà lu</label>
         <input
           id="recherche"
           type="search"
@@ -64,8 +65,11 @@ export function PanneauRecherche({ livre, phrases, courante, onChoisir, onEcoute
       </div>
 
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: '1rem' }}>
-        <input id="recherche-avant" type="checkbox" style={{ width: 28, height: 28, marginTop: 2, flexShrink: 0 }} checked={avant} onChange={(e) => setAvant(e.target.checked)} />
-        <label htmlFor="recherche-avant" className="plai-label">Seulement ce que j’ai déjà entendu (avant ma position)</label>
+        <input id="recherche-avant" type="checkbox" aria-describedby="aide-avant" style={{ width: 28, height: 28, marginTop: 2, flexShrink: 0 }} checked={avant} onChange={(e) => setAvant(e.target.checked)} />
+        <div>
+          <label htmlFor="recherche-avant" className="plai-label">Seulement ce que j’ai déjà entendu (avant ma position)</label>
+          <p id="aide-avant" style={aide}>Décochez pour chercher aussi dans la suite du livre : vous pourriez lire des passages que vous n’avez pas encore entendus.</p>
+        </div>
       </div>
 
       {requete.trim() !== '' && !assez && <p>Tapez au moins 3 lettres.</p>}
@@ -85,7 +89,9 @@ export function PanneauRecherche({ livre, phrases, courante, onChoisir, onEcoute
         <p role="status" style={{ marginBottom: 8 }}>
           {reglages.length > 0 && `${reglages.length} réglage${reglages.length > 1 ? 's' : ''} trouvé${reglages.length > 1 ? 's' : ''}. `}
           {resultats.length === 0
-            ? 'Aucun passage trouvé.'
+            ? avant
+              ? 'Aucun passage trouvé avant votre position. Décochez la case pour chercher aussi dans la suite du livre.'
+              : 'Aucun passage trouvé.'
             : `${resultats.length} passage${resultats.length > 1 ? 's' : ''} trouvé${resultats.length > 1 ? 's' : ''}${avant ? ', le plus récent d’abord' : ''}.`}
           {resultats.length === 50 && ' Seuls 50 passages sont affichés : précisez votre recherche.'}
         </p>

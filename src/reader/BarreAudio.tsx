@@ -9,12 +9,12 @@ interface Props {
   onPrecedente(): void
   onSuivante(): void
   onVitesse(v: number): void
-  onReglages(): void
+  onMenu(): void
 }
 
 const cible = { minHeight: 48, minWidth: 48 } as const
 
-export function BarreAudio({ etat, vitesse, onLecture, onPause, onPrecedente, onSuivante, onVitesse, onReglages }: Props) {
+export function BarreAudio({ etat, vitesse, onLecture, onPause, onPrecedente, onSuivante, onVitesse, onMenu }: Props) {
   const enLecture = etat === 'lecture'
   return (
     <div
@@ -26,7 +26,7 @@ export function BarreAudio({ etat, vitesse, onLecture, onPause, onPrecedente, on
           {enLecture ? 'Pause' : 'Lecture'}
         </button>
         <button className="plai-btn-ghost" type="button" style={cible} onClick={onSuivante}>Phrase suivante</button>
-        <button className="plai-btn-ghost" type="button" style={cible} onClick={onReglages}>Réglages</button>
+        <button className="plai-btn-ghost" type="button" style={cible} onClick={onMenu}>Menu</button>
       </div>
       <div style={{ marginTop: 10, maxWidth: 420, marginInline: 'auto' }}>
         <label htmlFor="vitesse" className="plai-label">

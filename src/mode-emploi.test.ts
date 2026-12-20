@@ -42,4 +42,12 @@ describe('mode d’emploi en ligne', () => {
     expect(cites.length).toBeGreaterThanOrEqual(12)
     for (const nom of cites) expect(code, nom).toContain(nom)
   })
+
+  it('explique que les accès passent par le bouton Menu et que la recherche se limite à ce qui précède', () => {
+    const texte = doc.body.textContent!
+    expect([...doc.querySelectorAll('.bouton')].some((b) => b.textContent!.trim() === 'Menu')).toBe(true)
+    expect(doc.getElementById('chercher')!.textContent).toMatch(/par défaut/i)
+    expect(doc.getElementById('chercher')!.textContent).toMatch(/décochez/i)
+    expect(texte).not.toMatch(/bouton\s*Options/)
+  })
 })

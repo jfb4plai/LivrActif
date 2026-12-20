@@ -7,6 +7,7 @@ import type { Annotation, Couleur } from './annotations'
 import { exporterNotes } from './annotations'
 import { nomFichierNotes } from './formats'
 import { Historique } from './historique'
+import { MenuLecture, type AccesMenu } from './MenuLecture'
 import { MenuPhrase } from './MenuPhrase'
 import { PanneauNotes } from './PanneauNotes'
 import { telechargerTexte } from './telecharger'
@@ -50,7 +51,7 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
   const indexInitial = Math.max(0, phrases.findIndex((p) => p.id === position))
   const l = useLecteur(livre, bib, indexInitial)
   const { reglages, changerReglages } = useContexte()
-  const [panneau, setPanneau] = useState<'reglages' | 'chapitres' | 'recherche' | 'notes' | 'aide' | null>(null)
+  const [panneau, setPanneau] = useState<'menu' | 'reglages' | 'chapitres' | 'recherche' | 'notes' | 'aide' | null>(null)
   const [cibleReglage, setCibleReglage] = useState<string | undefined>()
   const historique = useRef(new Historique())
   const [annotations, setAnnotations] = useState<Annotation[]>([])
@@ -149,6 +150,19 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
     }
   }
 
+  /** Un choix du Menu referme la feuille et ouvre le panneau (ou le menu de la phrase) demandé. */
+  function choisirAcces(acces: AccesMenu) {
+    if (acces === 'phrase') {
+      setPanneau(null)
+      setMenu(l.phraseCourante)
+    } else if (acces === 'reglages') {
+      setCibleReglage(undefined)
+      setPanneau('reglages')
+    } else {
+      setPanneau(acces)
+    }
+  }
+
   function revenir() {
     const id = historique.current.depiler()
     setNbHistorique(historique.current.taille)
@@ -183,15 +197,11 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
         <button className="plai-btn-ghost" type="button" onClick={retour} style={{ background: 'var(--surface)' }}>Retour à mes livres</button>
         <h2 style={{ fontFamily: "'DM Serif Display', serif", fontSize: '1.2rem', lineHeight: 1.3 }}>{livre.titre}</h2>
       </div>
-      <div style={{ padding: '0 1rem 0.5rem', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <button className="plai-btn-ghost" type="button" style={{ background: 'var(--surface)' }} onClick={() => setPanneau('chapitres')}>Chapitres</button>
-        <button className="plai-btn-ghost" type="button" style={{ background: 'var(--surface)' }} onClick={() => setPanneau('recherche')}>Rechercher</button>
-        <button className="plai-btn-ghost" type="button" style={{ background: 'var(--surface)' }} disabled={phrases.length === 0} onClick={() => setMenu(l.phraseCourante)}>Options</button>
-        <button className="plai-btn-ghost" type="button" style={{ background: 'var(--surface)' }} onClick={() => setPanneau('notes')}>Mes notes</button>
-        {nbHistorique > 0 && (
+      {nbHistorique > 0 && (
+        <div style={{ padding: '0 1rem 0.5rem' }}>
           <button className="plai-btn-ghost" type="button" style={{ background: 'var(--surface)' }} onClick={revenir}>Revenir au passage précédent</button>
-        )}
-      </div>
+        </div>
+      )}
 
       {nbARelire > 0 && !bandeauVu && (
         <div role="status" style={{ margin: '0 1rem', padding: '0.75rem 1rem', background: '#ffedd5', color: '#7c2d12', borderRadius: 8, fontSize: 16 }}>
@@ -230,11 +240,11 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
         onPrecedente={l.precedente}
         onSuivante={l.suivante}
         onVitesse={l.fixerVitesse}
-        onReglages={() => {
-          setCibleReglage(undefined)
-          setPanneau('reglages')
-        }}
+        onMenu={() => setPanneau('menu')}
       />
+      {panneau === 'menu' && (
+        <MenuLecture phraseDisponible={phrases.length > 0} onChoisir={choisirAcces} onFermer={() => setPanneau(null)} />
+      )}
       {panneau === 'reglages' && (
         <PanneauReglages reglages={reglages} onChange={changerReglages} onFermer={() => setPanneau(null)} cible={cibleReglage} onAide={() => setPanneau('aide')} />
       )}

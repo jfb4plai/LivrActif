@@ -38,7 +38,7 @@ describe('PanneauRecherche : retrouver un personnage', () => {
   it('toucher un nom cherche où on l’a entendu : avant la position seulement, le plus proche d’abord', async () => {
     const { user } = monter(5)
     await user.click(screen.getByRole('button', { name: 'Jonas' }))
-    expect(screen.getByLabelText(/rechercher dans le livre/i)).toHaveValue('Jonas')
+    expect(screen.getByLabelText(/rechercher dans ce que j.ai déjà lu/i)).toHaveValue('Jonas')
     expect(screen.getByRole('checkbox', { name: /déjà entendu/i })).toBeChecked()
     const liste = screen.getByRole('list')
     const lignes = within(liste).getAllByRole('listitem').map((li) => li.textContent)
@@ -56,11 +56,19 @@ describe('PanneauRecherche : retrouver un personnage', () => {
     expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(4)
   })
 
-  it('une saisie à la main n’est pas limitée à ce qui précède (case décochée au départ)', async () => {
-    const { user } = monter(0)
-    expect(screen.getByRole('checkbox', { name: /déjà entendu/i })).not.toBeChecked()
-    await user.type(screen.getByLabelText(/rechercher dans le livre/i), 'jonas, lily')
-    expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(5)
+  it('par défaut, la recherche ne porte que sur ce qui précède la position : case cochée, rien de la suite', async () => {
+    const { user } = monter(4) // « Plus tard, Lily rejoignit Jonas. »
+    expect(screen.getByRole('checkbox', { name: /déjà entendu/i })).toBeChecked()
+    await user.type(screen.getByLabelText(/rechercher dans ce que j.ai déjà lu/i), 'jonas, lily')
+    const lignes = within(screen.getByRole('list')).getAllByRole('listitem').map((li) => li.textContent)
+    expect(lignes).toHaveLength(3)
+    expect(lignes.join(' ')).not.toContain('Plus tard')
+    expect(lignes.join(' ')).not.toContain('Jonas dit non')
+  })
+
+  it('décocher la case prévient qu’on peut lire la suite de l’histoire', () => {
+    monter(0)
+    expect(screen.getByRole('checkbox', { name: /déjà entendu/i })).toHaveAccessibleDescription(/suite/i)
   })
 
   it('chaque résultat : « Aller là » (sans son) et « Écouter » (lit ce passage)', async () => {
@@ -79,21 +87,29 @@ describe('PanneauRecherche : retrouver un personnage', () => {
     expect(screen.getAllByRole('button', { name: /écouter.*Lily vit Asher/i })).toHaveLength(1)
   })
 
-  it('aucun passage : le dit', async () => {
+  it('aucun passage avant la position : le dit et indique comment chercher dans la suite', async () => {
+    const { user } = monter(0)
+    await user.type(screen.getByLabelText(/rechercher dans ce que j.ai déjà lu/i), 'Asher')
+    expect(screen.getByRole('status')).toHaveTextContent(/aucun passage trouvé avant votre position/i)
+    expect(screen.getByRole('status')).toHaveTextContent(/décochez/i)
+  })
+
+  it('case décochée : « aucun passage » ne parle plus de la position', async () => {
     const { user } = monter(0)
     await user.click(screen.getByRole('checkbox', { name: /déjà entendu/i }))
-    await user.type(screen.getByLabelText(/rechercher dans le livre/i), 'Asher')
-    expect(screen.getByRole('status')).toHaveTextContent(/aucun passage/i)
+    await user.type(screen.getByLabelText(/rechercher dans ce que j.ai déjà lu/i), 'zzzz zzzz')
+    expect(screen.getByRole('status')).toHaveTextContent(/aucun passage trouvé\.?$/i)
+    expect(screen.getByRole('status')).not.toHaveTextContent(/avant votre position/i)
   })
 
   it('l’aide explique les références multiples', () => {
     monter(0)
-    expect(screen.getByLabelText(/rechercher dans le livre/i)).toHaveAccessibleDescription(/virgule/i)
+    expect(screen.getByLabelText(/rechercher dans ce que j.ai déjà lu/i)).toHaveAccessibleDescription(/virgule/i)
   })
 
   it('trouve aussi un réglage par son nom ou par une idée, et l’ouvre', async () => {
     const { user, onReglage } = monter(0)
-    await user.type(screen.getByLabelText(/rechercher dans le livre/i), 'trop petit')
+    await user.type(screen.getByLabelText(/rechercher dans ce que j.ai déjà lu/i), 'trop petit')
     const groupe = screen.getByRole('group', { name: /réglages correspondants/i })
     await user.click(within(groupe).getByRole('button', { name: /taille du texte/i }))
     expect(onReglage).toHaveBeenCalledWith('reg-taille')
@@ -101,19 +117,19 @@ describe('PanneauRecherche : retrouver un personnage', () => {
 
   it('annonce le nombre de réglages et de passages', async () => {
     const { user } = monter(0)
-    await user.type(screen.getByLabelText(/rechercher dans le livre/i), 'trop petit')
+    await user.type(screen.getByLabelText(/rechercher dans ce que j.ai déjà lu/i), 'trop petit')
     expect(screen.getByRole('status')).toHaveTextContent(/1 réglage/)
     expect(screen.getByRole('status')).toHaveTextContent(/aucun passage trouvé/i)
   })
 
   it('pas de réglages proposés pour un nom de personnage', async () => {
     const { user } = monter(0)
-    await user.type(screen.getByLabelText(/rechercher dans le livre/i), 'Jonas')
+    await user.type(screen.getByLabelText(/rechercher dans ce que j.ai déjà lu/i), 'Jonas')
     expect(screen.queryByRole('group', { name: /réglages correspondants/i })).not.toBeInTheDocument()
   })
 
   it('l’aide explique la dictée par le micro du clavier', () => {
     monter(0)
-    expect(screen.getByLabelText(/rechercher dans le livre/i)).toHaveAccessibleDescription(/micro/i)
+    expect(screen.getByLabelText(/rechercher dans ce que j.ai déjà lu/i)).toHaveAccessibleDescription(/micro/i)
   })
 })
