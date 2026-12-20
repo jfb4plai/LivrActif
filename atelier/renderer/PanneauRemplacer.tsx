@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { annulerRemplacement, remplacerPartout } from '../../src/core/assemblage'
 import type { Projet } from '../../src/core/assemblage'
+import { perimerSiTexteChange } from './etat-relecture'
 import { useAtelier } from './contexte'
 
 const APERCU = 5
@@ -28,14 +29,14 @@ export function PanneauRemplacer({ onFermer }: { onFermer(): void }) {
 
   async function appliquer() {
     if (!apercu || !projet || !dossier || touchees === 0) return
-    const resultat: Projet = { ...projet, livre: apercu.livre }
+    const resultat = perimerSiTexteChange(projet, { ...projet, livre: apercu.livre })
     changerProjet(resultat)
     await api.sauverProjet(dossier, resultat)
     setDernier({ resultat, ids: apercu.ids, ancien, nouveau, avant: apercu.avant })
   }
   async function annuler() {
     if (!dernier || !projet || !dossier) return
-    const resultat: Projet = { ...projet, livre: annulerRemplacement(projet.livre, dernier.ids, dernier.ancien, dernier.nouveau, dernier.avant) }
+    const resultat = perimerSiTexteChange(projet, { ...projet, livre: annulerRemplacement(projet.livre, dernier.ids, dernier.ancien, dernier.nouveau, dernier.avant) })
     changerProjet(resultat)
     await api.sauverProjet(dossier, resultat)
     setDernier(null)
@@ -72,7 +73,7 @@ export function PanneauRemplacer({ onFermer }: { onFermer(): void }) {
             <p>Aucune phrase ne correspond.</p>
           ) : (
             <>
-              <p>{touchees} {touchees > 1 ? 'phrases seront modifiées' : 'phrase sera modifiée'}{dejaRelues > 0 ? `, dont ${dejaRelues} déjà ${dejaRelues > 1 ? 'relues' : 'relue'}` : ''}. Leur statut ne change pas.</p>
+              <p>{touchees} {touchees > 1 ? 'phrases seront modifiées' : 'phrase sera modifiée'}{dejaRelues > 0 ? `, dont ${dejaRelues} déjà ${dejaRelues > 1 ? 'relues' : 'relue'}` : ''}. Leur statut ne change pas.{projet.kind === 'epub' ? ' La voix des chapitres touchés sera à refaire.' : ''}</p>
               <ul aria-label="Aperçu" style={{ paddingLeft: '1.5rem' }}>
                 {apercu.ids.slice(0, APERCU).map((id) => <li key={id}>{textesAvant.get(id)?.texte} → {apercu.livre.chapitres.flatMap((c) => c.phrases).find((p) => p.id === id)?.texte}</li>)}
               </ul>

@@ -1,6 +1,7 @@
 // État de la relecture : fonctions pures sur le projet (jamais de modification de l'entrée).
 import { priorite, type Signal } from '../../src/core/signalement'
-import type { Projet } from '../../src/core/assemblage'
+import type { Projet, ProjetEpub } from '../../src/core/assemblage'
+import { corrigerPhrase } from '../../src/core/livre-epub'
 import type { Phrase } from '../../src/core/format'
 
 export type File = 'priorite' | 'non_relues' | 'relues'
@@ -34,7 +35,25 @@ function modifier(p: Projet, garde: (ph: Phrase, chapitre: number) => boolean, f
   }
 }
 
-export const corriger = (p: Projet, id: string, texte: string): Projet => modifier(p, (ph) => ph.id === id, (ph) => ({ ...ph, texte, statut: 'relue' }))
+/** EPUB : un texte changé passe par `corrigerPhrase` (chapitre à refaire) ; un texte identique ne fait que marquer la phrase relue. */
+export function corriger(p: Projet, id: string, texte: string): Projet {
+  if (p.kind === 'epub') {
+    const actuel = toutes(p).find((x) => x.id === id)
+    if (actuel && actuel.texte === texte.trim()) return validerPhrase(p, id)
+    return corrigerPhrase(p, id, texte)
+  }
+  return modifier(p, (ph) => ph.id === id, (ph) => ({ ...ph, texte, statut: 'relue' }))
+}
+/** EPUB : tout chapitre dont le texte diffère entre `avant` et `apres` passe « voix à refaire ». Un simple changement de statut n'y touche pas. */
+export function perimerSiTexteChange(avant: Projet, apres: Projet): Projet {
+  if (apres.kind !== 'epub' || avant.kind !== 'epub') return apres
+  const voixAJour = { ...apres.voixAJour }
+  avant.livre.chapitres.forEach((c, i) => {
+    const suite = apres.livre.chapitres[i]
+    if (suite && c.phrases.some((ph, k) => ph.texte !== suite.phrases[k]?.texte)) voixAJour[suite.id] = false
+  })
+  return { ...apres, voixAJour } as ProjetEpub
+}
 export const validerPhrase = (p: Projet, id: string): Projet => modifier(p, (ph) => ph.id === id, (ph) => ({ ...ph, statut: 'relue' }))
 export const validerChapitre = (p: Projet, chapitre: number): Projet => modifier(p, (_, i) => i === chapitre, (ph) => ({ ...ph, statut: 'relue' }))
 

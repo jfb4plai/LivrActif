@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { corrigerParDictionnaire } from '../../src/core/assemblage'
 import { lireDictionnaire, type Entree } from '../../src/core/dictionnaire'
 import { useAtelier } from './contexte'
+import { perimerSiTexteChange } from './etat-relecture'
 
 export function PanneauDictionnaire({ onFermer }: { onFermer(): void }) {
   const { api, projet, dossier, changerProjet } = useAtelier()
@@ -28,7 +29,7 @@ export function PanneauDictionnaire({ onFermer }: { onFermer(): void }) {
   }
   async function appliquer() {
     if (!apercu || !projet || !dossier) return
-    const resultat = { ...projet, livre: apercu.livre }
+    const resultat = perimerSiTexteChange(projet, { ...projet, livre: apercu.livre })
     changerProjet(resultat)
     await api.sauverProjet(dossier, resultat)
     setModifiees(apercu.ids.length)

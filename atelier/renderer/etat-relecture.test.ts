@@ -60,3 +60,16 @@ describe('decompte', () => {
     expect(decompte(validerPhrase(p, 'c2-0002'), 1)).toEqual({ priorite: 1, non_relues: 2, relues: 1 })
   })
 })
+
+describe('EPUB : voix périmée seulement si le texte change', () => {
+  it('perimerSiTexteChange compare chapitre par chapitre ; un changement de statut seul ne périme rien', async () => {
+    const { projetEpubEssai, TROIS_CHAPITRES } = await import('./fixture-epub')
+    const { perimerSiTexteChange, validerPhrase, corriger: corr } = await import('./etat-relecture')
+    const p = projetEpubEssai(TROIS_CHAPITRES, true)
+    expect((perimerSiTexteChange(p, validerPhrase(p, 'c1-p1')) as typeof p).voixAJour).toEqual({ c1: true, c2: true, c3: true })
+    const modifie = { ...p, livre: { ...p.livre, chapitres: p.livre.chapitres.map((c, i) => (i === 1 ? { ...c, phrases: c.phrases.map((x) => ({ ...x, texte: 'Autre.' })) } : c)) } }
+    expect((perimerSiTexteChange(p, modifie) as typeof p).voixAJour).toEqual({ c1: true, c2: false, c3: true })
+    expect((corr(p, 'c3-p1', 'Henri V.') as typeof p).voixAJour).toEqual({ c1: true, c2: true, c3: false })
+    expect((corr(p, 'c3-p1', ' Henri IV et Louis XIV. ') as typeof p).voixAJour.c3).toBe(true)
+  })
+})

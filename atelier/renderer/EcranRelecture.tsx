@@ -107,11 +107,12 @@ export function EcranRelecture() {
         <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: 8 }}>
           {projet.livre.chapitres.map((c, i) => {
             const n = decompte(projet, i)
+            const perime = projet.kind === 'epub' && !projet.voixAJour[c.id]
             return (
               <li key={c.id}>
                 <button type="button" className={i === chapitre ? 'plai-btn' : 'plai-btn-ghost'} aria-current={i === chapitre ? 'true' : undefined} style={{ width: '100%', textAlign: 'left' }}
                   onClick={() => { setChapitre(i); choisir(null); setConfirmation(false) }}>
-                  {c.titre} — {n.priorite} à relire en priorité · {n.non_relues} non relues{n.relues > 0 ? ` · ${n.relues} relues` : ''}
+                  {c.titre}{perime ? ' — voix à refaire pour ce chapitre' : ''} — {n.priorite} à relire en priorité · {n.non_relues} non relues{n.relues > 0 ? ` · ${n.relues} relues` : ''}
                 </button>
               </li>
             )
@@ -157,7 +158,11 @@ export function EcranRelecture() {
             <textarea id="texte-phrase" className="plai-input" rows={3} value={brouillon} placeholder="ex. : Firmin se glissa entre les pages du livre." aria-describedby="texte-phrase-aide"
               onChange={(e) => setBrouillon(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); valider() } }} />
-            <p id="texte-phrase-aide" style={aide}>Ce que l’élève lira à l’écran. Corrigez ce que la narratrice dit vraiment.</p>
+            <p id="texte-phrase-aide" style={aide}>
+              {projet.kind === 'epub'
+                ? 'Ce que l’élève lira à l’écran et ce que la voix dira. Modifier le texte oblige à refaire la voix du chapitre.'
+                : 'Ce que l’élève lira à l’écran. Corrigez ce que la narratrice dit vraiment.'}
+            </p>
             <p style={aide}>Entrée valide la phrase et passe à la suivante de la liste. Statut : {filePour(projet, selection) === 'relues' ? 'relue' : 'à relire'}.</p>
             {propositions && (
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
@@ -166,7 +171,7 @@ export function EcranRelecture() {
               </div>
             )}
             <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-              <button type="button" className="plai-btn-ghost" onClick={() => void ecouter()}>Écouter</button>
+              {projet.kind === 'daisy-audio' && <button type="button" className="plai-btn-ghost" onClick={() => void ecouter()}>Écouter</button>}
               <button type="button" className="plai-btn" onClick={valider}>Valider</button>
             </div>
             {erreur && <p role="alert" className="plai-error">{erreur}</p>}

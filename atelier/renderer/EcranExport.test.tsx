@@ -7,6 +7,7 @@ import { FournisseurAtelier } from './contexte'
 import { EcranExport } from './EcranExport'
 import { validerPhrase } from './etat-relecture'
 import { projetEssai } from './fixture-projet'
+import { projetEpubEssai, TROIS_CHAPITRES } from './fixture-epub'
 
 vi.mock('./exporter', async (importer) => ({ ...(await importer<typeof import('./exporter')>()), exporterLivre: vi.fn() }))
 import { exporterLivre } from './exporter'
@@ -27,7 +28,7 @@ const monter = (p: Projet = projet) => {
 }
 const bouton = () => screen.getByRole('button', { name: 'Exporter' })
 const code = () => screen.getByLabelText("Code de l'élève")
-const mdp = () => screen.getByLabelText('Mot de passe', { selector: '#export-mdp' })
+const mdp = () => document.querySelector('#export-mdp') as HTMLInputElement
 const mdp2 = () => screen.getByLabelText('Mot de passe (encore une fois)')
 const droits = () => screen.getByRole('checkbox', { name: /Je confirme que cet élève remplit la condition d’accès de la bibliothèque/ })
 
@@ -96,7 +97,7 @@ describe('EcranExport : DAISY audio, export protégé', () => {
     expect(arg.destinataire).toBe('E07')
     expect(arg.motDePasse).toBe('motdepasse1')
     expect(arg.projet).toBe(projet)
-    await arg.lireAudio('a000001.mp3')
+    await arg.lireAudio?.('a000001.mp3')
     expect(api.lireFichier).toHaveBeenCalledWith('/src/a000001.mp3')
     expect(api.ecrireFichier).toHaveBeenCalledWith('/sortie/mini-audio-E07.zip', new Uint8Array([7, 8, 9]))
     expect(await screen.findByText(/Livre enregistré/)).toBeInTheDocument()
@@ -198,3 +199,68 @@ describe('EcranExport : où le fichier est enregistré', () => {
   })
 })
 
+
+describe('EcranExport : livre EPUB', () => {
+  const cases = () => screen.getByRole('checkbox', { name: /Je confirme avoir le droit de transformer ce livre en livre audio et de le donner à mes élèves \(livre de ma bibliothèque, domaine public, ou autorisation\)\./ })
+
+  it('chapitres périmés : export bloqué avec le nombre et un bouton vers la page Voix', async () => {
+    const p = projetEpubEssai(TROIS_CHAPITRES, true)
+    p.voixAJour = { ...p.voixAJour, c1: false, c3: false }
+    const user = monter(p)
+    expect(screen.getByRole('alert')).toHaveTextContent('2 chapitres sur 3 ont une voix à refaire : fabriquez la voix avant d’exporter.')
+    await user.click(cases())
+    expect(bouton()).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Aller à la page Voix' })).toBeInTheDocument()
+  })
+
+  it('la case des droits est obligatoire ; mot de passe et code élève sont facultatifs', async () => {
+    const user = monter(projetEpubEssai(TROIS_CHAPITRES, true))
+    expect(screen.getByRole('status')).toHaveTextContent('3 chapitres, 0 chapitre a une voix à refaire.')
+    expect(bouton()).toBeDisabled()
+    expect(screen.getByText(/Confirmez que vous avez le droit de transformer et de partager ce livre\./)).toBeInTheDocument()
+    expect(cases()).toHaveAccessibleDescription(/LivrActif ne vérifie rien : la responsabilité est la mienne/)
+    await user.click(cases())
+    expect(bouton()).toBeEnabled()
+    await user.type(mdp(), 'court')
+    expect(bouton()).toBeDisabled()
+    await user.clear(mdp())
+    expect(bouton()).toBeEnabled()
+  })
+
+  it('champs facultatifs : label, exemple, aide ; le code reste anonyme', () => {
+    monter(projetEpubEssai(TROIS_CHAPITRES, true))
+    expect(screen.getByLabelText("Code de l'élève (facultatif)")).toHaveAttribute('placeholder', 'ex. : E07')
+    expect(screen.getByLabelText("Code de l'élève (facultatif)")).toHaveAccessibleDescription(/Un code anonyme, jamais un nom d’élève/)
+    expect(screen.getByLabelText('Mot de passe (facultatif)')).toHaveAttribute('placeholder', expect.stringMatching(/^ex\. :/))
+    expect(screen.getByLabelText('Mot de passe (facultatif)')).toHaveAccessibleDescription(/Sans mot de passe, le fichier s’ouvre librement/)
+  })
+
+  it('exporte sans mot de passe ni code : droits transmis, audio lu par chapitre via l’API', async () => {
+    const lireAudioChapitre = vi.fn(async () => new Uint8Array([0xff, 0xfb]))
+    api = { ...api, lireAudioChapitre } as never
+    const p = projetEpubEssai(TROIS_CHAPITRES, true)
+    const user = monter(p)
+    await user.click(cases())
+    await user.click(bouton())
+    await waitFor(() => expect(api.ecrireFichier).toHaveBeenCalled())
+    expect(api.choisirSortie).toHaveBeenCalledWith('livre.zip')
+    const arg = exporter.mock.calls[0][0]
+    expect(arg.droitsConfirmes).toBe(true)
+    expect(arg.motDePasse).toBeUndefined()
+    expect(arg.destinataire).toBeUndefined()
+    expect(arg.dossier).toBe('/p')
+    await arg.lireAudioChapitre?.('/p', 1)
+    expect(lireAudioChapitre).toHaveBeenCalledWith('/p', 1)
+    expect(await screen.findByText(/Livre enregistré/)).toBeInTheDocument()
+  })
+
+  it('avec code et mot de passe : transmis à l’export', async () => {
+    const user = monter(projetEpubEssai(TROIS_CHAPITRES, true))
+    await user.type(screen.getByLabelText("Code de l'élève (facultatif)"), 'E07')
+    await user.type(mdp(), 'motdepasse1')
+    await user.click(cases())
+    await user.click(bouton())
+    await waitFor(() => expect(exporter).toHaveBeenCalled())
+    expect(exporter.mock.calls[0][0]).toMatchObject({ destinataire: 'E07', motDePasse: 'motdepasse1' })
+  })
+})

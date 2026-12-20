@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Projet } from '../../src/core/assemblage'
@@ -6,7 +6,13 @@ import type { ApiAtelier } from './api'
 import { FournisseurAtelier, useAtelier } from './contexte'
 import { EcranRelecture } from './EcranRelecture'
 import { projetEssai } from './fixture-projet'
+import { projetEpubEssai, TROIS_CHAPITRES } from './fixture-epub'
 
+vi.mock('../../src/core/livre-epub', async (importer) => {
+  const reel = await importer<typeof import('../../src/core/livre-epub')>()
+  return { ...reel, corrigerPhrase: vi.fn(reel.corrigerPhrase) }
+})
+import { corrigerPhrase } from '../../src/core/livre-epub'
 vi.mock('./lecteur-clip', () => ({ jouerClip: vi.fn(() => ({ arreter: vi.fn() })) }))
 import { jouerClip } from './lecteur-clip'
 
@@ -164,5 +170,64 @@ describe('EcranRelecture : outils du livre', () => {
     expect(screen.queryByRole('region', { name: 'Remplacer partout' })).not.toBeInTheDocument()
     await user.click(within(screen.getByRole('region', { name: 'Dictionnaire du livre' })).getByRole('button', { name: 'Fermer' }))
     expect(screen.queryByRole('region', { name: 'Dictionnaire du livre' })).not.toBeInTheDocument()
+  })
+})
+
+describe('EcranRelecture : livre EPUB', () => {
+  function SondeEpub() {
+    const { projet: p } = useAtelier()
+    const e = p as import('../../src/core/assemblage').ProjetEpub
+    return <p data-testid="a-jour">{Object.entries(e.voixAJour).map(([k, v]) => `${k}:${v}`).join(',')}</p>
+  }
+  function monterEpub() {
+    const p = projetEpubEssai(TROIS_CHAPITRES, true)
+    render(<FournisseurAtelier api={api} initial={{ projet: p, dossier: '/p', page: 'relecture' }}><EcranRelecture /><SondeEpub /></FournisseurAtelier>)
+    return userEvent.setup()
+  }
+  beforeEach(() => { vi.mocked(corrigerPhrase).mockClear() })
+
+  it('corriger une phrase appelle corrigerPhrase et affiche « voix à refaire pour ce chapitre » à côté du seul chapitre touché', async () => {
+    const user = monterEpub()
+    expect(screen.queryByText(/voix à refaire pour ce chapitre/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^Sous Louis XIV/ }))
+    await user.clear(champ())
+    await user.type(champ(), 'Sous Louis XV, la cour.')
+    await user.click(screen.getByRole('button', { name: 'Valider' }))
+    expect(corrigerPhrase).toHaveBeenCalledWith(expect.anything(), 'c1-p1', 'Sous Louis XV, la cour.')
+    expect(screen.getByRole('button', { name: /^Chapitre 1 — voix à refaire pour ce chapitre — / })).toBeInTheDocument()
+    expect(screen.getAllByText(/voix à refaire pour ce chapitre/)).toHaveLength(1)
+    expect(screen.getByTestId('a-jour')).toHaveTextContent('c1:false,c2:true,c3:true')
+  })
+
+  it('valider sans changer le texte marque la phrase relue sans périmer la voix', async () => {
+    const user = monterEpub()
+    await user.click(screen.getByRole('button', { name: /^Sous Louis XIV/ }))
+    await user.click(screen.getByRole('button', { name: 'Valider' }))
+    expect(corrigerPhrase).not.toHaveBeenCalled()
+    expect(screen.getByTestId('a-jour')).toHaveTextContent('c1:true,c2:true,c3:true')
+  })
+
+  it('« Marquer le chapitre comme relu » ne périme pas la voix', async () => {
+    const user = monterEpub()
+    await user.click(screen.getByRole('button', { name: 'Marquer le chapitre comme relu' }))
+    await user.click(screen.getByRole('button', { name: 'Confirmer' }))
+    expect(screen.getByTestId('a-jour')).toHaveTextContent('c1:true,c2:true,c3:true')
+  })
+
+  it('aucune écoute de clip DAISY, aucun signal ni proposition de moteur', async () => {
+    const user = monterEpub()
+    await user.click(screen.getByRole('button', { name: /^Sous Louis XIV/ }))
+    expect(screen.queryByRole('button', { name: 'Écouter' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Whisper|Parakeet/ })).not.toBeInTheDocument()
+    expect(champ()).toHaveAccessibleDescription(/Modifier le texte oblige à refaire la voix du chapitre/)
+  })
+
+  it('« Remplacer partout » ne périme que les chapitres dont le texte a changé', async () => {
+    const user = monterEpub()
+    await user.click(screen.getByRole('button', { name: 'Remplacer partout' }))
+    await user.type(screen.getByLabelText('Mot ou expression à remplacer'), 'Louis')
+    await user.type(screen.getByLabelText('Remplacer par'), 'Léon')
+    await user.click(screen.getByRole('button', { name: /^Remplacer partout \(2\)/ }))
+    await waitFor(() => expect(screen.getByTestId('a-jour')).toHaveTextContent('c1:false,c2:true,c3:false'))
   })
 })
