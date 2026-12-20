@@ -72,4 +72,62 @@ describe('mode d’emploi de l’atelier', () => {
     expect(liens.some((h) => h.startsWith('https://www.swisstransfer.com/'))).toBe(true)
     expect(liens.some((h) => h.includes('infomaniak.com/'))).toBe(true)
   })
+
+  describe('section EPUB et voix Piper', () => {
+    const epub = () => doc.getElementById('epub')!.textContent!.replace(/\s+/g, ' ')
+
+    it('est dans le sommaire et ses sous-titres existent', () => {
+      expect(doc.querySelector('nav a[href="#epub"]')).not.toBeNull()
+      const titres = [...doc.querySelectorAll('#epub h3')].map((h) => h.textContent!)
+      expect(titres.length).toBeGreaterThanOrEqual(6)
+      for (const h of doc.querySelectorAll('#epub h3')) expect(h.getAttribute('id')).toBeTruthy()
+    })
+
+    it('dit que l’EPUB protégé est refusé sans contournement', () => {
+      expect(epub()).toMatch(/EPUB protégé est refusé/)
+      expect(epub()).toMatch(/ne cherche jamais à contourner/)
+    })
+
+    it('explique l’installation de Piper : Python 3.12, place, GPL, jamais embarqué', () => {
+      expect(epub()).toMatch(/Python 3\.12/)
+      expect(epub()).toMatch(/500 Mo/)
+      expect(epub()).toMatch(/GPL/)
+      expect(epub()).toMatch(/pas fourni avec l’atelier/)
+      expect(doc.getElementById('epub')!.innerHTML).toContain('piper-tts')
+      expect(doc.getElementById('epub')!.innerHTML).toContain('download_voices')
+    })
+
+    it('couvre les mots à vérifier, l’écran Voix, la reprise et l’export avec droits', () => {
+      expect(epub()).toMatch(/mots à vérifier/)
+      expect(epub()).toMatch(/Vitesse de lecture/)
+      expect(epub()).toMatch(/ne sont pas refaits/)
+      expect(epub()).toMatch(/La case est obligatoire/)
+      expect(epub()).toMatch(/facultatif/)
+    })
+
+    it('reprend les crédits des voix et dit que le partage dans les mêmes conditions n’est pas tranché', () => {
+      expect(epub()).toMatch(/CC BY-SA 4\.0/)
+      expect(epub()).toMatch(/upmc/)
+      expect(epub()).toMatch(/ouvert, pas réglé/)
+      expect(epub()).toMatch(/lamejs/)
+    })
+
+    it('dit ce que l’outil ne fait pas bien et demande d’écouter', () => {
+      expect(epub()).toMatch(/Noms étrangers/)
+      expect(epub()).toMatch(/Pas de pause à l’intérieur d’une phrase/)
+      expect(epub()).toMatch(/Écoutez au moins un passage/)
+    })
+
+    it('donne la durée mesurée de la voix et la présente comme indicative', () => {
+      const temps = doc.getElementById('temps')!.textContent!
+      expect(temps).toMatch(/Voix Piper/)
+      expect(temps).toMatch(/170 secondes par heure/)
+    })
+
+    it('les chemins et noms cités dans le texte correspondent à l’atelier (étiquettes de l’écran Accueil et Voix)', () => {
+      for (const libelle of ['Chemin du programme Piper', 'Chemin du modèle de voix', 'Phrase d’essai', 'Vitesse de lecture', 'Mots à vérifier', 'Se dit']) {
+        expect(code, libelle).toContain(libelle)
+      }
+    })
+  })
 })

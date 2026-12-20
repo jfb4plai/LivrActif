@@ -59,7 +59,7 @@
 
 <main>
   <h1>Mode d’emploi de l’atelier LivrActif</h1>
-  <p class="intro">L’atelier est le programme que l’enseignant ou l’accompagnant utilise sur un ordinateur pour transformer un livre audio DAISY en fichier .zip lisible dans LivrActif. Il transcrit la voix en texte, vous laissez corriger ce qui doit l’être, puis vous exportez.</p>
+  <p class="intro">L’atelier est le programme que l’enseignant ou l’accompagnant utilise sur un ordinateur pour transformer un livre audio DAISY en fichier .zip lisible dans LivrActif. Il transcrit la voix en texte, vous laissez corriger ce qui doit l’être, puis vous exportez. Elle sait aussi préparer un livre numérique EPUB avec une voix de synthèse fabriquée sur l’ordinateur (voir « Préparer un livre EPUB »).</p>
 
   <div class="outils" id="outils" hidden>
     <input id="recherche" type="search" aria-describedby="aide-recherche" placeholder="ex. : Handy, mot de passe, durée" aria-label="Chercher dans le mode d’emploi">
@@ -78,6 +78,7 @@
       <li><a href="#transcrire">transcrire le livre</a></li>
       <li><a href="#relire">relire et corriger</a></li>
       <li><a href="#exporter">exporter pour un élève</a></li>
+      <li><a href="#epub">préparer un livre EPUB avec une voix de synthèse (Piper)</a></li>
       <li><a href="#temps">connaître la durée du travail</a></li>
       <li><a href="#droits">comprendre les droits et la confidentialité</a></li>
       <li><a href="#problemes">résoudre un problème</a></li>
@@ -216,6 +217,85 @@
     </div>
   </details>
 
+  <details id="epub">
+    <summary>Préparer un livre EPUB avec une voix de synthèse (Piper)</summary>
+    <div class="corps">
+      <p>Pour un livre numérique au format EPUB (texte seul), l’atelier lit le texte, le découpe en phrases et fabrique la voix <strong>sur votre ordinateur</strong> avec Piper. Rien ne part sur Internet : ni le texte, ni l’audio.</p>
+
+      <h3 id="epub-ouvrir">Ouvrir un EPUB</h3>
+      <ol>
+        <li>Sur l’<span class="bouton">Accueil</span>, touchez <span class="bouton">Ouvrir un EPUB</span> et choisissez le fichier <code>.epub</code>.</li>
+        <li>L’atelier annonce le titre, l’auteur, le nombre de chapitres et de phrases, et les avertissements éventuels. Touchez <span class="bouton">Créer le projet</span>. Si ce livre a déjà un projet, <span class="bouton">Reprendre le projet existant</span> conserve tout.</li>
+      </ol>
+      <p class="note"><strong>Un EPUB protégé est refusé.</strong> Si le livre est protégé contre la copie (DRM, par exemple un livre acheté chez un libraire en ligne avec verrou), l’atelier le dit et s’arrête. Il ne cherche jamais à contourner une protection : utilisez un exemplaire sans protection, ou demandez-le à l’éditeur. Un livre composé d’images, ou dont la mise en page est fixe, n’a pas de texte exploitable : l’atelier prévient et n’exporte rien de vide.</p>
+      <p class="note"><strong>Les livres du domaine public ne sont pas toujours « propres ».</strong> Un fichier de Project Gutenberg commence par une page de licence en anglais et une préface ; les notes de bas de page sont lues comme du texte. Relisez le début du livre.</p>
+
+      <h3 id="epub-piper">Installer Piper et une voix</h3>
+      <p>Piper est un programme gratuit de synthèse vocale. Il n’est <strong>pas</strong> fourni avec l’atelier (sa licence, la GPL, l’interdit sans en fournir les sources) : vous l’installez, puis vous indiquez à l’atelier deux chemins, une seule fois.</p>
+      <ul>
+        <li><strong>Place nécessaire</strong> : environ 500 Mo, dont 77 Mo pour la voix.</li>
+        <li><strong>Python 3.12</strong> est nécessaire. Un Python plus récent peut échouer : sur le Mac essayé, Python 3.15 a fait échouer l’installation (pas de version d’onnxruntime pour lui). Sur Mac, la commande ci-dessous télécharge un Python 3.12 isolé, sans toucher à celui de l’ordinateur.</li>
+        <li><strong>Internet</strong> n’est utile qu’à l’installation.</li>
+      </ul>
+      <p>Sur Mac, dans l’application Terminal, copiez ces commandes une par une (elles installent tout dans le dossier <code>~/livractif-piper</code>) :</p>
+      <pre><code>python3 -m venv ~/livractif-piper/venv &amp;&amp; ~/livractif-piper/venv/bin/pip install uv
+export UV_PYTHON_INSTALL_DIR=~/livractif-piper/python UV_CACHE_DIR=~/livractif-piper/uvcache
+~/livractif-piper/venv/bin/uv python install 3.12
+~/livractif-piper/venv/bin/uv venv --python 3.12 ~/livractif-piper/venv312
+~/livractif-piper/venv/bin/uv pip install --python ~/livractif-piper/venv312/bin/python piper-tts
+~/livractif-piper/venv312/bin/python -m piper.download_voices --data-dir ~/livractif-piper/voix fr_FR-upmc-medium</code></pre>
+      <p>Sous Windows, l’installation n’a pas été essayée : l’atelier accepte quand même les deux chemins.</p>
+      <ol>
+        <li>Sur l’<span class="bouton">Accueil</span>, dans « Piper (la voix) », indiquez le <strong>chemin du programme Piper</strong> (sur Mac : <code>~/livractif-piper/venv312/bin/piper</code>, en écrivant le chemin complet de votre dossier personnel) et le <strong>chemin du modèle de voix</strong> (le fichier <code>fr_FR-upmc-medium.onnx</code> du dossier <code>voix</code>).</li>
+        <li><strong>Locuteur</strong> : 0 = Jessica, 1 = Pierre (deux voix dans le même fichier).</li>
+        <li>Touchez <span class="bouton">Enregistrer</span>. L’atelier retient les chemins.</li>
+      </ol>
+
+      <h3 id="epub-mots">Mots à vérifier (prononciation)</h3>
+      <p>La voix se trompe sur les chiffres romains (XIVe), les sigles, les nombres, les mots en majuscules. Dans l’écran <span class="bouton">Voix</span>, la partie « Prononciation » propose les <strong>mots à vérifier</strong> trouvés dans le livre, les plus fréquents d’abord. L’atelier propose ; vous décidez.</p>
+      <ol>
+        <li>Dans « Se dit », écrivez comment la voix doit prononcer le mot (par exemple <em>quatorzième</em> pour XIVe).</li>
+        <li><span class="bouton">Écouter</span> fait entendre le résultat ; <span class="bouton">Valider</span> garde l’entrée.</li>
+        <li>Vous pouvez aussi importer un fichier CSV, une ligne par mot : <code>écrit;dit</code>.</li>
+      </ol>
+      <p class="astuce">La correction ne change que la voix : le texte affiché à l’élève reste celui du livre. Modifier la prononciation d’un mot refait la voix des chapitres qui le contiennent.</p>
+
+      <h3 id="epub-voix">L’écran Voix</h3>
+      <ol>
+        <li><strong>Essai</strong> : écrivez une phrase dans « Phrase d’essai », réglez la « Vitesse de lecture » (entre 0,5 et 1,5 ; 1 = normale) et touchez <span class="bouton">Écouter un essai</span>.</li>
+        <li><strong>Fabrication</strong> : touchez <span class="bouton">Fabriquer la voix</span>. L’atelier fabrique un fichier MP3 par chapitre, avec une barre d’avancement.</li>
+        <li><span class="bouton">Arrêter</span> interrompt le travail à la fin du chapitre en cours. En relançant, <strong>les chapitres terminés ne sont pas refaits</strong> ; un chapitre interrompu en plein milieu est refait.</li>
+        <li>Si vous corrigez le texte d’une phrase en relecture, la voix du chapitre est à refaire : l’export reste bloqué tant qu’un chapitre n’est pas à jour.</li>
+      </ol>
+      <p>Après la voix, relisez le texte avec <span class="bouton">Relire</span> si vous le souhaitez, puis <span class="bouton">Exporter</span>.</p>
+
+      <h3 id="epub-export">Exporter un EPUB</h3>
+      <ol>
+        <li>Le <strong>code de l’élève</strong> est facultatif : un code anonyme, jamais un nom.</li>
+        <li>Le <strong>mot de passe</strong> est facultatif ; s’il est rempli, il faut le saisir deux fois.</li>
+        <li>Cochez la case des droits : « Je confirme avoir le droit de transformer ce livre en livre audio et de le donner à mes élèves (livre de ma bibliothèque, domaine public, ou autorisation) ». <strong>La case est obligatoire.</strong> L’atelier ne vérifie rien et n’enregistre que cette confirmation.</li>
+        <li>Touchez <span class="bouton">Exporter</span> et choisissez le dossier (mêmes précautions que plus haut pour OneDrive et les dossiers synchronisés).</li>
+      </ol>
+
+      <h3 id="epub-credits">Crédits et licences des voix</h3>
+      <ul>
+        <li><strong>Voix upmc (Jessica et Pierre)</strong> : licence Creative Commons Attribution - ShareAlike 4.0 (CC BY-SA 4.0). Elle impose de citer la voix : l’atelier inscrit « voix upmc Jessica / Pierre (CC BY-SA 4.0), via Piper » dans le livre exporté.</li>
+        <li><strong>Question non tranchée</strong> : la clause de partage dans les mêmes conditions vise les adaptations du jeu de données de la voix ; son effet sur l’audio produit par Piper est <strong>ouvert, pas réglé</strong>. Le projet Piper ne prend lui-même aucune position. Pour des livres remis à des élèves dans le cadre du Pôle (usage non commercial) le risque paraît faible, mais c’est une appréciation, pas un avis juridique.</li>
+        <li><strong>Piper</strong> (paquet <code>piper-tts</code>, projet OHF-Voice/piper1-gpl) : GNU GPL version 3 ou ultérieure. Il embarque espeak-ng (GPL aussi). C’est pourquoi l’atelier le lance comme programme extérieur et ne le distribue pas.</li>
+        <li><strong>Encodage MP3</strong> : lamejs, licence LGPL-3.0.</li>
+      </ul>
+
+      <h3 id="epub-limites">Ce que l’outil ne fait pas bien</h3>
+      <ul>
+        <li><strong>Noms étrangers, noms propres rares, nombres, sigles</strong> : la voix peut se tromper. Elle ne le dit pas. <strong>Écoutez au moins un passage du début, du milieu et de la fin avant de remettre le livre.</strong></li>
+        <li><strong>Pas de pause à l’intérieur d’une phrase</strong> : les pauses sont placées entre les phrases (0,35 s) et entre les paragraphes (0,8 s), pas au milieu. Une phrase longue est lue d’un trait.</li>
+        <li><strong>Une seule voix</strong> pour tout le livre, accent de France ; pas de voix belge, pas de voix par personnage.</li>
+        <li>Les <strong>images</strong>, les notes de bas de page (lues comme du texte courant) et la mise en page fixe ne sont pas gérées.</li>
+        <li>Le <strong>surlignage</strong> suit la voix grâce à des repères calculés par l’atelier ; un décalage éventuel ne se constate qu’à l’écoute. Si vous en entendez un, signalez-le.</li>
+      </ul>
+    </div>
+  </details>
+
   <details id="temps">
     <summary>Combien de temps faut-il ? (indicatif)</summary>
     <div class="corps">
@@ -227,12 +307,14 @@
           <tr><th scope="row">Second avis Whisper (facultatif)</th><td>environ 15 à 20 minutes</td></tr>
           <tr><th scope="row">Relecture humaine</th><td>environ 15 à 35 minutes</td></tr>
           <tr><th scope="row">Export</th><td>moins de 2 minutes</td></tr>
+          <tr><th scope="row">Voix Piper (EPUB)</th><td>environ 2 à 3 minutes</td></tr>
         </tbody>
       </table>
       <p><strong>D’où viennent ces chiffres.</strong> Vingt pages représentent environ 30 à 40 minutes d’audio, à raison d’une minute et demie à deux minutes par page. Cette équivalence est une hypothèse de ma part : elle varie selon la mise en page et la vitesse de la voix.</p>
       <ul>
         <li><strong>Transcription et second avis :</strong> mesurés sur un Mac Apple M2. Parakeet : deux livres (6 heures et 3 heures 20 d’audio), soit environ 6 à 10 fois plus vite que l’écoute. Whisper : un seul livre (6 heures), environ 2 fois plus vite que l’écoute.</li>
         <li><strong>Relecture :</strong> estimation non mesurée, d’après environ un quart des phrases à vérifier, une quinzaine de secondes chacune. Elle dépend surtout de votre exigence.</li>
+        <li><strong>Voix Piper (EPUB) :</strong> mesuré sur trois chapitres de <em>Candide</em> (12 min 46 s d’audio, 96 phrases, voix Jessica, Mac Apple M2) : 36 secondes de calcul, soit environ 170 secondes par heure d’audio (21 fois plus vite que l’écoute). Un livre de 4 heures d’audio demanderait environ 12 minutes ; un roman de 8 heures, environ 25 minutes. Estimation proportionnelle, le livre entier n’a pas été fabriqué.</li>
         <li><strong>Ordinateur plus ancien ou Windows :</strong> non mesuré. Comptez plus long.</li>
       </ul>
       <p class="astuce">Pour un livre entier, multipliez : 300 pages donnent environ 1 h de Parakeet, 4 h de Whisper et une ou deux journées de relecture étalées, si vous relisez tout.</p>
