@@ -46,14 +46,46 @@ export function lirePrononciation(csv: string): EntreePrononciation[] {
     .map(([ecrit, dit]) => ({ ecrit, dit: dit ?? '' }))
 }
 
-/** Texte pour la voix : mots entiers, sensible à la casse, entrées longues d'abord, remplacement littéral. */
+const ROMAIN_1_199 = /^C?(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})$/
+
+/** Chiffre romain majuscule bien formé de 1 à 199 (formes soustractives usuelles) ; sinon null. */
+export function romainVersEntier(romain: string): number | null {
+  if (romain === '' || !ROMAIN_1_199.test(romain)) return null
+  const valeur: Record<string, number> = { I: 1, V: 5, X: 10, L: 50, C: 100 }
+  let total = 0
+  for (let i = 0; i < romain.length; i++) {
+    const v = valeur[romain[i]]
+    total += i + 1 < romain.length && v < valeur[romain[i + 1]] ? -v : v
+  }
+  return total
+}
+
+// Mot de titre + espace (y compris insécable) + chiffre romain entier. Lettres de mot : bornes Unicode.
+const TITRE_ROMAIN = /(?<![\p{L}\p{N}])((?:chapitre|livre|tome|partie|acte|sc[eè]ne|volume|section|canto)[ \u00A0\u202F]+)([IVXLC]+)(?![\p{L}\p{N}])/giu
+// Marque protégée : zone d'usage privé, ni lettre ni chiffre, donc jamais reprise par une entrée du dictionnaire.
+const MARQUE = '\uE000'
+const BASE_INDEX = 0xe100
+
+/**
+ * Texte pour la voix : mots entiers, sensible à la casse, entrées longues d'abord, remplacement littéral.
+ * Ensuite seulement, « Chapitre I », « Livre II »… passent en chiffres arabes ; ce que le dictionnaire
+ * de l'enseignant a écrit est protégé et n'est pas retraité.
+ */
 export function pourLaVoix(texte: string, dico: EntreePrononciation[]): string {
+  const dits: string[] = []
   let t = texte
   for (const { ecrit, dit } of [...dico].sort((a, b) => b.ecrit.length - a.ecrit.length)) {
     if (ecrit === '') continue
-    t = t.replace(motEntierRegex(ecrit, 'gu'), () => dit)
+    t = t.replace(motEntierRegex(ecrit, 'gu'), () => {
+      dits.push(dit)
+      return MARQUE + String.fromCharCode(BASE_INDEX + dits.length - 1)
+    })
   }
-  return t
+  t = t.replace(TITRE_ROMAIN, (tout, mot: string, romain: string) => {
+    const n = romainVersEntier(romain)
+    return n === null ? tout : `${mot}${n}`
+  })
+  return dits.length === 0 ? t : t.replace(/\uE000([\uE100-\uF8FF])/g, (_, c: string) => dits[c.charCodeAt(0) - BASE_INDEX])
 }
 
 const ROMAIN = /^[IVXLCDM]{2,}$/
