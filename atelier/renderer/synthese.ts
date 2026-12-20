@@ -30,6 +30,8 @@ export async function synthetiserLivre(o: {
   signal: AbortSignal
   progression(f: { chapitre: number; phrases: number; total: number }): void
   encoder?: EncodeurMp3
+  /** Appelée (et attendue) après chaque chapitre terminé, avec le projet accumulé : sert à sauver la reprise au fur et à mesure. Un échec devient une ErreurSynthese. */
+  apresChapitre?(projet: ProjetEpub): void | Promise<void>
 }): Promise<ProjetEpub> {
   const encoder = o.encoder ?? encoderMp3
   const chapitres = o.projet.livre.chapitres
@@ -59,6 +61,7 @@ export async function synthetiserLivre(o: {
       const mp3 = encoder(pcm)
       await o.api.ecrireAudioChapitre(o.dossier, i, mp3)
       projet = appliquerAudio(projet, i, bornes)
+      await o.apresChapitre?.(projet)
     } catch (e) {
       const cause = e instanceof Error ? e.message : String(e)
       throw new ErreurSynthese(`Chapitre ${i + 1} (${c.titre}) : ${cause}`, projet, i + 1)

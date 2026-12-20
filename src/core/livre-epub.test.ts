@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DUREE_MUETTE } from './audio-chapitre'
 import type { EpubLu } from './epub'
 import { validerLivre } from './format'
-import { appliquerAudio, construireLivreEpub, corrigerPhrase, RETARD_MP3_S } from './livre-epub'
+import { appliquerAudio, construireLivreEpub, corrigerPhrase, RETARD_MP3_S, VOIX_PAR_DEFAUT, voixDecrite } from './livre-epub'
 
 const epub = (): EpubLu => ({
   id: 'urn:x', titre: 'Le Loup', auteur: 'A. Auteur', langue: 'fr', avertissements: [],
@@ -46,6 +46,39 @@ describe('construireLivreEpub', () => {
     }
     expect(p.voixAJour).toEqual({ c1: false, c2: false })
     expect(p.livre.chapitres[0].phrases[0].type).toBe('titre')
+  })
+})
+
+describe('construireLivreEpub — chapitres exclus', () => {
+  it('retire les chapitres exclus avant de numéroter : ids, audios et voixAJour restent contigus', () => {
+    const p = construireLivreEpub(epub(), 'v', new Set(['a']))
+    expect(p.livre.chapitres.map((c) => c.id)).toEqual(['c1'])
+    expect(p.livre.chapitres[0].titre).toBe('Deux')
+    expect(p.livre.audios).toEqual(['audio/chapitre-001.mp3'])
+    expect(p.livre.chapitres[0].phrases.every((ph) => ph.audio === 0)).toBe(true)
+    expect(p.livre.chapitres[0].phrases[0].id).toBe('c1-p0001')
+    expect(p.voixAJour).toEqual({ c1: false })
+    expect(() => validerLivre(p.livre)).not.toThrow()
+  })
+  it('accepte un tableau ; le projet garde l’EPUB lu en entier', () => {
+    const e = epub()
+    const p = construireLivreEpub(e, 'v', ['c'])
+    expect(p.livre.chapitres.map((c) => c.titre)).toEqual(['Un'])
+    expect(p.epub.chapitres.map((c) => c.id)).toEqual(['a', 'b', 'c'])
+  })
+  it('sans exclusion, rien ne change', () => {
+    expect(construireLivreEpub(epub(), 'v', new Set()).livre).toEqual(construireLivreEpub(epub(), 'v').livre)
+  })
+})
+
+describe('voixDecrite', () => {
+  it('nomme le modèle réglé et le locuteur', () => {
+    expect(voixDecrite({ modele: '/voix/fr_FR-siwis-medium.onnx', locuteur: 1 })).toBe('fr_FR-siwis-medium (locuteur 1)')
+    expect(voixDecrite({ modele: 'C:\\voix\\fr_FR-upmc-medium.ONNX', locuteur: 0 })).toBe('fr_FR-upmc-medium (locuteur 0)')
+  })
+  it('sans modèle connu : la voix par défaut', () => {
+    expect(voixDecrite(null)).toBe(VOIX_PAR_DEFAUT)
+    expect(voixDecrite({ modele: null, locuteur: 0 })).toBe(VOIX_PAR_DEFAUT)
   })
 })
 

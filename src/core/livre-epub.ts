@@ -10,9 +10,27 @@ export const RETARD_MP3_S = 1105 / 22050
 
 const rang = (n: number) => String(n).padStart(4, '0')
 
-export function construireLivreEpub(epub: EpubLu, voix: string): ProjetEpub {
+export const VOIX_PAR_DEFAUT = 'fr_FR-upmc-medium'
+
+/** Nom court d'un modèle Piper : le fichier sans dossier ni extension .onnx. */
+export const nomDuModele = (modele: string | null | undefined): string | null =>
+  modele?.split(/[\\/]/).pop()?.replace(/\.onnx$/i, '') || null
+
+/** Description de la voix inscrite dans le projet et dans le livre exporté ; une seule source pour l'accueil et l'écran Voix. */
+export function voixDecrite(r: { modele: string | null; locuteur: number } | null): string {
+  const m = nomDuModele(r?.modele)
+  return m ? `${m} (locuteur ${r?.locuteur ?? 0})` : VOIX_PAR_DEFAUT
+}
+
+/**
+ * `exclus` : identifiants (EpubLu.chapitres[].id) des chapitres que l'enseignant ne veut pas lire à voix haute.
+ * Ils sont retirés avant tout calcul d'indice : ids c1.., audios et voixAJour restent contigus. `epub` reste entier dans le projet.
+ */
+export function construireLivreEpub(epub: EpubLu, voix: string, exclus: ReadonlySet<string> | readonly string[] = []): ProjetEpub {
+  const ecartes = exclus instanceof Set ? exclus : new Set(exclus)
   const chapitres: Chapitre[] = []
   for (const c of epub.chapitres) {
+    if (ecartes.has(c.id)) continue
     const brutes = decouperChapitre(c.blocs)
     if (brutes.length === 0) continue // un chapitre sans phrase n'a ni audio ni place dans le livre
     const i = chapitres.length

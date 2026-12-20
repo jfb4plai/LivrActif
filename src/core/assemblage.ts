@@ -18,6 +18,13 @@ export interface ProjetDaisy {
   dossierSource?: string
 }
 
+/** Réglage de voix avec lequel l'audio du livre a été fabriqué. */
+export interface ReglageVoix {
+  modele: string
+  locuteur: number
+  vitesse: number
+}
+
 export interface ProjetEpub {
   kind: 'epub'
   epub: EpubLu
@@ -25,7 +32,10 @@ export interface ProjetEpub {
   prononciation: EntreePrononciation[]
   /** Par identifiant de chapitre : vrai si l'audio du chapitre correspond au texte actuel. */
   voixAJour: Record<string, boolean>
+  /** Description de la voix (nom du modèle et locuteur), inscrite dans le livre exporté. */
   voix: string
+  /** Réglage de la dernière fabrication ; absent dans un projet plus ancien (réglage inconnu). */
+  reglageVoix?: ReglageVoix
   dossierSource?: string
 }
 

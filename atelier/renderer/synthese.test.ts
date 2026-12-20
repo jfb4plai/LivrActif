@@ -194,4 +194,39 @@ describe('synthetiserLivre', () => {
     for (const ph of r.livre.chapitres[0].phrases) expect(ph.fin).toBeGreaterThan(ph.debut)
     expect(r.voixAJour.c1).toBe(true)
   })
+
+  describe('apresChapitre', () => {
+    it('est appelé une fois par chapitre traité avec le projet accumulé, pas pour les chapitres sautés', async () => {
+      const { api } = fauxApi()
+      const p = trois()
+      const vus: string[][] = []
+      const apresChapitre = vi.fn((q: ProjetEpub) => { vus.push(Object.entries(q.voixAJour).filter(([, v]) => v).map(([k]) => k)) })
+      await synthetiserLivre({ ...base, api, projet: p, signal: new AbortController().signal, apresChapitre })
+      expect(vus).toEqual([['c1'], ['c1', 'c2'], ['c1', 'c2', 'c3']])
+      apresChapitre.mockClear()
+      // Reprise : tout est à jour et sur disque, aucun chapitre traité.
+      const fini = await synthetiserLivre({ ...base, api, projet: p, signal: new AbortController().signal })
+      await synthetiserLivre({ ...base, api, projet: fini, signal: new AbortController().signal, apresChapitre })
+      expect(apresChapitre).not.toHaveBeenCalled()
+    })
+
+    it('un chapitre déjà fait est sauté : seul le chapitre refait déclenche le rappel', async () => {
+      const { api } = fauxApi()
+      const fini = await synthetiserLivre({ ...base, api, projet: trois(), signal: new AbortController().signal })
+      const apresChapitre = vi.fn()
+      await synthetiserLivre({ ...base, api, projet: { ...fini, voixAJour: { ...fini.voixAJour, c2: false } }, signal: new AbortController().signal, apresChapitre })
+      expect(apresChapitre).toHaveBeenCalledTimes(1)
+      expect((apresChapitre.mock.calls[0][0] as ProjetEpub).voixAJour.c2).toBe(true)
+    })
+
+    it('un rappel qui échoue donne une ErreurSynthese qui garde le projet accumulé', async () => {
+      const { api } = fauxApi()
+      const apresChapitre = vi.fn(async (q: ProjetEpub) => { if (q.voixAJour.c2) throw new Error('disque plein') })
+      const e = await synthetiserLivre({ ...base, api, projet: trois(), signal: new AbortController().signal, apresChapitre }).catch((x) => x)
+      expect(e).toBeInstanceOf(ErreurSynthese)
+      expect(e.message).toContain('Chapitre 2')
+      expect(e.message).toContain('disque plein')
+      expect((e as ErreurSynthese).projet.voixAJour).toEqual({ c1: true, c2: true, c3: false })
+    })
+  })
 })
