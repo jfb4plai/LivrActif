@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest'
+import { lirePrononciation, motsAVerifier, pourLaVoix } from './prononciation'
+
+describe('lirePrononciation', () => {
+  it('lit deux entrées séparées par ;', () => {
+    expect(lirePrononciation('XIVe;quatorzième\nONU;o n u')).toEqual([
+      { ecrit: 'XIVe', dit: 'quatorzième' },
+      { ecrit: 'ONU', dit: 'o n u' },
+    ])
+  })
+  it('ignore en-tête, lignes vides et écrit vide', () => {
+    expect(lirePrononciation('ecrit;dit\r\n\r\n;rien\r\nSNCF;s n c f\r\n')).toEqual([{ ecrit: 'SNCF', dit: 's n c f' }])
+  })
+  it('gère les guillemets CSV', () => {
+    expect(lirePrononciation('"a;b";"dit ""x"""')).toEqual([{ ecrit: 'a;b', dit: 'dit "x"' }])
+  })
+})
+
+describe('pourLaVoix', () => {
+  it('remplace un mot entier', () => {
+    expect(pourLaVoix('Louis XIV est né en 1638.', [{ ecrit: 'XIV', dit: 'quatorze' }])).toBe('Louis quatorze est né en 1638.')
+  })
+  it('ne touche pas Loup avec Lou', () => {
+    expect(pourLaVoix('Loup et Lou', [{ ecrit: 'Lou', dit: 'Lou-i' }])).toBe('Loup et Lou-i')
+  })
+  it('prend . et ( littéralement', () => {
+    expect(pourLaVoix('M. Dupont (dir.) a dit', [{ ecrit: 'M.', dit: 'monsieur' }, { ecrit: '(dir.)', dit: 'directeur' }])).toBe(
+      'monsieur Dupont directeur a dit',
+    )
+  })
+  it('est sensible à la casse', () => {
+    expect(pourLaVoix('XIV xiv', [{ ecrit: 'XIV', dit: 'quatorze' }])).toBe('quatorze xiv')
+  })
+  it('insère dit littéralement ($&)', () => {
+    expect(pourLaVoix('a XIV', [{ ecrit: 'XIV', dit: '$& $1' }])).toBe('a $& $1')
+  })
+  it('applique les entrées longues d’abord', () => {
+    expect(pourLaVoix('XIVe', [{ ecrit: 'XIV', dit: 'quatorze' }, { ecrit: 'XIVe', dit: 'quatorzième' }])).toBe('quatorzième')
+  })
+  it('ne modifie pas l’entrée', () => {
+    const t = 'Louis XIV'
+    pourLaVoix(t, [{ ecrit: 'XIV', dit: 'quatorze' }])
+    expect(t).toBe('Louis XIV')
+  })
+})
+
+describe('motsAVerifier', () => {
+  it('classe XIVe avant 3 et ignore les mots courants', () => {
+    const r = motsAVerifier(['Le XIVe siècle', 'Le XIVe encore', 'Il a 3 chats'])
+    const mots = r.map((x) => x.mot)
+    expect(mots.indexOf('XIVe')).toBeLessThan(mots.indexOf('3'))
+    expect(r.find((x) => x.mot === 'XIVe')).toMatchObject({ occurrences: 2, raison: 'ordinal', exemple: 'Le XIVe siècle' })
+    expect(mots).not.toContain('Le')
+    expect(mots).not.toContain('Il')
+  })
+  it('détecte chiffre romain, sigle, majuscules, ordinal arabe, nombres', () => {
+    const r = motsAVerifier(['Louis XIV, l’ONU et la SNCF.', 'Le 1er mai, 2e, 3ème.', 'Coût : 12,5 € ou 50 % de 1 000.', 'ATTENTION danger', 'OK'])
+    const raison = (m: string) => r.find((x) => x.mot === m)?.raison
+    expect(raison('XIV')).toBe('chiffre_romain')
+    expect(raison('ONU')).toBe('sigle')
+    expect(raison('SNCF')).toBe('sigle')
+    expect(raison('1er')).toBe('ordinal')
+    expect(raison('2e')).toBe('ordinal')
+    expect(raison('3ème')).toBe('ordinal')
+    expect(raison('12,5')).toBe('nombre')
+    expect(raison('50')).toBe('nombre')
+    expect(raison('ATTENTION')).toBe('majuscules')
+    expect(raison('OK')).toBe('sigle')
+  })
+  it('ignore I, V, X seuls et les mots ordinaires', () => {
+    const r = motsAVerifier(['I V X Chapitre Il Le'])
+    expect(r).toEqual([])
+  })
+  it('ne modifie pas les textes', () => {
+    const t = ['Le XIVe']
+    const copie = [...t]
+    motsAVerifier(t)
+    expect(t).toEqual(copie)
+  })
+})
