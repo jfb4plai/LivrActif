@@ -40,6 +40,11 @@ describe('assemblerChapitre', () => {
     expect(pcm.echantillons.slice(Math.round(bornes[1].debut * 16000), Math.round(bornes[1].fin * 16000)).every((v) => v === 0)).toBe(true)
   })
 
+  it('un clip vide (0 échantillon) compte comme muet', () => {
+    const { bornes } = assemblerChapitre([{ pcm: clip(1), para: 0 }, { pcm: { echantillons: new Float32Array(0), frequence: 16000 }, para: 0 }])
+    expect(bornes[1].fin - bornes[1].debut).toBeCloseTo(0.3, 9)
+  })
+
   it('refuse des fréquences différentes', () => {
     expect(() => assemblerChapitre([{ pcm: clip(1, 16000), para: 0 }, { pcm: clip(1, 22050), para: 0 }])).toThrow(/fréquence/i)
   })

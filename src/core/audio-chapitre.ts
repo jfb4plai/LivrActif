@@ -1,6 +1,6 @@
 // Assemblage de l'audio d'un chapitre (clips + pauses) et encodage MP3. Aucune E/S.
 import type { Pcm } from './audio-clip'
-import lameSource from 'lamejs/lame.all.js?raw'
+import lamejs from './vendor/lame.all.js'
 
 export const PAUSE_PHRASE = 0.35
 export const PAUSE_PARAGRAPHE = 0.8
@@ -24,7 +24,9 @@ export function assemblerChapitre(
   const frequence = frequences.size === 1 ? [...frequences][0] : frequenceParDefaut
 
   const muet = Math.round(DUREE_MUETTE * frequence)
-  const longueur = (c: ClipChapitre) => (c.pcm ? c.pcm.echantillons.length : muet)
+  // Un clip absent ou vide (0 échantillon) compte comme une phrase muette.
+  const plein = (c: ClipChapitre) => (c.pcm && c.pcm.echantillons.length > 0 ? c.pcm : null)
+  const longueur = (c: ClipChapitre) => plein(c)?.echantillons.length ?? muet
   const pause = (i: number) =>
     Math.round((clips[i].para === clips[i - 1].para ? PAUSE_PHRASE : PAUSE_PARAGRAPHE) * frequence)
 
@@ -39,22 +41,11 @@ export function assemblerChapitre(
 
   const echantillons = new Float32Array(total)
   clips.forEach((c, i) => {
-    if (c.pcm) echantillons.set(c.pcm.echantillons, debuts[i])
+    const p = plein(c)
+    if (p) echantillons.set(p.echantillons, debuts[i])
   })
   const bornes = clips.map((c, i) => ({ debut: debuts[i] / frequence, fin: (debuts[i] + longueur(c)) / frequence }))
   return { pcm: { echantillons, frequence }, bornes }
-}
-
-// L'entrée npm de lamejs plante (MPEGMode non défini) : on évalue le bundle lame.all.js, une seule fois.
-type Mp3EncoderLame = {
-  encodeBuffer(pcm: Int16Array): Int8Array
-  flush(): Int8Array
-}
-type LameJs = { Mp3Encoder: new (canaux: number, frequence: number, kbps: number) => Mp3EncoderLame }
-let lame: LameJs | undefined
-function chargerLame(): LameJs {
-  lame ??= new Function(`${lameSource}; return lamejs`)() as LameJs
-  return lame
 }
 
 const FREQUENCES_MP3 = [8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000]
@@ -63,19 +54,29 @@ export function encoderMp3(pcm: Pcm): Uint8Array {
   if (!FREQUENCES_MP3.includes(pcm.frequence)) {
     throw new Error(`Fréquence d'échantillonnage non gérée pour le MP3 : ${pcm.frequence} Hz.`)
   }
-  const entiers = new Int16Array(pcm.echantillons.length)
-  for (let i = 0; i < entiers.length; i++) {
-    const v = Math.max(-1, Math.min(1, pcm.echantillons[i]))
-    entiers[i] = Math.round(v < 0 ? v * 0x8000 : v * 0x7fff)
+  let encodeur
+  try {
+    encodeur = new lamejs.Mp3Encoder(1, pcm.frequence, DEBIT_MP3_KBPS)
+  } catch (e) {
+    throw new Error(`Encodeur MP3 indisponible : ${e instanceof Error ? e.message : String(e)}`)
   }
-  const encodeur = new (chargerLame().Mp3Encoder)(1, pcm.frequence, DEBIT_MP3_KBPS)
   const morceaux: Uint8Array[] = []
   const ajouter = (m: Int8Array) => {
     if (m.length) morceaux.push(new Uint8Array(m.buffer, m.byteOffset, m.length))
   }
-  for (let i = 0; i < entiers.length; i += 1152) ajouter(encodeur.encodeBuffer(entiers.subarray(i, i + 1152)))
+  // Conversion par blocs de 1152 dans un tampon réutilisé (lamejs copie ce qu'il garde).
+  const bloc = new Int16Array(1152)
+  const n = pcm.echantillons.length
+  for (let i = 0; i < n; i += 1152) {
+    const m = Math.min(1152, n - i)
+    for (let j = 0; j < m; j++) {
+      const v = Math.max(-1, Math.min(1, pcm.echantillons[i + j]))
+      bloc[j] = Math.round(v < 0 ? v * 0x8000 : v * 0x7fff)
+    }
+    ajouter(encodeur.encodeBuffer(bloc.subarray(0, m)))
+  }
   ajouter(encodeur.flush())
-  const sortie = new Uint8Array(morceaux.reduce((n, m) => n + m.length, 0))
+  const sortie = new Uint8Array(morceaux.reduce((t, m) => t + m.length, 0))
   let o = 0
   for (const m of morceaux) { sortie.set(m, o); o += m.length }
   return sortie
