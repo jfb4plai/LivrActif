@@ -76,6 +76,17 @@ describe('mode d’emploi de l’atelier', () => {
   describe('section EPUB et voix Piper', () => {
     const epub = () => doc.getElementById('epub')!.textContent!.replace(/\s+/g, ' ')
 
+    it('explique l’option « nombres à la belge » : défaut, exemples, limites', () => {
+      expect(epub()).toContain('Lire les nombres à la belge')
+      expect(epub()).toMatch(/cochée par défaut pour un nouveau projet/)
+      expect(epub()).toMatch(/1975.*mille neuf cent septante-cinq/)
+      expect(epub()).toMatch(/ne change pas : les décimaux.*les ordinaux/)
+    })
+
+    it('dit que « wagon » est lu « ouagon »', () => {
+      expect(epub()).toMatch(/« wagon ».*« ouagon »/)
+    })
+
     it('est dans le sommaire et ses sous-titres existent', () => {
       expect(doc.querySelector('nav a[href="#epub"]')).not.toBeNull()
       const titres = [...doc.querySelectorAll('#epub h3')].map((h) => h.textContent!)

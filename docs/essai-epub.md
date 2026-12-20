@@ -51,6 +51,7 @@ Choisis parmi les premiers résultats du détecteur ; lectures plausibles écrit
 - Le fichier de Gutenberg commence par quatre « chapitres » qui ne sont pas le roman : en-tête et licence en anglais (« *** START OF THE PROJECT GUTENBERG EBOOK »), page de titre, préface de l'éditeur. Lors de l'essai, l'atelier les gardait tels quels et aucun bouton ne permettait de les retirer. **Corrigé depuis** : à l'ouverture d'un EPUB, l'écran Accueil liste les chapitres avec une case « Inclure dans la voix » (cochée par défaut) ; décocher un chapitre l'écarte avant la création du projet. Reste impossible : retirer une partie d'un chapitre.
 - Les notes de bas de page sont du texte courant avec leur appel : 4 phrases sur 96 commencent par « [1] », « [2] » dans les trois chapitres. La voix les lira (retirer une partie d'un chapitre reste impossible).
 - Les chiffres romains seuls d'une lettre dans un titre (« CHAPITRE I. ») ne sont pas proposés par le détecteur (règle voulue : « I » seul est trop ambigu) ; Piper les dit comme il peut. À écouter.
+- Nombres à la belge (septante, nonante) : option de l'écran Voix, cochée par défaut pour un nouveau projet ; non écoutée à ce jour (aucune oreille humaine), accent de la voix de France conservé.
 - Les mots anglais de l'en-tête sont signalés comme sigles (« OF », « THE », « YOU ») : faux positifs, attendus sur ce genre de texte.
 
 ## Retard du décodeur MP3 dans Chromium
