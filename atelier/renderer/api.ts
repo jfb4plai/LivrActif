@@ -11,6 +11,14 @@ export interface ApiAtelier {
   /** Handy trouvé (réglage de l'enseignant ou emplacement habituel) et les emplacements essayés. */
   handy(): Promise<{ chemin: string | null; essais: string[] }>
   definirHandy(chemin: string): Promise<void>
+  /** Piper trouvé (réglage ou emplacement habituel), sa voix, le locuteur et les emplacements essayés. */
+  piper(): Promise<{ programme: string | null; modele: string | null; locuteur: number; essais: string[] }>
+  definirPiper(programme: string, modele: string, locuteur: number): Promise<void>
+  /** Un WAV par phrase, dans l'ordre. Le programme, la voix et le locuteur viennent du réglage. */
+  synthetiserChapitre(textes: string[], vitesse: number): Promise<Uint8Array[]>
+  /** Écrit audio/chapitre-NNN.mp3 (NNN = chapitre + 1) dans le dossier du projet, sans jamais laisser de fichier à moitié écrit. */
+  ecrireAudioChapitre(dossier: string, chapitre: number, mp3: Uint8Array): Promise<void>
+  lireAudioChapitre(dossier: string, chapitre: number): Promise<Uint8Array | null>
   transcrire(wav: string, moteur: Moteur): Promise<string>
   ecrireWav(octets: Uint8Array): Promise<string>
   projets(): Promise<{ id: string; titre: string; dossier: string }[]>

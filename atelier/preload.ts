@@ -10,6 +10,14 @@ const api: ApiAtelier = {
   existe: (c) => appeler('fs:existe', c),
   handy: () => appeler('handy:trouver'),
   definirHandy: (c) => appeler('handy:definir', c),
+  piper: () => appeler('piper:trouver'),
+  definirPiper: (p, m, l) => appeler('piper:definir', p, m, l),
+  synthetiserChapitre: async (t, v) => (await appeler<Uint8Array[]>('piper:synthetiser', t, v)).map((o) => new Uint8Array(o)),
+  ecrireAudioChapitre: (d, c, m) => appeler('piper:ecrire-audio', d, c, m),
+  lireAudioChapitre: async (d, c) => {
+    const o = await appeler<Uint8Array | null>('piper:lire-audio', d, c)
+    return o ? new Uint8Array(o) : null
+  },
   transcrire: (wav, moteur) => appeler('handy:transcrire', wav, moteur),
   ecrireWav: (o) => appeler('handy:ecrire-wav', o),
   projets: () => appeler('projet:liste'),

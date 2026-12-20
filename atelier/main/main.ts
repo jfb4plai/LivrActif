@@ -7,6 +7,14 @@ import { candidatsHandy, transcrireClip, trouverHandy, type Moteur } from '../..
 import { dossierAMemoriser, dossierSortieSuggere } from './export-dossier'
 import { executerHandy, fichierExiste, globSimple } from './handy-ipc'
 import { idDuProjet, titreDuProjet } from '../../src/core/assemblage'
+import {
+  ecrireAudioChapitreMain,
+  lireAudioChapitreMain,
+  lireReglagesPiper,
+  memoriserPiper,
+  synthetiserChapitreMain,
+  trouverPiperConfigure,
+} from './piper-ipc'
 import { dossierProjet, journalFichier, lireProjet, sauverProjet } from './projet'
 
 const URL_DEV = process.env.ATELIER_DEV_URL
@@ -16,7 +24,7 @@ const DELAI_HANDY_MS = 60_000
 const racineProjets = () => join(app.getPath('userData'), 'projets')
 const fichierReglages = () => join(app.getPath('userData'), 'reglages.json')
 
-async function lireReglages(): Promise<{ handy?: string; sources?: string[]; dernierDossierExport?: string }> {
+async function lireReglages(): Promise<{ handy?: string; piper?: { programme: string; modele: string; locuteur: number }; sources?: string[]; dernierDossierExport?: string }> {
   try {
     return JSON.parse(await readFile(fichierReglages(), 'utf8'))
   } catch {
@@ -113,6 +121,18 @@ function brancherPont() {
     const chemin = await trouverHandy(essais, fichierExiste)
     return transcrireClip({ handy: chemin ?? essais[0] ?? 'handy', wav, moteur, executer: executerHandy, delaiMs: DELAI_HANDY_MS })
   })
+
+  ipcMain.handle('piper:trouver', async () =>
+    trouverPiperConfigure(await lireReglagesPiper(fichierReglages()), process.platform === 'win32' ? 'win32' : 'darwin', process.env, fichierExiste),
+  )
+  ipcMain.handle('piper:definir', (_e, programme: string, modele: string, locuteur: number) =>
+    memoriserPiper(fichierReglages(), programme, modele, locuteur),
+  )
+  ipcMain.handle('piper:synthetiser', async (_e, textes: string[], vitesse: number) =>
+    synthetiserChapitreMain({ piper: (await lireReglagesPiper(fichierReglages())).piper, textes, vitesse }),
+  )
+  ipcMain.handle('piper:ecrire-audio', (_e, d: string, chapitre: number, mp3: Uint8Array) => ecrireAudioChapitreMain(verifier, d, chapitre, mp3))
+  ipcMain.handle('piper:lire-audio', (_e, d: string, chapitre: number) => lireAudioChapitreMain(verifier, d, chapitre))
 
   ipcMain.handle('projet:dossier', async (_e, id: string) => {
     const d = dossierProjet(racineProjets(), id)
