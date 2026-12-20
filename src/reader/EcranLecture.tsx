@@ -137,12 +137,12 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
     l.lire(index)
   }
 
-  /** Ouvre le réglage trouvé par la recherche, ou l'aide de l'appareil. La vitesse vit dans la barre audio. */
+  /** Ouvre le réglage trouvé par la recherche, ou l'aide de l'appareil. La vitesse vit dans le Menu. */
   function ouvrirReglage(cible: string) {
     if (cible === 'aide-appareil') {
       setPanneau('aide')
     } else if (cible === 'vitesse') {
-      setPanneau(null)
+      setPanneau('menu')
       setTimeout(() => document.getElementById('vitesse')?.focus(), 0)
     } else {
       setCibleReglage(cible)
@@ -234,16 +234,14 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
 
       <BarreAudio
         etat={l.etat}
-        vitesse={l.vitesse}
         onLecture={() => l.lire(l.phraseCourante)}
         onPause={l.pause}
         onPrecedente={l.precedente}
         onSuivante={l.suivante}
-        onVitesse={l.fixerVitesse}
         onMenu={() => setPanneau('menu')}
       />
       {panneau === 'menu' && (
-        <MenuLecture phraseDisponible={phrases.length > 0} onChoisir={choisirAcces} onFermer={() => setPanneau(null)} />
+        <MenuLecture phraseDisponible={phrases.length > 0} vitesse={l.vitesse} onVitesse={l.fixerVitesse} onChoisir={choisirAcces} onFermer={() => setPanneau(null)} />
       )}
       {panneau === 'reglages' && (
         <PanneauReglages reglages={reglages} onChange={changerReglages} onFermer={() => setPanneau(null)} cible={cibleReglage} onAide={() => setPanneau('aide')} />

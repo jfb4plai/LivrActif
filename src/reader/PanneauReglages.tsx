@@ -202,7 +202,7 @@ export function PanneauReglages({ reglages, onChange, onFermer, cible, onAide }:
         <button className="plai-btn-ghost" type="button" onClick={() => onChange({ ...REGLAGES_DEFAUT, vitesse: reglages.vitesse })}>
           Rétablir les réglages d’origine
         </button>
-      <p style={aide}>La vitesse de la voix se règle dans la barre de lecture et n’est pas modifiée.</p>
+      <p style={aide}>La vitesse de la voix se règle dans le Menu de lecture et n’est pas modifiée.</p>
       {onAide && (
         <div style={{ marginTop: '1.25rem' }}>
           <button className="plai-btn-ghost" type="button" onClick={onAide}>Aide de l’appareil</button>

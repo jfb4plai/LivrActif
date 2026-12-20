@@ -50,4 +50,11 @@ describe('mode d’emploi en ligne', () => {
     expect(doc.getElementById('chercher')!.textContent).toMatch(/décochez/i)
     expect(texte).not.toMatch(/bouton\s*Options/)
   })
+
+  it('place la vitesse de la voix dans le Menu, plus dans la barre de lecture', () => {
+    const texte = doc.body.textContent!
+    expect(texte).toMatch(/Menu[^.]*Vitesse|Vitesse[^.]*Menu/)
+    expect(texte).not.toMatch(/sous les boutons/)
+    expect(texte).not.toMatch(/se règle dans la barre de lecture/)
+  })
 })

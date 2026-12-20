@@ -134,15 +134,30 @@ describe('EcranLecture', () => {
     expect(faux.precedente).toHaveBeenCalledTimes(1)
   })
 
-  it('la vitesse se règle de 0.5 à 1.5 avec une valeur affichée et une aide', async () => {
-    const { faux } = await monter()
-    const curseur = screen.getByLabelText('Vitesse')
+  it('la barre du bas ne porte plus le curseur de vitesse : il est dans le Menu', async () => {
+    await monter()
+    expect(screen.queryByLabelText('Vitesse')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Ralentit ou accélère/)).not.toBeInTheDocument()
+  })
+
+  it('la vitesse se règle dans le Menu, de 0.5 à 1.5, avec une valeur affichée et une aide', async () => {
+    const { faux, user } = await monter()
+    await user.click(screen.getByRole('button', { name: 'Menu' }))
+    const curseur = within(screen.getByRole('dialog', { name: 'Menu' })).getByLabelText('Vitesse')
     expect(curseur).toHaveAttribute('min', '0.5')
     expect(curseur).toHaveAttribute('max', '1.5')
     expect(screen.getByText(/Ralentit ou accélère la voix sans la déformer/)).toBeInTheDocument()
     fireEvent.change(curseur, { target: { value: '0.8' } })
     expect(faux.fixerVitesse).toHaveBeenLastCalledWith(0.8)
     expect(screen.getByText(/0,8/)).toBeInTheDocument()
+  })
+
+  it('régler la vitesse dans le Menu ne coupe pas la lecture', async () => {
+    const { faux, user } = await monter()
+    await user.click(screen.getByRole('button', { name: 'Lecture' }))
+    await user.click(screen.getByRole('button', { name: 'Menu' }))
+    fireEvent.change(within(screen.getByRole('dialog', { name: 'Menu' })).getByLabelText('Vitesse'), { target: { value: '1.2' } })
+    expect(faux.pause).not.toHaveBeenCalled()
   })
 
   it('la position est enregistrée à chaque changement de phrase', async () => {
@@ -317,10 +332,11 @@ describe('EcranLecture : recherche de réglages et aide de l’appareil', () => 
     expect(screen.getByRole('dialog', { name: /aide de l.appareil/i })).toBeInTheDocument()
   })
 
-  it('« vitesse » met le focus sur le réglage de la vitesse, dans la barre audio', async () => {
+  it('« vitesse » ouvre le Menu avec le focus sur le curseur de vitesse', async () => {
     const { user } = await chercher('trop vite')
     await user.click(screen.getByRole('button', { name: /régler.*vitesse/i }))
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Recherche' })).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Menu' })).toBeInTheDocument()
     await waitFor(() => expect(document.activeElement?.id).toBe('vitesse'))
   })
 

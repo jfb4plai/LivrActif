@@ -1,4 +1,5 @@
 import { Feuille } from './Feuille'
+import { LIMITES } from './reglages'
 
 export type AccesMenu = 'chapitres' | 'recherche' | 'notes' | 'phrase' | 'reglages'
 
@@ -11,9 +12,32 @@ const accès: { cle: AccesMenu; nom: string; aide: string }[] = [
 ]
 
 /** Menu de lecture : grands boutons nommés, dans la zone du pouce (feuille en bas d'écran). */
-export function MenuLecture({ phraseDisponible, onChoisir, onFermer }: { phraseDisponible: boolean; onChoisir(a: AccesMenu): void; onFermer(): void }) {
+export function MenuLecture({ phraseDisponible, vitesse, onVitesse, onChoisir, onFermer }: {
+  phraseDisponible: boolean
+  vitesse: number
+  onVitesse(v: number): void
+  onChoisir(a: AccesMenu): void
+  onFermer(): void
+}) {
   return (
-    <Feuille titre="Menu" onFermer={onFermer} hauteur="75vh">
+    <Feuille titre="Menu" onFermer={onFermer} hauteur="85vh">
+      <div style={{ marginBottom: 16 }}>
+        <label htmlFor="vitesse" className="plai-label">
+          Vitesse : <strong>{vitesse.toLocaleString('fr-BE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}×</strong>
+        </label>
+        <input
+          id="vitesse"
+          type="range"
+          min={LIMITES.vitesse.min}
+          max={LIMITES.vitesse.max}
+          step={LIMITES.vitesse.pas}
+          value={vitesse}
+          onChange={(e) => onVitesse(Number(e.target.value))}
+          style={{ width: '100%', minHeight: 44 }}
+          aria-label="Vitesse"
+        />
+        <p style={{ color: 'var(--text2)', fontSize: 16 }}>Ralentit ou accélère la voix sans la déformer.</p>
+      </div>
       <ul style={{ listStyle: 'none', display: 'grid', gap: 10 }}>
         {accès.map((a) => (
           <li key={a.cle}>

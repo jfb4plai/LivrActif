@@ -1,20 +1,17 @@
-import { LIMITES } from './reglages'
 import type { EtatLecteur } from './lecteur-audio'
 
 interface Props {
   etat: EtatLecteur
-  vitesse: number
   onLecture(): void
   onPause(): void
   onPrecedente(): void
   onSuivante(): void
-  onVitesse(v: number): void
   onMenu(): void
 }
 
 const cible = { minHeight: 48, minWidth: 48 } as const
 
-export function BarreAudio({ etat, vitesse, onLecture, onPause, onPrecedente, onSuivante, onVitesse, onMenu }: Props) {
+export function BarreAudio({ etat, onLecture, onPause, onPrecedente, onSuivante, onMenu }: Props) {
   const enLecture = etat === 'lecture'
   return (
     <div
@@ -27,23 +24,6 @@ export function BarreAudio({ etat, vitesse, onLecture, onPause, onPrecedente, on
         </button>
         <button className="plai-btn-ghost" type="button" style={cible} onClick={onSuivante}>Phrase suivante</button>
         <button className="plai-btn-ghost" type="button" style={cible} onClick={onMenu}>Menu</button>
-      </div>
-      <div style={{ marginTop: 10, maxWidth: 420, marginInline: 'auto' }}>
-        <label htmlFor="vitesse" className="plai-label">
-          Vitesse : <strong>{vitesse.toLocaleString('fr-BE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}×</strong>
-        </label>
-        <input
-          id="vitesse"
-          type="range"
-          min={LIMITES.vitesse.min}
-          max={LIMITES.vitesse.max}
-          step={LIMITES.vitesse.pas}
-          value={vitesse}
-          onChange={(e) => onVitesse(Number(e.target.value))}
-          style={{ width: '100%', minHeight: 44 }}
-          aria-label="Vitesse"
-        />
-        <p style={{ color: 'var(--text2)', fontSize: 16 }}>Ralentit ou accélère la voix sans la déformer.</p>
       </div>
     </div>
   )
