@@ -18,3 +18,19 @@ export function jouerClip(octetsMp3: Uint8Array, debut: number, fin: number): { 
   })
   return { arreter }
 }
+
+/** Joue un WAV en mémoire jusqu'au bout ; l'adresse temporaire est libérée à la fin ou à l'arrêt. */
+export function jouerWav(wav: Uint8Array): { arreter(): void } {
+  const url = URL.createObjectURL(new Blob([wav as BlobPart], { type: 'audio/wav' }))
+  const audio = new Audio(url)
+  let fini = false
+  const arreter = () => {
+    if (fini) return
+    fini = true
+    audio.pause()
+    URL.revokeObjectURL(url)
+  }
+  audio.addEventListener('ended', arreter)
+  void audio.play()
+  return { arreter }
+}

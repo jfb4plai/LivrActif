@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lirePrononciation, motsAVerifier, pourLaVoix } from './prononciation'
+import { contientEntree, lirePrononciation, motsAVerifier, pourLaVoix } from './prononciation'
 
 describe('lirePrononciation', () => {
   it('lit deux entrées séparées par ;', () => {
@@ -96,5 +96,15 @@ describe('motsAVerifier', () => {
     const copie = [...t]
     motsAVerifier(t)
     expect(t).toEqual(copie)
+  })
+})
+
+describe('contientEntree', () => {
+  it('mots entiers, sensible à la casse, comme pourLaVoix', () => {
+    expect(contientEntree('Sous Louis XIV, la cour.', 'XIV')).toBe(true)
+    expect(contientEntree('Le XIVe siècle.', 'XIV')).toBe(false)
+    expect(contientEntree('xiv', 'XIV')).toBe(false)
+    expect(contientEntree('a (3.5) b', '3.5')).toBe(true)
+    expect(contientEntree('rien', '')).toBe(false)
   })
 })

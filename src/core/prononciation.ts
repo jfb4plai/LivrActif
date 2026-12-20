@@ -89,3 +89,8 @@ export function motsAVerifier(textes: string[]): MotAVerifier[] {
   }
   return [...trouves.values()].sort((a, b) => b.occurrences - a.occurrences || a.mot.localeCompare(b.mot, 'fr'))
 }
+
+/** Vrai si `pourLaVoix` remplacerait `ecrit` dans ce texte (même correspondance : mot entier, casse respectée). */
+export function contientEntree(texte: string, ecrit: string): boolean {
+  return ecrit !== '' && motEntierRegex(ecrit, 'u').test(texte)
+}

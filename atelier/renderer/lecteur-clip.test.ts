@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { jouerClip } from './lecteur-clip'
+import { jouerClip, jouerWav } from './lecteur-clip'
 
 class FauxAudio {
   static dernier: FauxAudio
@@ -49,5 +49,16 @@ describe('jouerClip', () => {
     lecture.arreter()
     expect(FauxAudio.dernier.pause).toHaveBeenCalled()
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:clip')
+  })
+})
+
+describe('jouerWav', () => {
+  it('joue le WAV puis libère l’adresse à la fin, une seule fois', () => {
+    const j = jouerWav(new Uint8Array([1]))
+    const a = FauxAudio.dernier
+    expect(a.play).toHaveBeenCalled()
+    a.declencher('ended')
+    j.arreter()
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1)
   })
 })
