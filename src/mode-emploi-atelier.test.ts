@@ -105,6 +105,15 @@ describe('mode d’emploi de l’atelier', () => {
       expect(epub()).toMatch(/facultatif/)
     })
 
+    it('explique le choix des chapitres, la voix liée au projet et ce qui reste impossible', () => {
+      expect(epub()).toMatch(/Inclure dans la voix/)
+      expect(epub()).toMatch(/licence, préface, table des matières/)
+      expect(epub()).toMatch(/pas possible de retirer une partie d’un chapitre/)
+      expect(epub()).toMatch(/Refaire tout le livre avec ce réglage/)
+      expect(epub()).toMatch(/saisi deux fois|saisir deux fois/)
+      expect(epub()).not.toMatch(/Relisez le début du livre/)
+    })
+
     it('reprend les crédits des voix et dit que le partage dans les mêmes conditions n’est pas tranché', () => {
       expect(epub()).toMatch(/CC BY-SA 4\.0/)
       expect(epub()).toMatch(/upmc/)

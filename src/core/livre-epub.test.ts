@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DUREE_MUETTE } from './audio-chapitre'
 import type { EpubLu } from './epub'
 import { validerLivre } from './format'
-import { appliquerAudio, construireLivreEpub, corrigerPhrase, RETARD_MP3_S, VOIX_PAR_DEFAUT, voixDecrite } from './livre-epub'
+import { appliquerAudio, construireLivreEpub, corrigerPhrase, resumerChapitresEpub, RETARD_MP3_S, VOIX_PAR_DEFAUT, voixDecrite } from './livre-epub'
 
 const epub = (): EpubLu => ({
   id: 'urn:x', titre: 'Le Loup', auteur: 'A. Auteur', langue: 'fr', avertissements: [],
@@ -68,6 +68,17 @@ describe('construireLivreEpub — chapitres exclus', () => {
   })
   it('sans exclusion, rien ne change', () => {
     expect(construireLivreEpub(epub(), 'v', new Set()).livre).toEqual(construireLivreEpub(epub(), 'v').livre)
+  })
+})
+
+describe('resumerChapitresEpub', () => {
+  it('liste les chapitres qui ont des phrases, avec leur identifiant EPUB, leur nombre de phrases et de caractères', () => {
+    const r = resumerChapitresEpub(epub())
+    expect(r.map((c) => c.id)).toEqual(['a', 'c']) // « Vide » n'a pas de phrase : absent
+    expect(r.map((c) => c.titre)).toEqual(['Un', 'Deux'])
+    const p = construireLivreEpub(epub(), 'v')
+    expect(r.map((c) => c.phrases)).toEqual(p.livre.chapitres.map((c) => c.phrases.length))
+    expect(r.map((c) => c.caracteres)).toEqual(p.livre.chapitres.map((c) => c.phrases.reduce((n, f) => n + f.texte.length, 0)))
   })
 })
 

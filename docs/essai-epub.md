@@ -48,8 +48,8 @@ Choisis parmi les premiers résultats du détecteur ; lectures plausibles écrit
 
 ### Ce que l'essai a montré sur l'EPUB lui-même
 
-- Le fichier de Gutenberg commence par quatre « chapitres » qui ne sont pas le roman : en-tête et licence en anglais (« *** START OF THE PROJECT GUTENBERG EBOOK »), page de titre, préface de l'éditeur. L'atelier les garde tels quels (ils sont dans le livre) ; c'est à l'enseignant de ne pas les faire dire ou de les retirer à la relecture. L'atelier n'a pas, à ce jour, de bouton pour retirer un chapitre (aucun trouvé dans l'écran de relecture) : sur un EPUB de Gutenberg, retirer ces pages du fichier EPUB avant de l'ouvrir, ou accepter qu'elles soient lues. Écart à traiter dans un plan suivant.
-- Les notes de bas de page sont du texte courant avec leur appel : 4 phrases sur 96 commencent par « [1] », « [2] » dans les trois chapitres. La voix les lira.
+- Le fichier de Gutenberg commence par quatre « chapitres » qui ne sont pas le roman : en-tête et licence en anglais (« *** START OF THE PROJECT GUTENBERG EBOOK »), page de titre, préface de l'éditeur. Lors de l'essai, l'atelier les gardait tels quels et aucun bouton ne permettait de les retirer. **Corrigé depuis** : à l'ouverture d'un EPUB, l'écran Accueil liste les chapitres avec une case « Inclure dans la voix » (cochée par défaut) ; décocher un chapitre l'écarte avant la création du projet. Reste impossible : retirer une partie d'un chapitre.
+- Les notes de bas de page sont du texte courant avec leur appel : 4 phrases sur 96 commencent par « [1] », « [2] » dans les trois chapitres. La voix les lira (retirer une partie d'un chapitre reste impossible).
 - Les chiffres romains seuls d'une lettre dans un titre (« CHAPITRE I. ») ne sont pas proposés par le détecteur (règle voulue : « I » seul est trop ambigu) ; Piper les dit comme il peut. À écouter.
 - Les mots anglais de l'en-tête sont signalés comme sigles (« OF », « THE », « YOU ») : faux positifs, attendus sur ce genre de texte.
 

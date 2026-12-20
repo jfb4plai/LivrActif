@@ -184,6 +184,53 @@ describe('EcranAccueil : ouvrir un EPUB', () => {
     expect(JSON.stringify(projet)).not.toContain('UEsDB') // les octets de l'EPUB ne sont pas gardés
   })
 
+  describe('choix des chapitres à lire à voix haute', () => {
+    const casesChapitres = () => screen.getAllByRole('checkbox', { name: /^Inclure dans la voix/ })
+
+    it('chaque chapitre a une case cochée par défaut, avec son titre et son nombre de phrases, et une aide', async () => {
+      await ouvrir(faireApi())
+      const attenduChapitres = attendu().chapitres
+      const cases = casesChapitres()
+      expect(cases).toHaveLength(attenduChapitres)
+      for (const c of cases) {
+        expect(c).toBeChecked()
+        expect(c).toHaveAccessibleName(/ \(\d+ phrases?\)$/)
+      }
+      expect(screen.getByRole('group', { name: /Chapitres à lire à voix haute/ })).toHaveAccessibleDescription(/Décochez ce qui ne doit pas être lu : licence, préface, table des matières/)
+    })
+
+    it('décocher un chapitre l’écarte du résumé et du projet créé, qui reste cohérent', async () => {
+      const api = faireApi()
+      const user = await ouvrir(api)
+      await screen.findByRole('region', { name: 'Résumé du livre' })
+      const total = attendu()
+      const [premiere] = casesChapitres()
+      await user.click(premiere)
+      expect(premiere).not.toBeChecked()
+      const carte = screen.getByRole('region', { name: 'Résumé du livre' })
+      expect(carte).toHaveTextContent(`${total.chapitres - 1} chapitres`)
+      expect(carte).not.toHaveTextContent(`${total.phrases} phrases`)
+      await user.click(screen.getByRole('button', { name: 'Créer le projet' }))
+      await waitFor(() => expect(api.sauverProjet).toHaveBeenCalled())
+      const projet = (api.sauverProjet as ReturnType<typeof vi.fn>).mock.calls[0][1]
+      expect(projet.livre.chapitres).toHaveLength(total.chapitres - 1)
+      expect(projet.livre.chapitres.map((c: { id: string }) => c.id)).toEqual(Array.from({ length: total.chapitres - 1 }, (_, i) => `c${i + 1}`))
+      expect(projet.livre.audios).toHaveLength(total.chapitres - 1)
+      expect(Object.keys(projet.voixAJour)).toHaveLength(total.chapitres - 1)
+    })
+
+    it('aucun chapitre coché : message en français et aucune création', async () => {
+      const api = faireApi()
+      const user = await ouvrir(api)
+      await screen.findByRole('region', { name: 'Résumé du livre' })
+      for (const c of casesChapitres()) await user.click(c)
+      expect(screen.getByRole('alert')).toHaveTextContent('Choisissez au moins un chapitre à lire à voix haute.')
+      await user.click(screen.getByRole('button', { name: 'Créer le projet' }))
+      expect(api.sauverProjet).not.toHaveBeenCalled()
+      expect(screen.getByTestId('sonde')).toHaveTextContent('aucun')
+    })
+  })
+
   it('un EPUB protégé : message de ErreurEpub en alerte, rien de créé', async () => {
     const api = faireApi({ epub: construireMiniEpub({ drm: 'adobe' }) })
     await ouvrir(api)
@@ -236,6 +283,15 @@ describe('EcranAccueil : Piper, selon le type de livre', () => {
     expect(prog).toHaveValue('/opt/piper/bin/piper')
     expect(loc).toHaveValue(1)
     expect(screen.queryByLabelText('Emplacement de Handy')).not.toBeInTheDocument()
+  })
+
+  it('l’aide du modèle et du locuteur ne promet que ce que l’atelier fait', async () => {
+    const user = monter(faireApi())
+    await user.click(screen.getByRole('button', { name: 'Ouvrir un EPUB' }))
+    const modele = await screen.findByLabelText('Chemin du modèle de voix (.onnx)')
+    const loc = screen.getByLabelText('Locuteur (0 = Jessica, 1 = Pierre)')
+    for (const c of [modele, loc]) expect(c).toHaveAccessibleDescription(/l’écran Voix vous proposera de refaire tout le livre/)
+    expect(modele).toHaveAccessibleDescription(/Il décide de la langue et du timbre/)
   })
 
   it('Enregistrer appelle definirPiper avec les valeurs saisies', async () => {

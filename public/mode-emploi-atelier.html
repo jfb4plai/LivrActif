@@ -225,10 +225,10 @@
       <h3 id="epub-ouvrir">Ouvrir un EPUB</h3>
       <ol>
         <li>Sur l’<span class="bouton">Accueil</span>, touchez <span class="bouton">Ouvrir un EPUB</span> et choisissez le fichier <code>.epub</code>.</li>
-        <li>L’atelier annonce le titre, l’auteur, le nombre de chapitres et de phrases, et les avertissements éventuels. Touchez <span class="bouton">Créer le projet</span>. Si ce livre a déjà un projet, <span class="bouton">Reprendre le projet existant</span> conserve tout.</li>
+        <li>L’atelier annonce le titre, l’auteur, le nombre de chapitres et de phrases, et les avertissements éventuels. Sous le résumé, chaque chapitre a une case <strong>Inclure dans la voix</strong>, cochée au départ : <strong>décochez ce qui ne doit pas être lu</strong> (licence, préface, table des matières…). Les chiffres du résumé suivent votre choix. Touchez ensuite <span class="bouton">Créer le projet</span>. Si ce livre a déjà un projet, <span class="bouton">Reprendre le projet existant</span> conserve tout.</li>
       </ol>
       <p class="note"><strong>Un EPUB protégé est refusé.</strong> Si le livre est protégé contre la copie (DRM, par exemple un livre acheté chez un libraire en ligne avec verrou), l’atelier le dit et s’arrête. Il ne cherche jamais à contourner une protection : utilisez un exemplaire sans protection, ou demandez-le à l’éditeur. Un livre composé d’images, ou dont la mise en page est fixe, n’a pas de texte exploitable : l’atelier prévient et n’exporte rien de vide.</p>
-      <p class="note"><strong>Les livres du domaine public ne sont pas toujours « propres ».</strong> Un fichier de Project Gutenberg commence par une page de licence en anglais et une préface ; les notes de bas de page sont lues comme du texte. Relisez le début du livre.</p>
+      <p class="note"><strong>Les livres du domaine public ne sont pas toujours « propres ».</strong> Un fichier de Project Gutenberg commence par une page de licence en anglais et une préface : décochez ces chapitres à l’ouverture. En revanche, <strong>il n’est pas possible de retirer une partie d’un chapitre</strong> : un chapitre coché est lu en entier. Les notes de bas de page et leurs numéros (« [1] ») sont lus comme du texte, et un titre comme « CHAPITRE I. » est dit comme Piper le comprend. Écoutez le début du livre.</p>
 
       <h3 id="epub-piper">Installer Piper et une voix</h3>
       <p>Piper est un programme gratuit de synthèse vocale. Il n’est <strong>pas</strong> fourni avec l’atelier (sa licence, la GPL, l’interdit sans en fournir les sources) : vous l’installez, puis vous indiquez à l’atelier deux chemins, une seule fois.</p>
@@ -255,16 +255,17 @@ export UV_PYTHON_INSTALL_DIR=~/livractif-piper/python UV_CACHE_DIR=~/livractif-p
       <p>La voix se trompe sur les chiffres romains (XIVe), les sigles, les nombres, les mots en majuscules. Dans l’écran <span class="bouton">Voix</span>, la partie « Prononciation » propose les <strong>mots à vérifier</strong> trouvés dans le livre, les plus fréquents d’abord. L’atelier propose ; vous décidez.</p>
       <ol>
         <li>Dans « Se dit », écrivez comment la voix doit prononcer le mot (par exemple <em>quatorzième</em> pour XIVe).</li>
-        <li><span class="bouton">Écouter</span> fait entendre le résultat ; <span class="bouton">Valider</span> garde l’entrée.</li>
+        <li><span class="bouton">Écouter</span> fait entendre ce que vous venez d’écrire dans « Se dit », sans attendre la validation ; <span class="bouton">Valider</span> garde l’entrée.</li>
         <li>Vous pouvez aussi importer un fichier CSV, une ligne par mot : <code>écrit;dit</code>.</li>
       </ol>
       <p class="astuce">La correction ne change que la voix : le texte affiché à l’élève reste celui du livre. Modifier la prononciation d’un mot refait la voix des chapitres qui le contiennent.</p>
 
       <h3 id="epub-voix">L’écran Voix</h3>
       <ol>
-        <li><strong>Essai</strong> : écrivez une phrase dans « Phrase d’essai », réglez la « Vitesse de lecture » (entre 0,5 et 1,5 ; 1 = normale) et touchez <span class="bouton">Écouter un essai</span>.</li>
+        <li><strong>Essai</strong> : écrivez une phrase dans « Phrase d’essai », réglez la « Vitesse de lecture » (entre 0,5 et 1,5 ; 1 = normale) et touchez <span class="bouton">Écouter un essai</span>. Le réglage de voix (modèle, locuteur, vitesse) est mémorisé avec le livre à chaque fabrication.</li>
         <li><strong>Fabrication</strong> : touchez <span class="bouton">Fabriquer la voix</span>. L’atelier fabrique un fichier MP3 par chapitre, avec une barre d’avancement.</li>
-        <li><span class="bouton">Arrêter</span> interrompt le travail à la fin du chapitre en cours. En relançant, <strong>les chapitres terminés ne sont pas refaits</strong> ; un chapitre interrompu en plein milieu est refait.</li>
+        <li>Si vous changez de vitesse, de modèle ou de locuteur alors que des chapitres sont déjà faits, l’atelier vous le dit : ils sonneraient différemment des suivants. <span class="bouton">Refaire tout le livre avec ce réglage</span> les refait tous ; <span class="bouton">Annuler</span> ne change rien. Pendant la fabrication, les étapes et les réglages de Piper sont verrouillés : arrêtez d’abord.</li>
+        <li><span class="bouton">Arrêter</span> interrompt le travail à la fin du chapitre en cours. En relançant, <strong>les chapitres terminés ne sont pas refaits</strong> ; un chapitre interrompu en plein milieu est refait. L’atelier note la progression après chaque chapitre : même si l’ordinateur s’éteint, la reprise retrouve les chapitres terminés.</li>
         <li>Si vous corrigez le texte d’une phrase en relecture, la voix du chapitre est à refaire : l’export reste bloqué tant qu’un chapitre n’est pas à jour.</li>
       </ol>
       <p>Après la voix, relisez le texte avec <span class="bouton">Relire</span> si vous le souhaitez, puis <span class="bouton">Exporter</span>.</p>

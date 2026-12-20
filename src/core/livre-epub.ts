@@ -22,6 +22,17 @@ export function voixDecrite(r: { modele: string | null; locuteur: number } | nul
   return m ? `${m} (locuteur ${r?.locuteur ?? 0})` : VOIX_PAR_DEFAUT
 }
 
+/** Chapitres de l'EPUB qui donneraient un chapitre du livre (au moins une phrase), pour que l'enseignant choisisse ceux à lire à voix haute. */
+export function resumerChapitresEpub(epub: EpubLu): { id: string; titre: string; phrases: number; caracteres: number }[] {
+  const r: { id: string; titre: string; phrases: number; caracteres: number }[] = []
+  for (const c of epub.chapitres) {
+    const brutes = decouperChapitre(c.blocs)
+    if (brutes.length === 0) continue
+    r.push({ id: c.id, titre: c.titre, phrases: brutes.length, caracteres: brutes.reduce((n, b) => n + b.texte.length, 0) })
+  }
+  return r
+}
+
 /**
  * `exclus` : identifiants (EpubLu.chapitres[].id) des chapitres que l'enseignant ne veut pas lire à voix haute.
  * Ils sont retirés avant tout calcul d'indice : ids c1.., audios et voixAJour restent contigus. `epub` reste entier dans le projet.

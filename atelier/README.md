@@ -43,10 +43,10 @@ L'atelier cherche Handy à l'emplacement par défaut (Mac : image disque montée
 
 ## EPUB et voix Piper (plan 3)
 
-- **Ouvrir un EPUB** (texte, sans DRM) : un EPUB protégé (`rights.xml`, `encryption.xml` autre que l'obscurcissement des polices) est refusé avant toute lecture. Découpage en phrases (`Intl.Segmenter('fr')` et fusions), chapitres sans texte écartés.
-- **Écran Voix** : essai d'une phrase, vitesse (0,5 à 1,5), fabrication chapitre par chapitre (un processus Piper par chapitre, MP3 mono 22 050 Hz à 48 kbit/s, un fichier par chapitre dans `<projet>/audio/`), arrêt et reprise (un chapitre terminé n'est pas refait ; un chapitre interrompu l'est).
+- **Ouvrir un EPUB** (texte, sans DRM) : chapitres à lire choisis à l'ouverture (cases « Inclure dans la voix » ; pas de retrait partiel d'un chapitre) ; un EPUB protégé (`rights.xml`, `encryption.xml` autre que l'obscurcissement des polices) est refusé avant toute lecture. Découpage en phrases (`Intl.Segmenter('fr')` et fusions), chapitres sans texte écartés.
+- **Écran Voix** : essai d'une phrase, vitesse (0,5 à 1,5), fabrication chapitre par chapitre (un processus Piper par chapitre, MP3 mono 22 050 Hz à 48 kbit/s, un fichier par chapitre dans `<projet>/audio/`), arrêt et reprise (un chapitre terminé n'est pas refait ; un chapitre interrompu l'est ; progression sauvée après chaque chapitre). Le réglage de voix (modèle, locuteur, vitesse) est mémorisé dans le projet ; s'il change alors que des chapitres sont faits, l'atelier propose de refaire tout le livre. La fabrication verrouille les étapes et les réglages de Piper.
 - **Prononciation** : « mots à vérifier » proposés (chiffres romains, sigles, nombres, majuscules), dictionnaire `écrit;dit` (import CSV). Ne change que la voix, jamais le texte affiché. Toute correction du texte ou de la prononciation rend la voix du chapitre périmée ; l'export est bloqué tant qu'un chapitre est périmé.
-- **Export d'un EPUB** : confirmation des droits obligatoire ; code élève et mot de passe facultatifs.
+- **Export d'un EPUB** : confirmation des droits obligatoire ; code élève et mot de passe facultatifs (mot de passe saisi deux fois).
 - **Piper** est un programme extérieur (GPL), jamais embarqué : l'enseignant indique le chemin du programme et celui du modèle `.onnx` (écran Accueil, « Piper (la voix) »), mémorisés dans `reglages.json`. Installation (Mac, Python 3.12) : voir `docs/essai-piper.md` et le mode d'emploi de l'atelier. Voix par défaut : upmc Jessica (locuteur 0), licence CC BY-SA 4.0 citée dans le livre exporté.
 - Aucun appel réseau : le texte et l'audio restent sur l'ordinateur.
 

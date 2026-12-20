@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { assemblerLivre, idDuProjet, type ProjetDaisy, type ProjetEpub } from '../../src/core/assemblage'
+import { assemblerLivre, type ProjetDaisy } from '../../src/core/assemblage'
 import { lireDaisyAudio, type DaisyAudio } from '../../src/core/daisy-audio'
-import { ErreurEpub, lireEpub } from '../../src/core/epub'
-import { construireLivreEpub } from '../../src/core/livre-epub'
+import { ErreurEpub, lireEpub, type EpubLu } from '../../src/core/epub'
+import { construireLivreEpub, resumerChapitresEpub, voixDecrite } from '../../src/core/livre-epub'
 import { useAtelier } from './contexte'
 
 interface EtatHandy {
@@ -23,18 +23,14 @@ interface EtatPiper {
 }
 interface EpubChoisi {
   nom: string
-  projet: ProjetEpub
-  phrases: number
-  caracteres: number
+  epub: EpubLu
+  chapitres: { id: string; titre: string; phrases: number; caracteres: number }[]
+  /** Identifiants EPUB des chapitres que l'enseignant ne veut pas faire lire (licence, préface...). */
+  exclus: ReadonlySet<string>
   existant: { id: string; titre: string; dossier: string } | null
 }
 
-const VOIX_PAR_DEFAUT = 'fr_FR-upmc-medium'
-/** Nom de voix inscrit dans le livre : le modèle réglé s'il est connu (la tâche 11 l'affine), sinon la voix par défaut. */
-function voixDecrite(piper: EtatPiper | null): string {
-  const m = piper?.modele?.split(/[\\/]/).pop()?.replace(/\.onnx$/i, '')
-  return m ? `${m} (locuteur ${piper?.locuteur ?? 0})` : VOIX_PAR_DEFAUT
-}
+const pluriel = (n: number, un: string, plusieurs: string) => `${n} ${n > 1 ? plusieurs : un}`
 
 const exempleHandy = () =>
   /windows/i.test(navigator.userAgent) ? 'C:\\Users\\vous\\AppData\\Local\\Handy\\handy.exe' : '/Applications/Handy.app/Contents/MacOS/handy'
@@ -89,10 +85,8 @@ export function EcranAccueil() {
     setGenre('epub')
     try {
       const epub = lireEpub(choix.octets)
-      const projetEpub = construireLivreEpub(epub, VOIX_PAR_DEFAUT)
-      const textes = projetEpub.livre.chapitres.flatMap((c) => c.phrases.map((f) => f.texte))
-      const existant = (await api.projets()).find((p) => p.id === idDuProjet(projetEpub)) ?? null
-      setEpubChoisi({ nom: choix.nom, projet: projetEpub, phrases: textes.length, caracteres: textes.reduce((n, t) => n + t.length, 0), existant })
+      const existant = (await api.projets()).find((p) => p.id === epub.id) ?? null
+      setEpubChoisi({ nom: choix.nom, epub, chapitres: resumerChapitresEpub(epub), exclus: new Set(), existant })
     } catch (e) {
       // ErreurEpub : message déjà rédigé pour l'enseignant (protégé, illisible, sans texte)
       setErreur(e instanceof ErreurEpub ? e.message : `Ce fichier n’a pas pu être ouvert : ${(e as Error).message}`)
@@ -101,10 +95,11 @@ export function EcranAccueil() {
 
   async function creerProjetEpub() {
     if (!epubChoisi || epubChoisi.existant) return
+    if (epubChoisi.chapitres.every((c) => epubChoisi.exclus.has(c.id))) return // le message est déjà affiché sous la liste
     setErreur(null)
     try {
-      const nouveau = construireLivreEpub(epubChoisi.projet.epub, voixDecrite(piper))
-      const dossierProjet = await api.dossierDe(idDuProjet(nouveau)) // même assainissement que pour le DAISY, fait côté principal
+      const nouveau = construireLivreEpub(epubChoisi.epub, voixDecrite(piper), epubChoisi.exclus)
+      const dossierProjet = await api.dossierDe(nouveau.livre.id) // même assainissement que pour le DAISY, fait côté principal
       await api.sauverProjet(dossierProjet, nouveau)
       setEpubChoisi(null)
       ouvrirProjet(dossierProjet, nouveau)
@@ -184,7 +179,18 @@ export function EcranAccueil() {
     ouvrirProjet(existant.dossier, { ...p, dossierSource })
   }
 
+  function basculerChapitre(id: string) {
+    setEpubChoisi((e) => {
+      if (!e) return e
+      const exclus = new Set(e.exclus)
+      if (!exclus.delete(id)) exclus.add(id)
+      return { ...e, exclus }
+    })
+  }
+
   const aide = { color: 'var(--text2)', fontSize: 16, marginTop: 4 } as const
+  const retenus = epubChoisi?.chapitres.filter((c) => !epubChoisi.exclus.has(c.id)) ?? []
+  const aucunChapitre = epubChoisi !== null && !epubChoisi.existant && retenus.length === 0
   const nbPhrases = projet ? projet.livre.chapitres.reduce((n, c) => n + c.phrases.length, 0) : 0
 
   return (
@@ -226,12 +232,12 @@ export function EcranAccueil() {
 
           <label htmlFor="piper-modele" className="plai-label" style={{ marginTop: 12 }}>Chemin du modèle de voix (.onnx)</label>
           <input id="piper-modele" className="plai-input" value={piperModele} placeholder="ex. : /Users/prenom/livractif-piper/voix/fr_FR-upmc-medium.onnx" aria-describedby={`piper-modele-aide${erreursPiper.modele ? ' piper-modele-erreur' : ''}`} aria-invalid={erreursPiper.modele ? true : undefined} onChange={(e) => setPiperModele(e.target.value)} />
-          <p id="piper-modele-aide" style={aide}>Le fichier de la voix (extension .onnx). Il décide de la langue et du timbre : changer de modèle change la voix de tout le livre.</p>
+          <p id="piper-modele-aide" style={aide}>Le fichier de la voix (extension .onnx). Il décide de la langue et du timbre. Après un changement, l’écran Voix vous proposera de refaire tout le livre pour qu’il garde une seule voix.</p>
           {erreursPiper.modele && <p id="piper-modele-erreur" role="alert" className="plai-error">{erreursPiper.modele}</p>}
 
           <label htmlFor="piper-locuteur" className="plai-label" style={{ marginTop: 12 }}>Locuteur (0 = Jessica, 1 = Pierre)</label>
           <input id="piper-locuteur" type="number" min={0} step={1} className="plai-input" value={piperLocuteur} placeholder="ex. : 0" aria-describedby={`piper-locuteur-aide${erreursPiper.locuteur ? ' piper-locuteur-erreur' : ''}`} aria-invalid={erreursPiper.locuteur ? true : undefined} onChange={(e) => setPiperLocuteur(e.target.value)} />
-          <p id="piper-locuteur-aide" style={aide}>Le modèle upmc contient deux voix : 0 pour Jessica, 1 pour Pierre. Ce choix s’applique à tout le livre.</p>
+          <p id="piper-locuteur-aide" style={aide}>Le modèle upmc contient deux voix : 0 pour Jessica, 1 pour Pierre. Après un changement, l’écran Voix vous proposera de refaire tout le livre pour qu’il garde une seule voix.</p>
           {erreursPiper.locuteur && <p id="piper-locuteur-erreur" role="alert" className="plai-error">{erreursPiper.locuteur}</p>}
 
           <button type="button" className="plai-btn" style={{ marginTop: 12 }} onClick={() => void enregistrerPiper()}>Enregistrer</button>
@@ -261,17 +267,30 @@ export function EcranAccueil() {
 
       {epubChoisi && (
         <section className="plai-card" aria-label="Résumé du livre" style={{ margin: '1rem 0' }}>
-          <h3 style={{ fontSize: 20 }}>{epubChoisi.projet.livre.titre}</h3>
-          <p>{epubChoisi.projet.livre.auteur || 'Auteur non indiqué'}</p>
+          <h3 style={{ fontSize: 20 }}>{epubChoisi.epub.titre}</h3>
+          <p>{epubChoisi.epub.auteur || 'Auteur non indiqué'}</p>
           <ul style={{ paddingLeft: '1.5rem', margin: '8px 0' }}>
-            <li>{epubChoisi.projet.livre.chapitres.length} chapitres</li>
-            <li>{epubChoisi.phrases} phrases</li>
-            <li>{epubChoisi.caracteres} caractères</li>
+            <li>{pluriel(retenus.length, 'chapitre', 'chapitres')}</li>
+            <li>{pluriel(retenus.reduce((n, c) => n + c.phrases, 0), 'phrase', 'phrases')}</li>
+            <li>{pluriel(retenus.reduce((n, c) => n + c.caracteres, 0), 'caractère', 'caractères')}</li>
           </ul>
-          {epubChoisi.projet.epub.avertissements.length > 0 && (
+          {!epubChoisi.existant && (
+            <fieldset aria-describedby="chapitres-aide" style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 12, margin: '12px 0' }}>
+              <legend style={{ fontWeight: 600, padding: '0 4px' }}>Chapitres à lire à voix haute</legend>
+              <p id="chapitres-aide" style={{ ...aide, marginTop: 0 }}>Décochez ce qui ne doit pas être lu : licence, préface, table des matières… Impossible de retirer une partie d’un chapitre : il est lu en entier, notes et numéros de notes compris.</p>
+              {epubChoisi.chapitres.map((c) => (
+                <label key={c.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginTop: 8, fontSize: 16 }}>
+                  <input type="checkbox" checked={!epubChoisi.exclus.has(c.id)} onChange={() => basculerChapitre(c.id)} style={{ marginTop: 6 }} />
+                  <span>Inclure dans la voix : {c.titre} ({pluriel(c.phrases, 'phrase', 'phrases')})</span>
+                </label>
+              ))}
+              {aucunChapitre && <p role="alert" className="plai-error">Choisissez au moins un chapitre à lire à voix haute.</p>}
+            </fieldset>
+          )}
+          {epubChoisi.epub.avertissements.length > 0 && (
             <>
               <p>À savoir :</p>
-              <ul style={{ paddingLeft: '1.5rem' }}>{epubChoisi.projet.epub.avertissements.map((a) => <li key={a}>{a}</li>)}</ul>
+              <ul style={{ paddingLeft: '1.5rem' }}>{epubChoisi.epub.avertissements.map((a) => <li key={a}>{a}</li>)}</ul>
             </>
           )}
           {epubChoisi.existant ? (
