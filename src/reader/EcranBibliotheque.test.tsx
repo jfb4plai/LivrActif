@@ -47,7 +47,7 @@ describe('EcranBibliotheque', () => {
   it('liste vide : explique comment obtenir un livre', async () => {
     await monter()
     expect(await screen.findByText(/pas encore de livre/i)).toBeInTheDocument()
-    expect(screen.getByText(/fichier \.zip que votre enseignant vous a remis/i)).toBeInTheDocument()
+    expect(screen.getByText(/fichier \.zip que ton enseignant t’a remis/i)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ajouter un livre' })).toBeInTheDocument()
     expect(champ()).toHaveAttribute('accept', expect.stringContaining('.zip'))
   })
@@ -187,7 +187,7 @@ describe('EcranBibliotheque', () => {
       const octets = new Uint8Array(await f.arrayBuffer())
       await user.upload(champ(), new File([octets.subarray(0, octets.length - 25) as BlobPart], 'x.zip'))
       await user.type(await screen.findByLabelText('Mot de passe du livre'), 'bon mot de passe{Enter}')
-      expect(await screen.findByRole('alert')).toHaveTextContent('Le fichier est abîmé. Demandez-en un nouveau à votre enseignant.')
+      expect(await screen.findByRole('alert')).toHaveTextContent('Le fichier est abîmé. Demande-en un nouveau à ton enseignant.')
     }, 30_000)
   })
 })

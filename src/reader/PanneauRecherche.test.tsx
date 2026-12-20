@@ -90,8 +90,8 @@ describe('PanneauRecherche : retrouver un personnage', () => {
   it('aucun passage avant la position : le dit et indique comment chercher dans la suite', async () => {
     const { user } = monter(0)
     await user.type(screen.getByLabelText(/rechercher dans ce que j.ai déjà lu/i), 'Asher')
-    expect(screen.getByRole('status')).toHaveTextContent(/aucun passage trouvé avant votre position/i)
-    expect(screen.getByRole('status')).toHaveTextContent(/décochez/i)
+    expect(screen.getByRole('status')).toHaveTextContent(/aucun passage trouvé avant ta position/i)
+    expect(screen.getByRole('status')).toHaveTextContent(/décoche/i)
   })
 
   it('case décochée : « aucun passage » ne parle plus de la position', async () => {
@@ -99,7 +99,7 @@ describe('PanneauRecherche : retrouver un personnage', () => {
     await user.click(screen.getByRole('checkbox', { name: /déjà entendu/i }))
     await user.type(screen.getByLabelText(/rechercher dans ce que j.ai déjà lu/i), 'zzzz zzzz')
     expect(screen.getByRole('status')).toHaveTextContent(/aucun passage trouvé\.?$/i)
-    expect(screen.getByRole('status')).not.toHaveTextContent(/avant votre position/i)
+    expect(screen.getByRole('status')).not.toHaveTextContent(/avant ta position/i)
   })
 
   it('l’aide explique les références multiples', () => {

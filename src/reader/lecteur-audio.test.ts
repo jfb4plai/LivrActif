@@ -174,7 +174,7 @@ describe('LecteurAudio', () => {
     await expect(l.lire(0)).resolves.toBeUndefined()
     const [etat, message] = etats.at(-1)!
     expect(etat).toBe('erreur')
-    expect(message).toMatch(/appuyez de nouveau sur lecture/i)
+    expect(message).toMatch(/appuie de nouveau sur lecture/i)
     expect(message).toMatch(/texte/i)
   })
 

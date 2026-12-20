@@ -41,10 +41,10 @@ export function PanneauRecherche({ livre, phrases, courante, onChoisir, onEcoute
               <button key={nom} type="button" className="plai-btn-ghost" onClick={() => chercherNom(nom)}>{nom}</button>
             ))}
           </div>
-          <p style={aide}>Touchez un nom pour retrouver où vous l’avez déjà entendu, sans lire la suite de l’histoire.</p>
+          <p style={aide}>Touche un nom pour retrouver où tu l’as déjà entendu, sans lire la suite de l’histoire.</p>
         </div>
       ) : (
-        <p style={{ ...aide, marginBottom: '1rem' }}>Aucun nom propre repéré dans cette phrase. Tapez un mot ci-dessous.</p>
+        <p style={{ ...aide, marginBottom: '1rem' }}>Aucun nom propre repéré dans cette phrase. Tape un mot ci-dessous.</p>
       )}
 
       <div style={{ marginBottom: '1rem' }}>
@@ -60,7 +60,7 @@ export function PanneauRecherche({ livre, phrases, courante, onChoisir, onEcoute
           autoComplete="off"
         />
         <p id="aide-recherche" style={aide}>
-          Sans tenir compte des accents ni des majuscules. Pour un personnage qui porte plusieurs noms, séparez-les par une virgule ou par « ou » : Jonas, le Receveur. Tapez au moins 3 lettres par nom. Cherche aussi dans les réglages : « trop petit », « le texte bouge ». Pour dicter, touchez le micro du clavier de votre téléphone.
+          Sans tenir compte des accents ni des majuscules. Pour un personnage qui porte plusieurs noms, sépare-les par une virgule ou par « ou » : Jonas, le Receveur. Tape au moins 3 lettres par nom. Cherche aussi dans les réglages : « trop petit », « le texte bouge ». Pour dicter, touche le micro du clavier de ton téléphone.
         </p>
       </div>
 
@@ -68,11 +68,11 @@ export function PanneauRecherche({ livre, phrases, courante, onChoisir, onEcoute
         <input id="recherche-avant" type="checkbox" aria-describedby="aide-avant" style={{ width: 28, height: 28, marginTop: 2, flexShrink: 0 }} checked={avant} onChange={(e) => setAvant(e.target.checked)} />
         <div>
           <label htmlFor="recherche-avant" className="plai-label">Seulement ce que j’ai déjà entendu (avant ma position)</label>
-          <p id="aide-avant" style={aide}>Décochez pour chercher aussi dans la suite du livre : vous pourriez lire des passages que vous n’avez pas encore entendus.</p>
+          <p id="aide-avant" style={aide}>Décoche pour chercher aussi dans la suite du livre : tu pourrais lire des passages que tu n’as pas encore entendus.</p>
         </div>
       </div>
 
-      {requete.trim() !== '' && !assez && <p>Tapez au moins 3 lettres.</p>}
+      {requete.trim() !== '' && !assez && <p>Tape au moins 3 lettres.</p>}
       {reglages.length > 0 && (
         <div role="group" aria-labelledby="titre-reglages" style={{ marginBottom: '1rem' }}>
           <p id="titre-reglages" className="plai-label">Réglages correspondants</p>
@@ -90,10 +90,10 @@ export function PanneauRecherche({ livre, phrases, courante, onChoisir, onEcoute
           {reglages.length > 0 && `${reglages.length} réglage${reglages.length > 1 ? 's' : ''} trouvé${reglages.length > 1 ? 's' : ''}. `}
           {resultats.length === 0
             ? avant
-              ? 'Aucun passage trouvé avant votre position. Décochez la case pour chercher aussi dans la suite du livre.'
+              ? 'Aucun passage trouvé avant ta position. Décoche la case pour chercher aussi dans la suite du livre.'
               : 'Aucun passage trouvé.'
             : `${resultats.length} passage${resultats.length > 1 ? 's' : ''} trouvé${resultats.length > 1 ? 's' : ''}${avant ? ', le plus récent d’abord' : ''}.`}
-          {resultats.length === 50 && ' Seuls 50 passages sont affichés : précisez votre recherche.'}
+          {resultats.length === 50 && ' Seuls 50 passages sont affichés : précise ta recherche.'}
         </p>
       )}
       <ul style={{ listStyle: 'none' }}>

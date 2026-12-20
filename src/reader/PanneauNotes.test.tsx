@@ -98,7 +98,7 @@ describe('notes', () => {
     await ouvrirOptions(user)
     const champ = within(dialogue()).getByLabelText('Ma note')
     expect(champ).toHaveAttribute('placeholder', 'ex. : mot à demander à l’enseignant')
-    expect(champ).toHaveAccessibleDescription(/Seul vous voyez cette note ; elle reste sur cet appareil/)
+    expect(champ).toHaveAccessibleDescription(/Toi seul vois cette note ; elle reste sur cet appareil/)
   })
 
   it('enregistre une note, la signale sur la phrase et la liste dans le panneau', async () => {

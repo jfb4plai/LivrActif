@@ -39,7 +39,7 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
       setErreur(
         e instanceof ErreurFormat || e instanceof ErreurStockage
           ? e.message
-          : 'Le livre n’a pas pu être importé. Réessayez, ou demandez un nouveau fichier à votre enseignant.',
+          : 'Le livre n’a pas pu être importé. Réessaie, ou demande un nouveau fichier à ton enseignant.',
       )
     } finally {
       setDemande(null)
@@ -62,7 +62,7 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
       return
     }
     telechargerTexte(nomFichierNotes(livre.titre), exporterNotes(l, notes))
-    setMessage('Vos notes ont été enregistrées dans un fichier sur cet appareil.')
+    setMessage('Tes notes ont été enregistrées dans un fichier sur cet appareil.')
   }
 
   async function supprimer(livre: ResumeLivre) {
@@ -76,7 +76,7 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
       <h2 id="titre-bibliotheque" style={{ fontFamily: "'DM Serif Display', serif", fontSize: 28 }}>Mes livres</h2>
       {livres !== null && livres.length === 0 && (
         <p className="plai-empty" style={{ margin: '0.75rem 0' }}>
-          Vous n’avez pas encore de livre. Votre enseignant vous remet un fichier .zip : ajoutez-le ici pour commencer à lire et à écouter.
+          Tu n’as pas encore de livre. Ton enseignant te remet un fichier .zip : ajoute-le ici pour commencer à lire et à écouter.
         </p>
       )}
 
@@ -94,14 +94,14 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
           onChange={(e) => void choisir(e.target.files?.[0])}
         />
         <p style={{ marginTop: 8, color: 'var(--text2)' }}>
-          Choisissez le fichier .zip que votre enseignant vous a remis. Le livre reste sur cet appareil : rien n’est envoyé sur Internet.
+          Choisis le fichier .zip que ton enseignant t’a remis. Le livre reste sur cet appareil : rien n’est envoyé sur Internet.
         </p>
         {demande && (
           <DemandeMotDePasse essai={demande.essai} erreur={demande.erreur} onValider={(m) => demande.repondre(m)} onAnnuler={() => demande.repondre(null)} />
         )}
         {importEnCours && !demande && (
           <div role="status" style={{ marginTop: 12 }}>
-            <p>Ajout du livre en cours. Ne fermez pas cette page.</p>
+            <p>Ajout du livre en cours. Ne ferme pas cette page.</p>
             <progress aria-label="Ajout du livre en cours" style={{ width: '100%' }} />
           </div>
         )}
@@ -113,7 +113,7 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
 
       <div style={{ margin: '0 0 1rem' }}>
         <button className="plai-btn-ghost" type="button" onClick={() => setAideOuverte(true)}>Aide de l’appareil</button>
-        <p style={{ marginTop: 4, color: 'var(--text2)' }}>Lecteur d’écran, texte plus grand, raccourcis : comment régler votre téléphone ou votre ordinateur.</p>
+        <p style={{ marginTop: 4, color: 'var(--text2)' }}>Lecteur d’écran, texte plus grand, raccourcis : comment régler ton téléphone ou ton ordinateur.</p>
         <p style={{ marginTop: 12 }}>
           <a href="/mode-emploi.html" target="_blank" rel="noopener noreferrer" className="plai-btn-ghost" style={{ display: 'inline-block', textDecoration: 'none' }}>Mode d’emploi</a>
         </p>
@@ -145,10 +145,10 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
         <div role="alertdialog" aria-labelledby="titre-suppression" className="plai-card" style={{ marginTop: 16, borderColor: '#f97316' }}>
           <h3 id="titre-suppression" style={{ fontSize: 20 }}>Supprimer « {aSupprimer.livre.titre} » ?</h3>
           <p style={{ margin: '8px 0' }}>
-            Le livre, vos surlignages et vos notes seront perdus.
-            {aSupprimer.nbNotes > 0 && ` Vous avez ${aSupprimer.nbNotes} ${aSupprimer.nbNotes > 1 ? 'notes' : 'note'} dans ce livre.`}
+            Le livre, tes surlignages et tes notes seront perdus.
+            {aSupprimer.nbNotes > 0 && ` Tu as ${aSupprimer.nbNotes} ${aSupprimer.nbNotes > 1 ? 'notes' : 'note'} dans ce livre.`}
           </p>
-          <p style={{ color: 'var(--text2)' }}>Vous pouvez d’abord enregistrer vos notes dans un fichier.</p>
+          <p style={{ color: 'var(--text2)' }}>Tu peux d’abord enregistrer tes notes dans un fichier.</p>
           <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
             <button className="plai-btn-ghost" type="button" onClick={() => void exporter(aSupprimer.livre)}>Exporter mes notes</button>
             <button className="plai-btn" type="button" onClick={() => void supprimer(aSupprimer.livre)}>Supprimer définitivement</button>

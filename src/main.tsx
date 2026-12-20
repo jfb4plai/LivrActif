@@ -23,7 +23,7 @@ Bibliotheque.ouvrir().then(
     <main className="plai-container" style={{ padding: '1.5rem' }}>
       <h1>LivrActif</h1>
       <p role="alert" className="plai-error">
-        Ce navigateur ne permet pas d’enregistrer des livres sur l’appareil (navigation privée ou stockage bloqué). Ouvrez LivrActif dans une fenêtre normale.
+        Ce navigateur ne permet pas d’enregistrer des livres sur l’appareil (navigation privée ou stockage bloqué). Ouvre LivrActif dans une fenêtre normale.
       </p>
     </main>,
   ),

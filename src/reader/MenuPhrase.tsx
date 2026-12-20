@@ -66,7 +66,7 @@ export function MenuPhrase({ phrase, annotations, onEcouter, onSurligner, onReti
           onChange={(e) => setNote(e.target.value)}
           aria-describedby="aide-note"
         />
-        <p id="aide-note" style={{ color: 'var(--text2)', marginTop: 4 }}>Seul vous voyez cette note ; elle reste sur cet appareil.</p>
+        <p id="aide-note" style={{ color: 'var(--text2)', marginTop: 4 }}>Toi seul vois cette note ; elle reste sur cet appareil.</p>
         <button className="plai-btn" type="submit" disabled={note.trim() === ''} style={{ marginTop: 8 }}>Enregistrer la note</button>
       </form>
     </Feuille>

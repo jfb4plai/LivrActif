@@ -48,7 +48,7 @@ export function PanneauNotes({ livre, annotations, onAller, onSupprimer, onExpor
       <div style={{ marginTop: '1rem' }}>
         <button className="plai-btn" type="button" disabled={nbNotes === 0} onClick={onExporter}>Exporter mes notes</button>
         <p style={{ color: 'var(--text2)', marginTop: 4 }}>
-          Enregistre vos notes dans un fichier texte sur cet appareil (pas les surlignages ni les signets).
+          Enregistre tes notes dans un fichier texte sur cet appareil (pas les surlignages ni les signets).
         </p>
       </div>
     </Feuille>

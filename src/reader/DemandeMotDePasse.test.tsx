@@ -16,8 +16,8 @@ describe('DemandeMotDePasse', () => {
     expect(screen.getByRole('dialog', { name: 'Ce livre est protégé' })).toBeInTheDocument()
     const champ = screen.getByLabelText('Mot de passe du livre')
     expect(champ).toHaveAttribute('type', 'password')
-    expect(champ).toHaveAttribute('placeholder', 'ex. : le mot de passe donné par votre enseignant')
-    expect(champ).toHaveAccessibleDescription(/Votre enseignant ou votre famille vous l’a donné/)
+    expect(champ).toHaveAttribute('placeholder', 'ex. : le mot de passe donné par ton enseignant')
+    expect(champ).toHaveAccessibleDescription(/Ton enseignant ou ta famille te l’a donné/)
     expect(champ).toHaveFocus()
   })
 

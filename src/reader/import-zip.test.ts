@@ -165,7 +165,7 @@ describe('importerLivre : fichier protégé', () => {
     const entier = new Uint8Array(await (await protege()).arrayBuffer())
     const tronque = new Blob([entier.subarray(0, entier.length - 30) as BlobPart])
     const demander = vi.fn(async () => 'bon mot de passe')
-    await expect(importerLivre(b, tronque, demander)).rejects.toThrow('Le fichier est abîmé. Demandez-en un nouveau à votre enseignant.')
+    await expect(importerLivre(b, tronque, demander)).rejects.toThrow('Le fichier est abîmé. Demande-en un nouveau à ton enseignant.')
     expect(demander).toHaveBeenCalledTimes(1)
   }, 30_000)
 

@@ -75,7 +75,7 @@ export function PanneauReglages({ reglages, onChange, onFermer, cible, onAide }:
             {POLICES.map(([v, nom]) => <option key={v} value={v}>{nom}</option>)}
           </select>
           <p id="aide-police" style={aide}>
-            Change la forme des lettres. Aucune police n’est la meilleure pour tout le monde : gardez celle que vous lisez le plus facilement.
+            Change la forme des lettres. Aucune police n’est la meilleure pour tout le monde : garde celle que tu lis le plus facilement.
           </p>
         </div>
 
@@ -160,7 +160,7 @@ export function PanneauReglages({ reglages, onChange, onFermer, cible, onAide }:
             onChange={(e) => onChange({ ...reglages, ancrage: e.target.value as Ancrage })}>
             {ANCRAGES.map(([v, nom]) => <option key={v} value={v}>{nom}</option>)}
           </select>
-          <p id="aide-ancrage" style={aide}>Choisissez où la phrase lue vient se placer sur l’écran. Gardez la position où vos yeux sont le plus à l’aise ; elle sert aussi au mode « une phrase à la fois ».</p>
+          <p id="aide-ancrage" style={aide}>Choisis où la phrase lue vient se placer sur l’écran. Garde la position où tes yeux sont le plus à l’aise ; elle sert aussi au mode « une phrase à la fois ».</p>
         </div>
 
         <div style={{ ...champ, display: 'flex', alignItems: 'flex-start', gap: 12 }}>
@@ -206,7 +206,7 @@ export function PanneauReglages({ reglages, onChange, onFermer, cible, onAide }:
       {onAide && (
         <div style={{ marginTop: '1.25rem' }}>
           <button className="plai-btn-ghost" type="button" onClick={onAide}>Aide de l’appareil</button>
-          <p style={aide}>Lecteur d’écran, texte plus grand, raccourcis : comment régler votre téléphone ou votre ordinateur.</p>
+          <p style={aide}>Lecteur d’écran, texte plus grand, raccourcis : comment régler ton téléphone ou ton ordinateur.</p>
         </div>
       )}
     </Feuille>

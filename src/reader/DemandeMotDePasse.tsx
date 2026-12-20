@@ -29,12 +29,12 @@ export function DemandeMotDePasse({ essai, erreur, onValider, onAnnuler }: {
           autoComplete="off"
           className="plai-input"
           value={mdp}
-          placeholder="ex. : le mot de passe donné par votre enseignant"
+          placeholder="ex. : le mot de passe donné par ton enseignant"
           aria-describedby="mdp-aide"
           onChange={(e) => setMdp(e.target.value)}
         />
         <p id="mdp-aide" style={{ color: 'var(--text2)', fontSize: 16, marginTop: 4 }}>
-          Votre enseignant ou votre famille vous l’a donné avec le fichier. Il ne sert qu’à ouvrir le fichier : ensuite, le livre se lit sans mot de passe.
+          Ton enseignant ou ta famille te l’a donné avec le fichier. Il ne sert qu’à ouvrir le fichier : ensuite, le livre se lit sans mot de passe.
         </p>
         <p style={{ fontSize: 16 }}>Essai {essai} sur 3</p>
         {erreur && <p role="alert" className="plai-error">{erreur}</p>}

@@ -182,5 +182,5 @@ async function versErreurStockage(e: unknown, octetsNecessaires: number): Promis
     /* estimation indisponible */
   }
   const detail = manquants !== undefined ? ` Il manque environ ${Math.ceil(manquants / 1e6)} Mo.` : ''
-  return new ErreurStockage(`Il n’y a pas assez de place sur cet appareil pour ce livre.${detail} Supprimez un livre ou des fichiers, puis recommencez.`, manquants)
+  return new ErreurStockage(`Il n’y a pas assez de place sur cet appareil pour ce livre.${detail} Supprime un livre ou des fichiers, puis recommence.`, manquants)
 }

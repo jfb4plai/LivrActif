@@ -131,8 +131,8 @@ export class LecteurAudio {
       this.surEtat(
         'erreur',
         nom === 'NotAllowedError'
-          ? 'Le navigateur a bloqué la lecture du son. Appuyez de nouveau sur lecture. Le texte reste lisible.'
-          : 'La lecture du son a échoué. Appuyez de nouveau sur lecture. Le texte reste lisible.',
+          ? 'Le navigateur a bloqué la lecture du son. Appuie de nouveau sur lecture. Le texte reste lisible.'
+          : 'La lecture du son a échoué. Appuie de nouveau sur lecture. Le texte reste lisible.',
       )
       return
     }

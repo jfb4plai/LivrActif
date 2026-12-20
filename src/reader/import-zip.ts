@@ -5,7 +5,7 @@ import { ErreurFormat, validerLivre, type Livre } from '../core/format'
 import type { Bibliotheque } from './bibliotheque'
 
 const MORCEAU = 4 * 1024 * 1024
-const ABIME = 'Le livre n’a pas pu être lu : fichier abîmé ou incomplet. Demandez à votre enseignant de vous le renvoyer.'
+const ABIME = 'Le livre n’a pas pu être lu : fichier abîmé ou incomplet. Demande à ton enseignant de te le renvoyer.'
 
 /** Une archive complète se termine par la signature « fin de répertoire central » (PK 05 06). */
 async function seTermineProprement(fichier: Blob): Promise<boolean> {
@@ -96,7 +96,7 @@ export type DemanderMotDePasse = (essai: number, erreur?: string) => Promise<str
 async function ouvrirFichier(fichier: Blob, demander?: DemanderMotDePasse): Promise<Blob> {
   const debut = new Uint8Array(await fichier.slice(0, 8).arrayBuffer())
   if (!estConteneurChiffre(debut)) return fichier
-  if (!demander) throw new ErreurFormat('Ce livre est protégé par un mot de passe. Ouvrez-le depuis l’écran « Mes livres ».')
+  if (!demander) throw new ErreurFormat('Ce livre est protégé par un mot de passe. Ouvre-le depuis l’écran « Mes livres ».')
   let erreur: string | undefined
   for (let essai = 1; essai <= ESSAIS; essai++) {
     const mdp = await demander(essai, erreur)
@@ -105,12 +105,12 @@ async function ouvrirFichier(fichier: Blob, demander?: DemanderMotDePasse): Prom
       return await dechiffrer(fichier, mdp)
     } catch (e) {
       if (!(e instanceof ErreurConteneur)) throw e
-      if (e.cause_ === 'abime') throw new ErreurFormat('Le fichier est abîmé. Demandez-en un nouveau à votre enseignant.')
-      if (e.cause_ === 'version') throw new ErreurFormat('Ce livre a été préparé avec une version plus récente de l’atelier. Demandez à votre enseignant un nouveau fichier.')
+      if (e.cause_ === 'abime') throw new ErreurFormat('Le fichier est abîmé. Demande-en un nouveau à ton enseignant.')
+      if (e.cause_ === 'version') throw new ErreurFormat('Ce livre a été préparé avec une version plus récente de l’atelier. Demande à ton enseignant un nouveau fichier.')
       erreur = 'Mot de passe incorrect. Réessayer.'
     }
   }
-  throw new ErreurFormat('Mot de passe incorrect. Demandez-le à votre enseignant.')
+  throw new ErreurFormat('Mot de passe incorrect. Demande-le à ton enseignant.')
 }
 
 /** Lit, vérifie, puis enregistre. Renvoie l'id du livre. Lève ErreurFormat, ErreurStockage ou ErreurImportAnnule.
