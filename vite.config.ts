@@ -9,7 +9,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       // Le précache ne contient que l'application (code, polices, icônes). Les livres vivent dans IndexedDB, jamais dans le cache du service worker.
       includeAssets: ['plai-logo.jpg', 'icon-192.png', 'icon-512.png'],
-      workbox: { globPatterns: ['**/*.{js,css,html,woff,woff2,png,jpg}'], navigateFallback: '/index.html' },
+      workbox: { globPatterns: ['**/*.{js,css,html,woff,woff2,png,jpg}'], navigateFallback: '/index.html', navigateFallbackDenylist: [/^\/mode-emploi.*\.html$/] },
       manifest: {
         name: 'LivrActif',
         short_name: 'LivrActif',
