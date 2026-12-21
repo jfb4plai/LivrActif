@@ -3,8 +3,8 @@ import { aplatirPhrases, compterARelire, type Livre } from '../core/format'
 import type { Bibliotheque } from './bibliotheque'
 import { BarreAudio } from './BarreAudio'
 import { useContexte } from './contexte'
-import type { Annotation, Couleur } from './annotations'
-import { exporterNotes } from './annotations'
+import type { Annotation, Couleur, Portee } from './annotations'
+import { ancre, exporterNotes } from './annotations'
 import { nomFichierNotes } from './formats'
 import { Historique } from './historique'
 import { MenuLecture } from './MenuLecture'
@@ -111,10 +111,10 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
     setMenu(null)
   }
 
-  async function ajouterNote(index: number, texte: string) {
+  async function ajouterNote(index: number, texte: string, portee: Portee) {
     const p = phrases[index]
     if (!p) return
-    await bib.ajouterAnnotation({ livreId: livre.id, phraseId: p.id, type: 'note', texte })
+    await bib.ajouterAnnotation({ livreId: livre.id, phraseId: ancre(phrases, p, portee).id, type: 'note', texte, ...(portee !== 'phrase' && { portee }) })
     await majAnnotations()
     setMenu(null)
   }
@@ -266,7 +266,7 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
           }}
           onSurligner={(c) => void surligner(menu, c)}
           onRetirerSurlignage={() => void surligner(menu, null)}
-          onNote={(texte) => void ajouterNote(menu, texte)}
+          onNote={(texte, portee) => void ajouterNote(menu, texte, portee)}
           onSignet={() => void basculerSignet(menu)}
           onFermer={() => setMenu(null)}
         />

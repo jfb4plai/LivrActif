@@ -8,7 +8,7 @@ import { EcranLecture } from './EcranLecture'
 import type { LecteurAudio, EtatLecteur } from './lecteur-audio'
 import type { Livre, Phrase } from '../core/format'
 
-/** Chapitres, Rechercher, Mes notes et Options sont toujours visibles dans la barre du bas ; Menu porte la vitesse et les réglages. */
+/** Chapitres, Rechercher, Mes notes et Annoter sont toujours visibles dans la barre du bas ; Menu porte la vitesse et les réglages. */
 async function viaMenu(user: ReturnType<typeof userEvent.setup>, nom: string) {
   await user.click(screen.getByRole('button', { name: 'Menu' }))
   await user.click(within(screen.getByRole('dialog', { name: 'Menu' })).getByRole('button', { name: nom }))
@@ -369,11 +369,11 @@ describe('EcranLecture : recherche de réglages et aide de l’appareil', () => 
 })
 
 describe('EcranLecture : accès permanents et Menu', () => {
-  it('la barre du bas montre en permanence Chapitres, Rechercher, Options et Mes notes, et rien de tout cela en haut', async () => {
+  it('la barre du bas montre en permanence Chapitres, Rechercher, Annoter et Mes notes, et rien de tout cela en haut', async () => {
     await monter()
     const barre = screen.getByRole('button', { name: 'Lecture' }).closest('div[data-barre-audio]') as HTMLElement
     expect(barre).not.toBeNull()
-    for (const nom of ['Phrase précédente', 'Lecture', 'Phrase suivante', 'Chapitres', 'Rechercher', 'Options', 'Mes notes', 'Menu']) {
+    for (const nom of ['Phrase précédente', 'Lecture', 'Phrase suivante', 'Chapitres', 'Rechercher', 'Annoter', 'Mes notes', 'Menu']) {
       expect(within(barre).getByRole('button', { name: nom }), nom).toBeInTheDocument()
     }
   })
@@ -381,7 +381,7 @@ describe('EcranLecture : accès permanents et Menu', () => {
   it('les accès restent là pendant la lecture', async () => {
     const { user } = await monter()
     await user.click(screen.getByRole('button', { name: 'Lecture' }))
-    for (const nom of ['Chapitres', 'Rechercher', 'Options', 'Mes notes']) expect(screen.getByRole('button', { name: nom }), nom).toBeInTheDocument()
+    for (const nom of ['Chapitres', 'Rechercher', 'Annoter', 'Mes notes']) expect(screen.getByRole('button', { name: nom }), nom).toBeInTheDocument()
   })
 
   it('Chapitres, Rechercher et Mes notes ouvrent leur panneau en un seul toucher', async () => {
@@ -393,9 +393,9 @@ describe('EcranLecture : accès permanents et Menu', () => {
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
   })
 
-  it('Options ouvre le menu de la phrase en cours', async () => {
+  it('Annoter ouvre le menu de la phrase en cours', async () => {
     const { user } = await monter()
-    await user.click(screen.getByRole('button', { name: 'Options' }))
+    await user.click(screen.getByRole('button', { name: 'Annoter' }))
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
     expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument()
   })

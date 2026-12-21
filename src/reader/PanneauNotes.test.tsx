@@ -47,7 +47,7 @@ async function monter(position = 'p3') {
 beforeEach(() => vi.mocked(telechargerTexte).mockClear())
 afterEach(() => vi.useRealTimers())
 
-const ouvrirOptions = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Options' }))
+const ouvrirOptions = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Annoter' }))
 const dialogue = () => screen.getByRole('dialog')
 
 describe('surlignage', () => {
@@ -87,7 +87,7 @@ describe('surlignage', () => {
     act(() => { vi.advanceTimersByTime(700) })
     fireEvent.pointerUp(phrase)
     fireEvent.click(phrase)
-    expect(screen.getByRole('dialog', { name: /options de la phrase/i })).toHaveTextContent('On était presque en décembre.')
+    expect(screen.getByRole('dialog', { name: 'Annoter' })).toHaveTextContent('On était presque en décembre.')
     expect(faux.lire).not.toHaveBeenCalled()
   })
 })
@@ -208,5 +208,54 @@ describe('signets et panneau', () => {
     await user.click(screen.getByRole('button', { name: 'Mes notes' }))
     expect(within(dialogue()).getByRole('button', { name: 'Exporter mes notes' })).toBeDisabled()
     expect(within(dialogue()).getByText(/aucune note, aucun signet/i)).toBeInTheDocument()
+  })
+})
+
+describe('portée d’une note', () => {
+  async function noter(user: ReturnType<typeof userEvent.setup>, portee: RegExp, texte: string) {
+    await ouvrirOptions(user)
+    await user.click(within(dialogue()).getByRole('radio', { name: portee }))
+    await user.type(within(dialogue()).getByLabelText('Ma note'), texte)
+    await user.click(within(dialogue()).getByRole('button', { name: 'Enregistrer la note' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  }
+
+  it('propose la phrase par défaut', async () => {
+    const { user } = await monter()
+    await ouvrirOptions(user)
+    expect(within(dialogue()).getByRole('radio', { name: /cette phrase/i })).toBeChecked()
+  })
+
+  it('une note de paragraphe se rattache à la première phrase du paragraphe', async () => {
+    const { user, bib } = await monter('p3')
+    await noter(user, /paragraphe/i, 'résumé')
+    expect(await bib.annotations('NOT-1')).toMatchObject([{ phraseId: 'p2', portee: 'paragraphe', texte: 'résumé' }])
+    expect(screen.getByText('On était presque en décembre.')).toHaveTextContent('Note sur le paragraphe')
+    await user.click(screen.getByRole('button', { name: 'Mes notes' }))
+    const entree = within(dialogue()).getByRole('listitem')
+    expect(entree).toHaveTextContent('Note sur le paragraphe, Chapitre 1')
+    expect(entree).toHaveTextContent('On était presque en décembre.')
+  })
+
+  it('une note de chapitre se rattache au début du chapitre, sans citer de phrase', async () => {
+    const { user, bib } = await monter('p3')
+    await noter(user, /chapitre/i, 'à revoir')
+    expect(await bib.annotations('NOT-1')).toMatchObject([{ phraseId: 'p1', portee: 'chapitre' }])
+    await user.click(screen.getByRole('button', { name: 'Mes notes' }))
+    const entree = within(dialogue()).getByRole('listitem')
+    expect(entree).toHaveTextContent('Note sur le chapitre, Chapitre 1')
+    expect(entree.querySelector('q')).toBeNull()
+  })
+
+  it('sur un titre, le paragraphe n’est pas proposé', async () => {
+    const { user } = await monter('p1')
+    await ouvrirOptions(user)
+    expect(within(dialogue()).queryByRole('radio', { name: /paragraphe/i })).not.toBeInTheDocument()
+  })
+
+  it('« Mes notes » vide explique comment créer une note', async () => {
+    const { user } = await monter()
+    await user.click(screen.getByRole('button', { name: 'Mes notes' }))
+    expect(dialogue()).toHaveTextContent(/touche Annoter/)
   })
 })

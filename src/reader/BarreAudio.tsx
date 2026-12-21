@@ -2,7 +2,7 @@ import type { EtatLecteur } from './lecteur-audio'
 
 interface Props {
   etat: EtatLecteur
-  /** Options agit sur la phrase en cours : indisponible dans un livre sans phrase. */
+  /** Annoter agit sur la phrase en cours : indisponible dans un livre sans phrase. */
   optionsDisponible: boolean
   onLecture(): void
   onPause(): void
@@ -34,7 +34,7 @@ export function BarreAudio({ etat, optionsDisponible, onLecture, onPause, onPrec
         <button className="plai-btn-ghost" type="button" style={cible} onClick={onChapitres}>Chapitres</button>
         <button className="plai-btn-ghost" type="button" style={cible} onClick={onRecherche}>Rechercher</button>
         <button className="plai-btn-ghost" type="button" style={cible} onClick={onNotes}>Mes notes</button>
-        <button className="plai-btn-ghost" type="button" style={cible} disabled={!optionsDisponible} onClick={onOptions}>Options</button>
+        <button className="plai-btn-ghost" type="button" style={cible} disabled={!optionsDisponible} onClick={onOptions}>Annoter</button>
         <button className="plai-btn-ghost" type="button" style={cible} onClick={onMenu}>Menu</button>
       </div>
     </div>

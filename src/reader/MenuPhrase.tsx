@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { PhraseIndexee } from '../core/format'
-import type { Annotation, Couleur } from './annotations'
+import type { Annotation, Couleur, Portee } from './annotations'
 import { Feuille } from './Feuille'
 import { COULEURS, SURLIGNAGES } from './motifs'
 
@@ -10,18 +10,22 @@ interface Props {
   onEcouter(): void
   onSurligner(c: Couleur): void
   onRetirerSurlignage(): void
-  onNote(texte: string): void
+  onNote(texte: string, portee: Portee): void
   onSignet(): void
   onFermer(): void
 }
 
+const PORTEES: [Portee, string][] = [['phrase', 'Cette phrase'], ['paragraphe', 'Tout le paragraphe'], ['chapitre', 'Tout le chapitre']]
+
 export function MenuPhrase({ phrase, annotations, onEcouter, onSurligner, onRetirerSurlignage, onNote, onSignet, onFermer }: Props) {
   const [note, setNote] = useState('')
+  const [portee, setPortee] = useState<Portee>('phrase')
+  const portees = PORTEES.filter(([v]) => v !== 'paragraphe' || phrase.type === 'texte')
   const surlignage = annotations.find((a) => a.type === 'surlignage')
   const aSignet = annotations.some((a) => a.type === 'signet')
 
   return (
-    <Feuille titre="Options de la phrase" onFermer={onFermer} hauteur="75vh">
+    <Feuille titre="Annoter" onFermer={onFermer} hauteur="75vh">
       <blockquote style={{ borderLeft: '4px solid var(--teal)', paddingLeft: 12, marginBottom: '1rem' }}>{phrase.texte}</blockquote>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: '1rem' }}>
@@ -53,9 +57,19 @@ export function MenuPhrase({ phrase, annotations, onEcouter, onSurligner, onReti
         style={{ marginTop: '1.25rem' }}
         onSubmit={(e) => {
           e.preventDefault()
-          if (note.trim()) onNote(note.trim())
+          if (note.trim()) onNote(note.trim(), portee)
         }}
       >
+        <fieldset style={{ border: 'none', padding: 0, margin: '0 0 0.75rem' }} aria-describedby="aide-portee">
+          <legend className="plai-label">Ma note porte sur</legend>
+          {portees.map(([v, nom]) => (
+            <label key={v} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44 }}>
+              <input type="radio" name="portee" value={v} checked={portee === v} onChange={() => setPortee(v)} style={{ width: 20, height: 20 }} />
+              {nom}
+            </label>
+          ))}
+          <p id="aide-portee" style={{ color: 'var(--text2)' }}>Le choix vaut pour la note. Le signet et le surlignage restent sur la phrase.</p>
+        </fieldset>
         <label htmlFor="ma-note" className="plai-label">Ma note</label>
         <textarea
           id="ma-note"

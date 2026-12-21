@@ -118,4 +118,14 @@ describe('exporterNotes', () => {
   it('n’écrit pas « Passages retirés » quand il n’y en a pas', () => {
     expect(exporterNotes(livre(), [note(1, 'p1', 'ok')])).not.toContain('Passages retirés')
   })
+
+  it('cite tout le paragraphe pour une note de paragraphe, rien pour une note de chapitre', () => {
+    const sortie = exporterNotes(livre(), [
+      { ...note(1, 'p1', 'résumé'), portee: 'paragraphe' as const },
+      { ...note(2, 'p3', 'à revoir'), portee: 'chapitre' as const },
+    ])
+    expect(sortie).toContain('« On était presque en décembre. Il avait peur. »\nNote sur le paragraphe : résumé')
+    expect(sortie).toContain('Note sur le chapitre : à revoir')
+    expect(sortie).not.toContain('La neige tombait.')
+  })
 })

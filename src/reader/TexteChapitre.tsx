@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { PhraseIndexee } from '../core/format'
-import type { Annotation } from './annotations'
+import { nomNote, type Annotation } from './annotations'
 import { SURLIGNAGES } from './motifs'
 import type { Ancrage, Defilement } from './reglages'
 
@@ -125,7 +125,7 @@ export function TexteChapitre({ phrases, courante, onToucher, onOptions, annotat
         }}
       >
         {notes.some((a) => a.type === 'signet') && <span style={badge}>Signet</span>}
-        {notes.some((a) => a.type === 'note') && <span style={badge}>Note</span>}
+        {[...new Set(notes.filter((a) => a.type === 'note').map(nomNote))].map((nom) => <span key={nom} style={badge}>{nom}</span>)}
         {p.texte}
       </button>
     )

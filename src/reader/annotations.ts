@@ -1,7 +1,23 @@
-import type { Livre } from '../core/format'
+import type { Livre, Phrase, PhraseIndexee } from '../core/format'
 
 export type TypeAnnotation = 'note' | 'signet' | 'surlignage'
 export type Couleur = 'jaune' | 'vert' | 'rose' | 'bleu'
+export type Portee = 'phrase' | 'paragraphe' | 'chapitre'
+
+/** Nom d'une note selon ce sur quoi elle porte. */
+export const nomNote = (a: { portee?: Portee }) => (a.portee && a.portee !== 'phrase' ? `Note sur le ${a.portee}` : 'Note')
+
+/** Phrases d'un même paragraphe (un titre est seul). */
+function duParagraphe<P extends Phrase>(phrases: P[], p: P): P[] {
+  return p.type === 'titre' ? [p] : phrases.filter((q) => q.type === 'texte' && q.para === p.para)
+}
+
+/** Une note de paragraphe ou de chapitre se rattache à sa première phrase. */
+export function ancre(phrases: PhraseIndexee[], p: PhraseIndexee, portee: Portee): PhraseIndexee {
+  if (portee === 'phrase') return p
+  const chapitre = phrases.filter((q) => q.chapitre === p.chapitre)
+  return portee === 'chapitre' ? chapitre[0] : duParagraphe(chapitre, p)[0]
+}
 
 /** Rattachée à l'identifiant de phrase : une version corrigée du livre conserve les annotations. */
 export interface Annotation {
@@ -10,6 +26,8 @@ export interface Annotation {
   phraseId: string
   type: TypeAnnotation
   couleur?: Couleur
+  /** Absente : la note porte sur la phrase. */
+  portee?: Exclude<Portee, 'phrase'>
   texte?: string
   creeLe: number
 }
@@ -27,14 +45,20 @@ export function exporterNotes(livre: Livre, notes: Annotation[]): string {
     const bloc: string[] = []
     for (const p of c.phrases) {
       connues.add(p.id)
-      for (const a of parPhrase.get(p.id) ?? []) bloc.push(`« ${p.texte} »`, `Note : ${a.texte ?? ''}`, '')
+      for (const a of parPhrase.get(p.id) ?? []) {
+        if (a.portee !== 'chapitre') {
+          const cite = a.portee === 'paragraphe' ? duParagraphe(c.phrases, p) : [p]
+          bloc.push(`« ${cite.map((q) => q.texte).join(' ')} »`)
+        }
+        bloc.push(`${nomNote(a)} : ${a.texte ?? ''}`, '')
+      }
     }
     if (bloc.length > 0) lignes.push(c.titre, '', ...bloc)
   }
   const retirees = [...parPhrase.entries()].filter(([id]) => !connues.has(id)).flatMap(([, v]) => v)
   if (retirees.length > 0) {
     lignes.push('Passages retirés', '')
-    for (const a of retirees) lignes.push(`Note : ${a.texte ?? ''}`, '')
+    for (const a of retirees) lignes.push(`${nomNote(a)} : ${a.texte ?? ''}`, '')
   }
   return lignes.join('\n').trimEnd() + '\n'
 }
