@@ -43,5 +43,11 @@ export interface Annotation {
   creeLe: number
 }
 
+/** Ce qu'on peut changer d'une note. Les deux clés sont exigées : une valeur absente efface. */
+export interface ContenuNote {
+  texte: string | undefined
+  voix: Blob | undefined
+}
+
 export const AIDE_NOTE =
-  'Toi seul vois cette note ; elle reste sur cet appareil. Pour dicter : le micro du clavier sur tablette et téléphone ; sur ordinateur, ton outil de dictée, curseur dans ce champ.'
+  'Toi seul vois cette note ; elle reste sur cet appareil. Pour dicter : le micro du clavier sur tablette et téléphone ; sur ordinateur, ton outil de dictée, curseur dans ce champ. La dictée peut envoyer ta voix sur internet : demande à un adulte.'

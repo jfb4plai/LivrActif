@@ -186,6 +186,20 @@ describe('EcranBibliotheque', () => {
     await waitFor(() => expect(telechargerTexte).toHaveBeenCalledTimes(1))
   })
 
+  it('pendant l’export, ni « Supprimer définitivement » ni « Annuler »', async () => {
+    const { bib, dialogue, exporter } = await preparerExport()
+    let finir = (_: Livre) => {}
+    vi.spyOn(bib, 'livre').mockImplementation(() => new Promise<Livre>((r) => { finir = r }))
+    await exporter()
+    const supprimer = within(dialogue).getByRole('button', { name: 'Supprimer définitivement' })
+    const annuler = within(dialogue).getByRole('button', { name: 'Annuler' })
+    expect(supprimer).toBeDisabled()
+    expect(annuler).toBeDisabled()
+    finir(livre())
+    await waitFor(() => expect(supprimer).toBeEnabled())
+    expect(annuler).toBeEnabled()
+  })
+
   it('un bouton ouvre l’aide de l’appareil dès l’écran d’accueil, et Fermer la referme', async () => {
     const { user } = await monter()
     await user.click(screen.getByRole('button', { name: /aide de l.appareil/i }))

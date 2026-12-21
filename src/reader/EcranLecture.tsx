@@ -4,7 +4,7 @@ import type { Bibliotheque } from './bibliotheque'
 import { BarreAudio } from './BarreAudio'
 import { FenetreNote } from './FenetreNote'
 import { useContexte } from './contexte'
-import type { Annotation, Couleur, Portee } from './annotations'
+import type { Annotation, ContenuNote, Couleur, Portee } from './annotations'
 import { ancre, passageCite } from './annotations'
 import { telechargerNotes } from './export-notes'
 import { Historique } from './historique'
@@ -94,6 +94,21 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
     return m
   }, [annotations])
 
+  // Un enregistrement en cours, ou une voix pas encore enregistrée : rien ne doit le faire disparaître ni lancer le livre.
+  const bloque = useRef(false)
+  const [refus, setRefus] = useState(false)
+  const signalerBlocage = useCallback((b: boolean) => {
+    bloque.current = b
+    if (!b) setRefus(false)
+  }, [])
+  const refuser = useCallback(() => {
+    if (bloque.current) setRefus(true)
+    return bloque.current
+  }, [])
+  const libre = <A extends unknown[]>(action: (...args: A) => void) => (...args: A) => {
+    if (!refuser()) action(...args)
+  }
+
   async function surligner(index: number, couleur: Couleur | null) {
     const p = phrases[index]
     if (!p) return
@@ -131,8 +146,9 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
     if (l.etat === 'lecture') taire()
   }, [l.etat])
 
-  // Une seule feuille à la fois. La fermeture et l'ouverture se font dans le même rendu, pour que le focus aille à la nouvelle feuille.
+  // Une seule feuille à la fois : « Annoter », une note ou un panneau. La fermeture et l'ouverture se font dans le même rendu, pour que le focus aille à la nouvelle feuille.
   function ouvrirNote(index: number, portee: Portee) {
+    if (refuser()) return
     l.pause()
     setMenu(null)
     setPanneau(null)
@@ -140,16 +156,20 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
   }
 
   function ouvrirMenu(index: number) {
+    if (refuser()) return
     setNoteOuverte(null)
+    setPanneau(null)
     setMenu(index)
   }
 
   function ouvrirPanneau(nom: NonNullable<typeof panneau>) {
+    if (refuser()) return
     setNoteOuverte(null)
+    setMenu(null)
     setPanneau(nom)
   }
 
-  async function modifierNote(id: number, contenu: Pick<Annotation, 'texte' | 'voix'>) {
+  async function modifierNote(id: number, contenu: ContenuNote) {
     await bib.modifierAnnotation(id, contenu)
     await majAnnotations()
   }
@@ -218,6 +238,7 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
   )
 
   function retour() {
+    if (refuser()) return
     l.pause()
     onRetour()
   }
@@ -265,12 +286,12 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
 
       <article style={{ flex: 1, padding: '0.5rem 1rem 2rem', maxWidth: 760, width: '100%', marginInline: 'auto', letterSpacing: 'var(--lecture-lettres)', wordSpacing: 'var(--lecture-mots)' }} aria-label={livre.chapitres[chapitre]?.titre}>
         {reglages.unePhrase ? (
-          <PhraseSeule phrase={phrases[l.phraseCourante]} ancrage={reglages.ancrage} onToucher={l.lire} annotations={parPhrase} onNote={ouvrirNote} />
+          <PhraseSeule phrase={phrases[l.phraseCourante]} ancrage={reglages.ancrage} onToucher={libre(l.lire)} annotations={parPhrase} onNote={ouvrirNote} />
         ) : (
           <TexteChapitre
             phrases={duChapitre}
             courante={l.phraseCourante}
-            onToucher={l.lire}
+            onToucher={libre(l.lire)}
             onOptions={ouvrirMenu}
             onNote={ouvrirNote}
             annotations={parPhrase}
@@ -280,12 +301,19 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
         )}
       </article>
 
+      {refus && (
+        // Au-dessus des feuilles (zIndex 50), en haut de l'écran : toujours visible.
+        <p role="alert" className="plai-error" style={{ position: 'fixed', top: 8, left: 8, right: 8, zIndex: 60 }}>
+          Enregistre ou retire d’abord ton enregistrement.
+        </p>
+      )}
+
       <BarreAudio
         etat={l.etat}
-        onLecture={() => l.lire(l.phraseCourante)}
+        onLecture={libre(() => l.lire(l.phraseCourante))}
         onPause={l.pause}
-        onPrecedente={l.precedente}
-        onSuivante={l.suivante}
+        onPrecedente={libre(l.precedente)}
+        onSuivante={libre(l.suivante)}
         optionsDisponible={phrases.length > 0}
         onChapitres={() => ouvrirPanneau('chapitres')}
         onRecherche={() => ouvrirPanneau('recherche')}
@@ -320,6 +348,7 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
           onModifier={modifierNote}
           onSupprimer={(id) => void supprimerNote(id)}
           onFermer={() => setNoteOuverte(null)}
+          onBloque={signalerBlocage}
         />
       )}
       {menu !== null && phrases[menu] && (
@@ -335,7 +364,9 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
           }}
           onSurligner={(c) => void surligner(menu, c)}
           onRetirerSurlignage={() => void surligner(menu, null)}
-          onNote={(texte, portee, voix) => void ajouterNote(menu, texte, portee, voix)}
+          onNote={(texte, portee, voix) => ajouterNote(menu, texte, portee, voix)}
+          onBloque={signalerBlocage}
+          refuser={refuser}
           onEnregistrer={() => {
             l.pause()
             taire()

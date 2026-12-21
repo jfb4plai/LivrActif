@@ -60,3 +60,8 @@ describe('mode d’emploi en ligne', () => {
     expect(texte).not.toMatch(/se règle dans la barre de lecture/)
   })
 })
+
+it('prévient que la dictée peut envoyer la voix sur internet, après le conseil de dictée', () => {
+  const html = readFileSync('public/mode-emploi.html', 'utf8')
+  expect(html).toMatch(/outil de dictée\. La dictée peut envoyer ta voix sur internet : demande à un adulte\./)
+})

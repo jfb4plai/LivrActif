@@ -33,6 +33,7 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
   const [aideOuverte, setAideOuverte] = useState(false)
   const [alerteExport, setAlerteExport] = useState<string>()
   const exportEnCours = useRef(false)
+  const [preparation, setPreparation] = useState(false)
   const entree = useRef<HTMLInputElement>(null)
   const [demande, setDemande] = useState<{ essai: number; erreur?: string; repondre(mdp: string | null): void } | null>(null)
 
@@ -75,6 +76,7 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
   async function exporter(livre: ResumeLivre) {
     if (exportEnCours.current) return
     exportEnCours.current = true
+    setPreparation(true)
     setMessage(null)
     setErreur(null)
     setAlerteExport(undefined)
@@ -93,6 +95,7 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
       setAlerteExport(ECHEC_EXPORT)
     } finally {
       exportEnCours.current = false
+      setPreparation(false)
     }
   }
 
@@ -204,8 +207,8 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
           <p style={{ color: 'var(--text2)' }}>Tu peux d’abord enregistrer tes notes dans un fichier.</p>
           <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
             <button className="plai-btn-ghost" type="button" onClick={() => void exporter(aSupprimer.livre)}>Exporter mes notes</button>
-            <button className="plai-btn" type="button" onClick={() => void supprimer(aSupprimer.livre)}>Supprimer définitivement</button>
-            <button className="plai-btn-ghost" type="button" onClick={() => setASupprimer(null)}>Annuler</button>
+            <button className="plai-btn" type="button" disabled={preparation} onClick={() => void supprimer(aSupprimer.livre)}>Supprimer définitivement</button>
+            <button className="plai-btn-ghost" type="button" disabled={preparation} onClick={() => setASupprimer(null)}>Annuler</button>
           </div>
           <p style={{ color: 'var(--text2)', marginTop: 8 }}>Le fichier contient tes notes et ta voix. Tu choisis à qui le donner.</p>
           {alerteExport && <p role="alert" className="plai-error" style={{ marginTop: 8 }}>{alerteExport}</p>}

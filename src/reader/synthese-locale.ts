@@ -27,33 +27,42 @@ export function useVoixLocale(): SpeechSynthesisVoice | undefined {
   return voix
 }
 
-export function dire(texte: string, voix: SpeechSynthesisVoice): void {
+/** Arrête ce qui est en train d'être dit ou joué, et le signale à qui l'a lancé. */
+let arreterSon: (() => void) | undefined
+
+/** `onFin` : appelé une fois, que la lecture se termine ou qu'on l'arrête. */
+export function dire(texte: string, voix: SpeechSynthesisVoice, onFin?: () => void): void {
   taire()
+  const fin = () => {
+    if (arreterSon !== fin) return
+    arreterSon = undefined
+    onFin?.()
+  }
+  arreterSon = fin
   const enonce = new SpeechSynthesisUtterance(texte)
   enonce.voice = voix
   enonce.lang = langue(voix.lang)
+  enonce.onend = enonce.onerror = fin
   speechSynthesis.speak(enonce)
 }
 
-/** Arrête l'enregistrement lancé par `jouer` et libère son adresse. */
-let arreterVoix: (() => void) | undefined
-
 /** Fait entendre un enregistrement de l'élève. */
-export function jouer(voix: Blob, onEchec: () => void): void {
+export function jouer(voix: Blob, onEchec: () => void, onFin?: () => void): void {
   taire()
   const adresse = URL.createObjectURL(voix)
   const audio = new Audio(adresse)
   const arreter = () => {
-    if (arreterVoix !== arreter) return
-    arreterVoix = undefined
+    if (arreterSon !== arreter) return
+    arreterSon = undefined
     audio.pause()
     URL.revokeObjectURL(adresse)
+    onFin?.()
   }
-  arreterVoix = arreter
+  arreterSon = arreter
   audio.onended = arreter
   audio.play().catch(() => {
     // Arrêté entre-temps : la promesse est rejetée aussi, ce n'est pas un échec.
-    if (arreterVoix !== arreter) return
+    if (arreterSon !== arreter) return
     arreter()
     onEchec()
   })
@@ -62,7 +71,7 @@ export function jouer(voix: Blob, onEchec: () => void): void {
 /** Fait taire tout ce qui lit une note. `sauf` : le lecteur audio que l'élève vient de lancer. */
 export function taire(sauf?: EventTarget): void {
   globalThis.speechSynthesis?.cancel()
-  arreterVoix?.()
+  arreterSon?.()
   globalThis.document?.querySelectorAll('audio').forEach((a) => {
     if (a !== sauf) a.pause()
   })

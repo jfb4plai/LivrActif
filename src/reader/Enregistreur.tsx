@@ -8,6 +8,8 @@ interface Props {
   avantEnregistrement?(): void
   /** Vrai de la demande du micro jusqu'à la remise de la voix : le formulaire attend avant d'enregistrer. */
   onEtat?(occupe: boolean): void
+  /** Un autre enregistreur de la fenêtre tient le micro. */
+  desactive?: boolean
 }
 
 const DUREE_MAX_S = 180
@@ -16,7 +18,7 @@ const INDISPONIBLE = 'Le micro n’est pas disponible. Tu peux écrire ta note.'
 const duree = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
 /** Une note dite à la voix. Le micro n'est ouvert que le temps de l'enregistrement. */
-export function Enregistreur({ voix, onChange, avantEnregistrement, onEtat }: Props) {
+export function Enregistreur({ voix, onChange, avantEnregistrement, onEtat, desactive = false }: Props) {
   const [etat, setEtat] = useState<'repos' | 'demande' | 'cours'>('repos')
   const [secondes, setSecondes] = useState(0)
   const [echec, setEchec] = useState(false)
@@ -157,14 +159,14 @@ export function Enregistreur({ voix, onChange, avantEnregistrement, onEtat }: Pr
         </div>
       ) : voix ? (
         <>
-          <VoixAudio voix={voix} />
+          {!desactive && <VoixAudio voix={voix} />}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-            {possible && <button className="plai-btn-ghost" type="button" disabled={demande} onClick={() => void demarrer()}>Recommencer</button>}
-            <button className="plai-btn-ghost" type="button" disabled={demande} onClick={() => onChange(undefined)}>Retirer ma voix</button>
+            {possible && <button className="plai-btn-ghost" type="button" disabled={demande || desactive} onClick={() => void demarrer()}>Recommencer</button>}
+            <button className="plai-btn-ghost" type="button" disabled={demande || desactive} onClick={() => onChange(undefined)}>Retirer ma voix</button>
           </div>
         </>
       ) : (
-        <button className="plai-btn-ghost" type="button" disabled={demande} onClick={() => void demarrer()}>Enregistrer ma voix</button>
+        <button className="plai-btn-ghost" type="button" disabled={demande || desactive} onClick={() => void demarrer()}>Enregistrer ma voix</button>
       )}
       {possible && <p style={{ color: 'var(--text2)', marginTop: 4 }}>Ta voix reste sur cet appareil. 3 minutes au plus.</p>}
       {echec && <p role="alert" className="plai-error" style={{ marginTop: 8 }}>{INDISPONIBLE}</p>}

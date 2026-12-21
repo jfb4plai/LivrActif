@@ -18,6 +18,8 @@ interface Props {
 export function PanneauNotes({ livre, annotations, onAller, onSupprimer, onExporter, onFermer }: Props) {
   const phrases = useMemo(() => aplatirPhrases(livre), [livre])
   const [alerte, setAlerte] = useState<string>()
+  const [aConfirmer, setAConfirmer] = useState<number>()
+  const liste = useRef<HTMLDivElement>(null)
   const enCours = useRef(false)
   async function exporter() {
     if (enCours.current) return
@@ -53,13 +55,34 @@ export function PanneauNotes({ livre, annotations, onAller, onSupprimer, onExpor
         {a.type === 'note' && (
           <div style={{ marginTop: 8, padding: '8px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--teal-bg)' }}>
             <p><strong>Ma réflexion</strong></p>
-            <p style={{ whiteSpace: 'pre-wrap' }}>{a.texte || 'Cette note n’a pas de texte.'}</p>
+            {(a.texte || !a.voix) && <p style={{ whiteSpace: 'pre-wrap' }}>{a.texte || 'Cette note n’a pas de texte.'}</p>}
             {a.voix && <VoixAudio voix={a.voix} />}
           </div>
         )}
+        {aConfirmer === a.id && <p role="alert" style={{ marginTop: 8 }}>Supprimer {a.type === 'note' ? 'cette note' : `ce ${a.type}`} ?</p>}
         <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-          {phrase && <button className="plai-btn-ghost" type="button" onClick={() => onAller(a.phraseId)}>Aller au passage</button>}
-          <button className="plai-btn-ghost" type="button" onClick={() => onSupprimer(a.id)}>Supprimer</button>
+          {aConfirmer === a.id ? (
+            <>
+              <button
+                key="oui"
+                className="plai-btn"
+                type="button"
+                onClick={() => {
+                  // Le bouton disparaît avec son entrée : le focus reste dans la feuille.
+                  liste.current?.closest<HTMLElement>('[role="dialog"]')?.focus()
+                  onSupprimer(a.id)
+                }}
+              >
+                Oui, supprimer
+              </button>
+              <button key="non" className="plai-btn-ghost" type="button" autoFocus onClick={() => setAConfirmer(undefined)}>Non, garder</button>
+            </>
+          ) : (
+            <>
+              {phrase && <button className="plai-btn-ghost" type="button" onClick={() => onAller(a.phraseId)}>Aller au passage</button>}
+              <button className="plai-btn-ghost" type="button" onClick={() => setAConfirmer(a.id)}>Supprimer</button>
+            </>
+          )}
         </div>
       </li>
     )
@@ -67,6 +90,7 @@ export function PanneauNotes({ livre, annotations, onAller, onSupprimer, onExpor
 
   return (
     <Feuille titre="Mes notes" onFermer={onFermer} hauteur="70vh">
+      <div ref={liste}>
       {entrees.length === 0 ? (
         <>
           <p>Aucune note, aucun signet, aucun surlignage pour l’instant.</p>
@@ -80,6 +104,7 @@ export function PanneauNotes({ livre, annotations, onAller, onSupprimer, onExpor
           </section>
         ))
       )}
+      </div>
       <div style={{ marginTop: '1rem' }}>
         <button className="plai-btn" type="button" disabled={nbNotes === 0} onClick={() => void exporter()}>Exporter mes notes</button>
         {alerte && <p role="alert" className="plai-error" style={{ marginTop: 8 }}>{alerte}</p>}

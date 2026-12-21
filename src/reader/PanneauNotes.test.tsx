@@ -179,6 +179,12 @@ describe('signets et panneau', () => {
     await screen.findByRole('heading', { name: 'Le Passeur' })
     await user.click(screen.getByRole('button', { name: 'Mes notes' }))
     await user.click(within(dialogue()).getByRole('button', { name: 'Supprimer' }))
+    expect(within(dialogue()).getByText('Supprimer ce signet ?')).toBeInTheDocument()
+    expect(within(dialogue()).getByRole('button', { name: 'Non, garder' })).toHaveFocus()
+    await user.click(within(dialogue()).getByRole('button', { name: 'Non, garder' }))
+    expect(await bib.annotations('NOT-1')).toHaveLength(1)
+    await user.click(within(dialogue()).getByRole('button', { name: 'Supprimer' }))
+    await user.click(within(dialogue()).getByRole('button', { name: 'Oui, supprimer' }))
     await waitFor(async () => expect(await bib.annotations('NOT-1')).toEqual([]))
     expect(within(dialogue()).getByText(/aucune note, aucun signet/i)).toBeInTheDocument()
   })
@@ -233,7 +239,7 @@ describe('signets et panneau', () => {
 
   it('une note sans texte le dit dans le bloc « Ma réflexion »', async () => {
     const { user, bib, rendre } = await monter()
-    await bib.ajouterAnnotation({ livreId: 'NOT-1', phraseId: 'p3', type: 'note', voix: new Blob(['son']) })
+    await bib.ajouterAnnotation({ livreId: 'NOT-1', phraseId: 'p3', type: 'note' })
     cleanup()
     await rendre()
     await user.click(screen.getByRole('button', { name: 'Mes notes' }))
@@ -661,6 +667,7 @@ describe('note vocale', () => {
     expect(dansDialogue('Enregistrer la note')).toBeDisabled()
     await user.click(dansDialogue('Arrêter'))
     await waitFor(() => expect(dansDialogue('Enregistrer la note')).toBeEnabled())
+    await user.click(dansDialogue('Retirer ma voix'))
 
     await user.click(screen.getByRole('button', { name: 'Ouvrir : Note' }))
     await user.click(dansDialogue('Modifier'))
@@ -671,7 +678,7 @@ describe('note vocale', () => {
   })
 
   it('l’aide de « Ma note » explique la dictée, dans les deux formulaires', async () => {
-    const aide = 'Toi seul vois cette note ; elle reste sur cet appareil. Pour dicter : le micro du clavier sur tablette et téléphone ; sur ordinateur, ton outil de dictée, curseur dans ce champ.'
+    const aide = 'Toi seul vois cette note ; elle reste sur cet appareil. Pour dicter : le micro du clavier sur tablette et téléphone ; sur ordinateur, ton outil de dictée, curseur dans ce champ. La dictée peut envoyer ta voix sur internet : demande à un adulte.'
     const { user } = await avecVoixEnBase('écrit')
     await ouvrirOptions(user)
     expect(within(dialogue()).getByLabelText('Ma note')).toHaveAccessibleDescription(aide)
@@ -680,18 +687,14 @@ describe('note vocale', () => {
     expect(within(dialogue()).getByLabelText('Ma note')).toHaveAccessibleDescription(aide)
   })
 
-  it('changer de phrase pendant un enregistrement ne le déplace pas sur la nouvelle', async () => {
+  it('fermer « Annoter » pendant un enregistrement coupe le micro', async () => {
     const { piste } = fauxMicro()
     const { user } = await monter()
     await ouvrirOptions(user)
-    await dicter(user)
-    await user.click(dansDialogue('Recommencer'))
+    await user.click(dansDialogue('Enregistrer ma voix'))
     piste.stop.mockClear()
-    fireEvent.contextMenu(screen.getByRole('button', { name: 'On était presque en décembre.' }))
+    await user.click(dansDialogue('Fermer'))
     expect(piste.stop).toHaveBeenCalled()
-    await act(async () => {})
-    expect(within(dialogue()).queryByLabelText('Ma voix')).not.toBeInTheDocument()
-    expect(dansDialogue('Enregistrer la note')).toBeDisabled()
   })
 
   it('la fenêtre propose la voix plutôt que la synthèse', async () => {
@@ -782,5 +785,206 @@ describe('note vocale', () => {
     expect(lecteur.pause).toHaveBeenCalled()
     await user.click(dansDialogue('Fermer'))
     expect(URL.revokeObjectURL).toHaveBeenCalledWith(adresse)
+  })
+})
+
+const GARDE = 'Enregistre ou retire d’abord ton enregistrement.'
+
+describe('un enregistrement n’est jamais perdu', () => {
+  const bouton = (name: string) => screen.getByRole('button', { name })
+  const dans = (name: string) => within(dialogue()).getByRole('button', { name })
+
+  async function preparer() {
+    const micro = fauxMicro()
+    const ctx = await monter()
+    await ctx.bib.ajouterAnnotation({ livreId: 'NOT-1', phraseId: 'p3', type: 'note', texte: 'première' })
+    cleanup()
+    await ctx.rendre()
+    await screen.findByRole('button', { name: 'Ouvrir : Note' })
+    return { ...ctx, micro }
+  }
+
+  /** Tout ce qui ferait perdre l’enregistrement ou démarrer le livre. */
+  async function toutEssayer(ctx: Awaited<ReturnType<typeof preparer>>, feuille: string) {
+    const { user, faux, micro } = ctx
+    const intact = () => {
+      expect(screen.getAllByRole('dialog')).toHaveLength(1)
+      expect(screen.getByRole('dialog', { name: feuille })).toBeInTheDocument()
+      expect(faux.lire).not.toHaveBeenCalled()
+      expect(faux.suivante).not.toHaveBeenCalled()
+      expect(faux.precedente).not.toHaveBeenCalled()
+    }
+    micro.piste.stop.mockClear()
+    for (const nom of ['Lecture', 'Phrase suivante', 'Phrase précédente', 'Chapitres', 'Rechercher', 'Mes notes', 'Annoter', 'Menu', 'Retour à mes livres', 'Ouvrir : Note']) {
+      await user.click(bouton(nom))
+      intact()
+    }
+    const autre = bouton('On était presque en décembre.')
+    await user.click(autre)
+    intact()
+    fireEvent.contextMenu(autre)
+    intact()
+    vi.useFakeTimers()
+    fireEvent.pointerDown(autre)
+    act(() => { vi.advanceTimersByTime(700) })
+    fireEvent.pointerUp(autre)
+    vi.useRealTimers()
+    intact()
+    expect(screen.getByText(GARDE)).toHaveAttribute('role', 'alert')
+  }
+
+  it('« Annoter » : pendant l’enregistrement puis tant que la voix n’est pas enregistrée', async () => {
+    const ctx = await preparer()
+    await ouvrirOptions(ctx.user)
+    await ctx.user.click(dans('Enregistrer ma voix'))
+    expect(dans('Écouter cette phrase')).toBeDisabled()
+    await toutEssayer(ctx, 'Annoter')
+    expect(ctx.micro.piste.stop).not.toHaveBeenCalled()
+    await ctx.user.click(dans('Arrêter'))
+    await within(dialogue()).findByLabelText('Ma voix')
+    await toutEssayer(ctx, 'Annoter')
+    for (const nom of ['Écouter cette phrase', 'Poser un signet', 'Surligner en jaune (trait plein)']) {
+      const b = within(dialogue()).getByRole('button', { name: new RegExp(nom.split(' (')[0], 'i') })
+      await ctx.user.click(b)
+      expect(within(dialogue()).getByLabelText('Ma voix')).toBeInTheDocument()
+      expect(ctx.faux.lire).not.toHaveBeenCalled()
+    }
+    expect(await ctx.bib.annotations('NOT-1')).toHaveLength(1)
+    await ctx.user.click(dans('Retirer ma voix'))
+    expect(screen.queryByText(GARDE)).not.toBeInTheDocument()
+    await ctx.user.click(bouton('Mes notes'))
+    expect(screen.getByRole('dialog', { name: 'Mes notes' })).toBeInTheDocument()
+  })
+
+  it('« Annoter » : après « Enregistrer la note », tout redevient possible', async () => {
+    const { user } = await preparer()
+    await ouvrirOptions(user)
+    await user.click(dans('Enregistrer ma voix'))
+    await user.click(dans('Arrêter'))
+    await within(dialogue()).findByLabelText('Ma voix')
+    await user.click(dans('Enregistrer la note'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await user.click(bouton('Chapitres'))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('fenêtre de note : même garde en modification, levée par « Enregistrer » ou « Annuler »', async () => {
+    const ctx = await preparer()
+    await ctx.user.click(bouton('Ouvrir : Note'))
+    await ctx.user.click(dans('Modifier'))
+    await ctx.user.click(dans('Enregistrer ma voix'))
+    await toutEssayer(ctx, 'Ma note')
+    await ctx.user.click(dans('Arrêter'))
+    await within(dialogue()).findByLabelText('Ma voix')
+    await toutEssayer(ctx, 'Ma note')
+    await ctx.user.click(dans('Annuler'))
+    await ctx.user.click(bouton('Mes notes'))
+    expect(screen.getByRole('dialog', { name: 'Mes notes' })).toBeInTheDocument()
+  })
+
+  it('une voix déjà enregistrée, non changée, ne bloque rien', async () => {
+    const { user, bib, rendre } = await preparer()
+    await bib.ajouterAnnotation({ livreId: 'NOT-1', phraseId: 'p3', type: 'note', voix: new Blob(['son']) })
+    cleanup()
+    await rendre()
+    await user.click(await screen.findByRole('button', { name: 'Ouvrir : Note' }))
+    await user.click(within(dialogue()).getAllByRole('button', { name: 'Modifier' })[1])
+    await user.click(bouton('Mes notes'))
+    expect(screen.getByRole('dialog', { name: 'Mes notes' })).toBeInTheDocument()
+  })
+
+  it('pendant un enregistrement, les autres « Écouter » et enregistreurs de la fenêtre sont désactivés', async () => {
+    fauxSynthese()
+    const { user, bib, rendre } = await preparer()
+    await bib.ajouterAnnotation({ livreId: 'NOT-1', phraseId: 'p3', type: 'note', texte: 'seconde' })
+    await bib.ajouterAnnotation({ livreId: 'NOT-1', phraseId: 'p3', type: 'note', texte: 'troisième' })
+    cleanup()
+    await rendre()
+    await user.click(await screen.findByRole('button', { name: 'Ouvrir : Note' }))
+    const modifier = () => within(dialogue()).getAllByRole('button', { name: 'Modifier' })[0]
+    await user.click(modifier())
+    await user.click(modifier())
+    const [a, b] = within(dialogue()).getAllByRole('button', { name: 'Enregistrer ma voix' })
+    await user.click(a)
+    expect(b).toBeDisabled()
+    expect(dans('Écouter')).toBeDisabled()
+    await user.click(dans('Arrêter'))
+    await waitFor(() => expect(b).toBeEnabled())
+    expect(dans('Écouter')).toBeEnabled()
+  })
+})
+
+describe('une seule feuille', () => {
+  it('« Annoter » et les autres feuilles se ferment l’une l’autre', async () => {
+    const { user } = await monter()
+    for (const nom of ['Mes notes', 'Chapitres', 'Menu', 'Rechercher']) {
+      await ouvrirOptions(user)
+      await user.click(screen.getByRole('button', { name: nom }))
+      expect(screen.getAllByRole('dialog')).toHaveLength(1)
+      expect(screen.queryByRole('dialog', { name: 'Annoter' })).not.toBeInTheDocument()
+    }
+    await ouvrirOptions(user)
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+  })
+})
+
+describe('échec et « Arrêter »', () => {
+  const dans = (name: string) => within(dialogue()).getByRole('button', { name })
+
+  it('« Annoter » : un échec d’enregistrement garde la feuille, le texte et alerte', async () => {
+    const { user, bib } = await monter()
+    vi.spyOn(bib, 'ajouterAnnotation').mockRejectedValueOnce(new Error('plein'))
+    await ouvrirOptions(user)
+    await user.type(within(dialogue()).getByLabelText('Ma note'), 'précieux')
+    await user.click(dans('Enregistrer la note'))
+    expect(await within(dialogue()).findByRole('alert')).toHaveTextContent(/n’a pas pu être enregistrée/)
+    expect(within(dialogue()).getByLabelText('Ma note')).toHaveValue('précieux')
+    await user.click(dans('Enregistrer la note'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect((await bib.annotations('NOT-1')).map((x) => x.texte)).toEqual(['précieux'])
+  })
+
+  async function ecouterNote(voix: boolean) {
+    const ctx = await monter()
+    await ctx.bib.ajouterAnnotation({ livreId: 'NOT-1', phraseId: 'p3', type: 'note', ...(voix ? { voix: new Blob(['son']) } : { texte: 'écrit' }) })
+    cleanup()
+    await ctx.rendre()
+    await ctx.user.click(await screen.findByRole('button', { name: 'Ouvrir : Note' }))
+    await ctx.user.click(dans('Écouter'))
+    return ctx
+  }
+
+  it('« Arrêter » coupe la voix de synthèse, et « Écouter » revient', async () => {
+    const moteur = fauxSynthese()
+    const { user } = await ecouterNote(false)
+    moteur.cancel.mockClear()
+    await user.click(dans('Arrêter'))
+    expect(moteur.cancel).toHaveBeenCalled()
+    expect(dans('Écouter')).toBeInTheDocument()
+  })
+
+  it('la synthèse terminée remet « Écouter »', async () => {
+    const moteur = fauxSynthese()
+    await ecouterNote(false)
+    act(() => (moteur.speak.mock.calls[0][0] as { onend(): void }).onend())
+    expect(dans('Écouter')).toBeInTheDocument()
+  })
+
+  it('« Arrêter » coupe l’enregistrement écouté ; sa fin remet aussi « Écouter »', async () => {
+    const joues = fauxAudio()
+    const { user } = await ecouterNote(true)
+    await user.click(dans('Arrêter'))
+    expect(joues[0].pause).toHaveBeenCalled()
+    await user.click(dans('Écouter'))
+    act(() => (joues[1] as unknown as { onended(): void }).onended())
+    expect(dans('Écouter')).toBeInTheDocument()
+  })
+
+  it('une note seulement vocale ne dit pas qu’elle n’a pas de texte, dans la fenêtre comme dans « Mes notes »', async () => {
+    fauxAudio()
+    const { user } = await ecouterNote(true)
+    expect(dialogue()).not.toHaveTextContent('Cette note n’a pas de texte.')
+    await user.click(screen.getByRole('button', { name: 'Mes notes' }))
+    expect(dialogue()).not.toHaveTextContent('Cette note n’a pas de texte.')
   })
 })

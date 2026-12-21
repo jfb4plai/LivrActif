@@ -1,7 +1,7 @@
 // Stockage local des livres (IndexedDB). Rien ne quitte l'appareil.
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { aplatirPhrases, compterARelire, type Livre } from '../core/format'
-import type { Annotation } from './annotations'
+import type { Annotation, ContenuNote } from './annotations'
 
 export interface ResumeLivre {
   id: string
@@ -184,7 +184,7 @@ export class Bibliotheque {
   }
 
   /** Remplace le texte et la voix : un champ absent est effacé. Identifiant inconnu : rien n'est créé. */
-  async modifierAnnotation(id: number, { texte, voix }: Pick<Annotation, 'texte' | 'voix'>): Promise<void> {
+  async modifierAnnotation(id: number, { texte, voix }: ContenuNote): Promise<void> {
     const tx = this.db.transaction('annotations', 'readwrite')
     const a = await tx.store.get(id)
     if (a) {
