@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { render, screen, within, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, within, waitFor } from '@testing-library/react'
 import { strFromU8, unzipSync } from 'fflate'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -35,6 +35,11 @@ async function monter() {
 const champ = () => screen.getByLabelText('Fichier du livre (.zip)')
 
 beforeEach(() => vi.mocked(telechargerTexte).mockClear())
+
+async function supprimerLePasseur(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Options de Le Passeur' }))
+  await user.click(screen.getByRole('button', { name: 'Supprimer Le Passeur' }))
+}
 
 describe('EcranBibliotheque', () => {
   it('liste vide : explique comment obtenir un livre', async () => {
@@ -95,7 +100,7 @@ describe('EcranBibliotheque', () => {
     await screen.findByRole('heading', { name: 'Le Passeur' })
     await bib.ajouterAnnotation({ livreId: 'UI-Le Passeur', phraseId: 'p1', type: 'note', texte: 'Ma réflexion' })
 
-    await user.click(screen.getByRole('button', { name: 'Supprimer Le Passeur' }))
+    await supprimerLePasseur(user)
     const dialogue = await screen.findByRole('alertdialog')
     expect(dialogue).toHaveTextContent(/notes seront perdus/)
     expect(dialogue).toHaveTextContent(/1 note/)
@@ -120,7 +125,7 @@ describe('EcranBibliotheque', () => {
     const { user, bib } = await monter()
     await user.upload(champ(), fichierZip(livre()))
     await screen.findByRole('heading', { name: 'Le Passeur' })
-    await user.click(screen.getByRole('button', { name: 'Supprimer Le Passeur' }))
+    await supprimerLePasseur(user)
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Annuler' }))
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(await bib.livre('UI-Le Passeur')).toBeDefined()
@@ -130,7 +135,7 @@ describe('EcranBibliotheque', () => {
     const { user } = await monter()
     await user.upload(champ(), fichierZip(livre()))
     await screen.findByRole('heading', { name: 'Le Passeur' })
-    await user.click(screen.getByRole('button', { name: 'Supprimer Le Passeur' }))
+    await supprimerLePasseur(user)
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Exporter mes notes' }))
     expect(await screen.findByText(/aucune note à exporter/i)).toBeInTheDocument()
     expect(telechargerTexte).not.toHaveBeenCalled()
@@ -141,7 +146,7 @@ describe('EcranBibliotheque', () => {
     await rendu.user.upload(champ(), fichierZip(livre()))
     await screen.findByRole('heading', { name: 'Le Passeur' })
     await rendu.bib.ajouterAnnotation({ livreId: 'UI-Le Passeur', phraseId: 'p1', type: 'note', texte: 'Ma réflexion' })
-    await rendu.user.click(screen.getByRole('button', { name: 'Supprimer Le Passeur' }))
+    await supprimerLePasseur(rendu.user)
     const dialogue = await screen.findByRole('alertdialog')
     const exporter = () => rendu.user.click(within(dialogue).getByRole('button', { name: 'Exporter mes notes' }))
     return { ...rendu, dialogue, exporter }
@@ -151,6 +156,7 @@ describe('EcranBibliotheque', () => {
     const { bib, dialogue, user } = await preparerExport()
     const voix = { type: 'audio/webm', arrayBuffer: () => Promise.reject(new Error('illisible')) } as Blob
     vi.spyOn(bib, 'annotations').mockResolvedValue([{ id: 1, livreId: 'UI-Le Passeur', phraseId: 'p1', type: 'note', voix, creeLe: 1 }])
+    // « Options » est déjà ouvert : « Supprimer » redemande la confirmation.
     await user.click(screen.getByRole('button', { name: 'Supprimer Le Passeur' }))
     await user.click(await screen.findByRole('button', { name: 'Exporter avec ma voix (page web)' }))
     expect(await within(dialogue).findByRole('alert')).toHaveTextContent(/un enregistrement n’a pas pu/i)
@@ -273,5 +279,57 @@ describe('EcranBibliotheque : accueil moderne', () => {
     expect(within(carte).getByText(/Chapitre 1 · 0 %/)).toBeInTheDocument()
     await user.click(within(carte).getByRole('button', { name: 'Reprendre la lecture de Reprise' }))
     expect(onOuvrir).toHaveBeenCalledWith(l.id)
+  })
+})
+
+describe('EcranBibliotheque : cartes de livre', () => {
+  async function deuxLivres() {
+    const bib = await Bibliotheque.ouvrir(`cartes-${++n}`)
+    const l = livre()
+    await bib.enregistrer(l, [new Blob([new Uint8Array(3)])])
+    const rendre = async () => {
+      cleanup()
+      render(<Fournisseur bib={bib}><EcranBibliotheque onOuvrir={vi.fn()} /></Fournisseur>)
+      await screen.findByRole('button', { name: `Ouvrir ${l.titre}` })
+    }
+    const carte = () => screen.getByRole('button', { name: `Ouvrir ${l.titre}` }).closest('li') as HTMLElement
+    return { bib, l, rendre, carte, user: userEvent.setup() }
+  }
+
+  it('dit qu’un livre n’est pas commencé, puis montre le chapitre, l’avancement et les notes', async () => {
+    const { bib, l, rendre, carte } = await deuxLivres()
+    await rendre()
+    expect(carte()).toHaveTextContent('Pas encore commencé')
+    expect(carte()).not.toHaveTextContent(/note/)
+    const phrases = l.chapitres.flatMap((c) => c.phrases)
+    await bib.enregistrerPosition(l.id, phrases[phrases.length - 1].id)
+    await bib.ajouterAnnotation({ livreId: l.id, phraseId: phrases[0].id, type: 'note', texte: 'a' })
+    await bib.ajouterAnnotation({ livreId: l.id, phraseId: phrases[0].id, type: 'signet' })
+    await rendre()
+    await waitFor(() => expect(carte()).toHaveTextContent(`Chapitre ${l.chapitres.length}`))
+    expect(carte()).toHaveTextContent(/\d+ %/)
+    expect(carte()).toHaveTextContent('1 note')
+    expect(carte()).not.toHaveTextContent('2 notes')
+  })
+
+  it('« Supprimer » est rangé sous « Options », qui se referme', async () => {
+    const { l, rendre, user } = await deuxLivres()
+    await rendre()
+    expect(screen.queryByRole('button', { name: `Supprimer ${l.titre}` })).not.toBeInTheDocument()
+    const options = screen.getByRole('button', { name: `Options de ${l.titre}` })
+    expect(options).toHaveAttribute('aria-expanded', 'false')
+    await user.click(options)
+    expect(options).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: `Supprimer ${l.titre}` })).toBeInTheDocument()
+    await user.click(options)
+    expect(screen.queryByRole('button', { name: `Supprimer ${l.titre}` })).not.toBeInTheDocument()
+  })
+
+  it('« Ajouter un livre » vient après les livres', async () => {
+    const { l, rendre } = await deuxLivres()
+    await rendre()
+    const ouvrir = screen.getByRole('button', { name: `Ouvrir ${l.titre}` })
+    const ajouter = screen.getByRole('button', { name: 'Ajouter un livre' })
+    expect(ouvrir.compareDocumentPosition(ajouter) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })

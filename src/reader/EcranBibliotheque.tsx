@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ErreurFormat } from '../core/format'
-import type { Reprise, ResumeLivre } from './bibliotheque'
+import type { Avancement, Reprise, ResumeLivre } from './bibliotheque'
 import { ErreurStockage } from './bibliotheque'
 import { Amorce } from './Amorce'
 import { useContexte } from './contexte'
@@ -10,14 +10,26 @@ import { DemandeMotDePasse } from './DemandeMotDePasse'
 import { ErreurImportAnnule, importerLivre } from './import-zip'
 import { PanneauAideAppareil } from './PanneauAideAppareil'
 
-/** Couverture de remplacement : l'initiale du titre sur fond teal (les fichiers n'ont pas de couverture). */
+// Fonds assez foncés pour garder l'initiale blanche lisible.
+const COUVERTURES = ['#0f6e56', '#993c1d', '#534ab7', '#185fa5', '#72243e']
+
+/** Couverture de remplacement : l'initiale du titre (les fichiers n'ont pas de couverture), toujours de la même couleur pour un livre. */
 function Tuile({ titre }: { titre: string }) {
+  const couleur = COUVERTURES[[...titre].reduce((n, c) => n + c.charCodeAt(0), 0) % COUVERTURES.length]
   return (
     <div
       aria-hidden="true"
-      style={{ width: 56, height: 72, flexShrink: 0, borderRadius: 8, background: 'var(--teal)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'DM Serif Display', serif", fontSize: 28 }}
+      style={{ width: 64, height: 90, flexShrink: 0, borderRadius: 8, background: couleur, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'DM Serif Display', serif", fontSize: 32 }}
     >
       {titre.trim().charAt(0).toUpperCase()}
+    </div>
+  )
+}
+
+function Progression({ pourcent }: { pourcent: number }) {
+  return (
+    <div aria-hidden="true" style={{ height: 8, borderRadius: 4, background: 'var(--teal-bg)', margin: '8px 0 4px' }}>
+      <div style={{ width: `${pourcent}%`, height: 8, borderRadius: 4, background: 'var(--teal)' }} />
     </div>
   )
 }
@@ -37,8 +49,12 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
   const entree = useRef<HTMLInputElement>(null)
   const [demande, setDemande] = useState<{ essai: number; erreur?: string; repondre(mdp: string | null): void } | null>(null)
 
+  const [avancements, setAvancements] = useState<Map<string, Avancement>>(new Map())
+  const [options, setOptions] = useState<string>()
+
   const rafraichir = useCallback(async () => {
     setLivres(await bib.lister())
+    setAvancements(await bib.avancements())
     setReprise(await bib.reprise())
   }, [bib])
   useEffect(() => {
@@ -118,9 +134,7 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
               <p style={{ margin: '2px 0 0', color: 'var(--text2)' }}>Chapitre {reprise.numeroChapitre} · {reprise.pourcent} %</p>
             </div>
           </div>
-          <div aria-hidden="true" style={{ height: 8, borderRadius: 4, background: 'var(--teal-bg)', margin: '0.75rem 0' }}>
-            <div style={{ width: `${reprise.pourcent}%`, height: 8, borderRadius: 4, background: 'var(--teal)' }} />
-          </div>
+          <div style={{ marginBottom: '0.75rem' }}><Progression pourcent={reprise.pourcent} /></div>
           <button className="plai-btn" type="button" style={{ width: '100%', minHeight: 52, borderRadius: 12 }} aria-label={`Reprendre la lecture de ${reprise.titre}`} onClick={() => onOuvrir(reprise.id)}>
             Reprendre la lecture
           </button>
@@ -133,7 +147,63 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
         </p>
       )}
 
-      <div className="plai-card" style={{ margin: '1rem 0' }}>
+      <ul style={{ listStyle: 'none' }}>
+        {(livres ?? []).map((l) => {
+          const av = avancements.get(l.id)
+          const notes = av?.nbNotes ? ` · ${av.nbNotes} ${av.nbNotes > 1 ? 'notes' : 'note'}` : ''
+          return (
+            <li key={l.id} className="plai-card" style={{ marginTop: 12, borderRadius: 16 }}>
+              <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+                <Tuile titre={l.titre} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <h3 style={{ fontFamily: "'DM Serif Display', serif", fontSize: 22, lineHeight: 1.25 }}>{l.titre}</h3>
+                  {l.auteur && <p style={{ color: 'var(--text2)' }}>{l.auteur}</p>}
+                  <Progression pourcent={av?.lu?.pourcent ?? 0} />
+                  <p>{av?.lu ? `Chapitre ${av.lu.numeroChapitre} · ${av.lu.pourcent} %` : 'Pas encore commencé'}{notes}</p>
+                  <p style={{ color: 'var(--text2)' }}>
+                    {formaterDuree(l.dureeSecondes)} d’écoute, {formaterOctets(l.octets)} sur cet appareil
+                  </p>
+                </div>
+              </div>
+              {l.nbARelire > 0 && (
+                <p style={{ color: '#9a3412', marginTop: 8 }}>
+                  {l.nbARelire} {l.nbARelire > 1 ? 'phrases à relire' : 'phrase à relire'} : le texte de ce livre n’a pas été entièrement vérifié.
+                </p>
+              )}
+              <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+                <button className="plai-btn" type="button" style={{ flex: 1, minHeight: 48, borderRadius: 12 }} aria-label={`Ouvrir ${l.titre}`} onClick={() => onOuvrir(l.id)}>Ouvrir</button>
+                <button className="plai-btn-ghost" type="button" style={{ minHeight: 48, borderRadius: 12 }} aria-label={`Options de ${l.titre}`} aria-expanded={options === l.id} onClick={() => setOptions(options === l.id ? undefined : l.id)}>Options</button>
+                {options === l.id && (
+                  <button className="plai-btn-ghost" type="button" style={{ minHeight: 48, borderRadius: 12 }} aria-label={`Supprimer ${l.titre}`} onClick={() => void demanderSuppression(l)}>Supprimer</button>
+                )}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+
+      {aSupprimer && (
+        <div role="alertdialog" aria-labelledby="titre-suppression" className="plai-card" style={{ marginTop: 16, borderColor: '#f97316' }}>
+          <h3 id="titre-suppression" style={{ fontSize: 20 }}>Supprimer « {aSupprimer.livre.titre} » ?</h3>
+          <p style={{ margin: '8px 0' }}>
+            Le livre, tes surlignages et tes notes seront perdus.
+            {aSupprimer.nbNotes > 0 && ` Tu as ${aSupprimer.nbNotes} ${aSupprimer.nbNotes > 1 ? 'notes' : 'note'} dans ce livre.`}
+          </p>
+          <p style={{ color: 'var(--text2)' }}>Tu peux d’abord enregistrer tes notes dans un document Word.</p>
+          <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
+            <button className="plai-btn-ghost" type="button" onClick={() => void exporter(aSupprimer.livre)}>Exporter mes notes</button>
+            {aSupprimer.aUneVoix && (
+              <button className="plai-btn-ghost" type="button" onClick={() => void exporter(aSupprimer.livre, true)}>Exporter avec ma voix (page web)</button>
+            )}
+            <button className="plai-btn" type="button" disabled={preparation} onClick={() => void supprimer(aSupprimer.livre)}>Supprimer définitivement</button>
+            <button className="plai-btn-ghost" type="button" disabled={preparation} onClick={() => setASupprimer(null)}>Annuler</button>
+          </div>
+          {aSupprimer.aUneVoix && <p style={{ color: 'var(--text2)', marginTop: 8 }}>Le document Word ne contient pas ta voix : la page web, si.</p>}
+          <p style={{ color: 'var(--text2)', marginTop: 8 }}>Tu choisis à qui donner ces fichiers.</p>
+          {alerteExport && <p role="alert" className="plai-error" style={{ marginTop: 8 }}>{alerteExport}</p>}
+        </div>
+      )}
+      <div className="plai-card" style={{ margin: '1rem 0', borderStyle: 'dashed', borderWidth: 2, borderRadius: 16 }}>
         <button className="plai-btn" type="button" disabled={importEnCours} onClick={() => entree.current?.click()}>
           Ajouter un livre
         </button>
@@ -169,51 +239,6 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
         <p style={{ marginTop: 4, color: 'var(--text2)' }}>Lecteur d’écran, texte plus grand, raccourcis : comment régler ton téléphone ou ton ordinateur.</p>
       </div>
 
-      <ul style={{ listStyle: 'none' }}>
-        {(livres ?? []).map((l) => (
-          <li key={l.id} className="plai-card" style={{ marginTop: 12, borderRadius: 16 }}>
-            <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-              <Tuile titre={l.titre} />
-              <h3 style={{ fontFamily: "'DM Serif Display', serif", fontSize: 22, minWidth: 0 }}>{l.titre}</h3>
-            </div>
-            {l.auteur && <p>{l.auteur}</p>}
-            <p style={{ color: 'var(--text2)' }}>
-              {formaterDuree(l.dureeSecondes)} d’écoute, {formaterOctets(l.octets)} sur cet appareil
-            </p>
-            {l.nbARelire > 0 && (
-              <p style={{ color: '#9a3412' }}>
-                {l.nbARelire} {l.nbARelire > 1 ? 'phrases à relire' : 'phrase à relire'} : le texte de ce livre n’a pas été entièrement vérifié.
-              </p>
-            )}
-            <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-              <button className="plai-btn" type="button" aria-label={`Ouvrir ${l.titre}`} onClick={() => onOuvrir(l.id)}>Ouvrir</button>
-              <button className="plai-btn-ghost" type="button" aria-label={`Supprimer ${l.titre}`} onClick={() => void demanderSuppression(l)}>Supprimer</button>
-            </div>
-          </li>
-        ))}
-      </ul>
-
-      {aSupprimer && (
-        <div role="alertdialog" aria-labelledby="titre-suppression" className="plai-card" style={{ marginTop: 16, borderColor: '#f97316' }}>
-          <h3 id="titre-suppression" style={{ fontSize: 20 }}>Supprimer « {aSupprimer.livre.titre} » ?</h3>
-          <p style={{ margin: '8px 0' }}>
-            Le livre, tes surlignages et tes notes seront perdus.
-            {aSupprimer.nbNotes > 0 && ` Tu as ${aSupprimer.nbNotes} ${aSupprimer.nbNotes > 1 ? 'notes' : 'note'} dans ce livre.`}
-          </p>
-          <p style={{ color: 'var(--text2)' }}>Tu peux d’abord enregistrer tes notes dans un document Word.</p>
-          <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-            <button className="plai-btn-ghost" type="button" onClick={() => void exporter(aSupprimer.livre)}>Exporter mes notes</button>
-            {aSupprimer.aUneVoix && (
-              <button className="plai-btn-ghost" type="button" onClick={() => void exporter(aSupprimer.livre, true)}>Exporter avec ma voix (page web)</button>
-            )}
-            <button className="plai-btn" type="button" disabled={preparation} onClick={() => void supprimer(aSupprimer.livre)}>Supprimer définitivement</button>
-            <button className="plai-btn-ghost" type="button" disabled={preparation} onClick={() => setASupprimer(null)}>Annuler</button>
-          </div>
-          {aSupprimer.aUneVoix && <p style={{ color: 'var(--text2)', marginTop: 8 }}>Le document Word ne contient pas ta voix : la page web, si.</p>}
-          <p style={{ color: 'var(--text2)', marginTop: 8 }}>Tu choisis à qui donner ces fichiers.</p>
-          {alerteExport && <p role="alert" className="plai-error" style={{ marginTop: 8 }}>{alerteExport}</p>}
-        </div>
-      )}
       {aideOuverte && <PanneauAideAppareil onFermer={() => setAideOuverte(false)} />}
     </section>
   )

@@ -13,6 +13,12 @@ export interface ResumeLivre {
   dureeSecondes: number
 }
 
+export interface Avancement {
+  nbNotes: number
+  /** Absent tant que le livre n'est pas commencé. */
+  lu?: { numeroChapitre: number; pourcent: number }
+}
+
 export interface Reprise {
   id: string
   titre: string
@@ -140,6 +146,21 @@ export class Bibliotheque {
     const e = await tx.store.get(id)
     if (e) await tx.store.put({ ...e, position: phraseId, lectureLe: Date.now() })
     await tx.done
+  }
+
+  /** Pour les cartes de « Mes livres » : où l'élève en est et combien de notes il a, par livre. */
+  async avancements(): Promise<Map<string, Avancement>> {
+    const [livres, annotations] = await Promise.all([this.db.getAll('livres'), this.db.getAll('annotations')])
+    const notes = new Map<string, number>()
+    for (const a of annotations) if (a.type === 'note') notes.set(a.livreId, (notes.get(a.livreId) ?? 0) + 1)
+    return new Map(
+      livres.map((e) => {
+        const phrases = aplatirPhrases(e.livre)
+        const p = phrases.find((x) => x.id === e.position)
+        const lu = p && { numeroChapitre: p.chapitre + 1, pourcent: Math.round((p.index / phrases.length) * 100) }
+        return [e.id, { nbNotes: notes.get(e.id) ?? 0, lu }]
+      }),
+    )
   }
 
   /** Le livre à reprendre : celui dont la position a été enregistrée en dernier. */
