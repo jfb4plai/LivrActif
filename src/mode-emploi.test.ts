@@ -11,7 +11,7 @@ const source = (dir: string): string =>
   readdirSync(dir, { withFileTypes: true })
     .flatMap((e) => (e.isDirectory() ? [source(join(dir, e.name))] : /\.tsx?$/.test(e.name) && !/\.test\./.test(e.name) ? [readFileSync(join(dir, e.name), 'utf8')] : []))
     .join('\n')
-const code = source(join(__dirname, 'reader'))
+const code = source(join(__dirname, 'reader')) + readFileSync(join(__dirname, 'MiseAJour.tsx'), 'utf8')
 
 describe('mode d’emploi en ligne', () => {
   it('est une page française avec titre, viewport et sans appel externe', () => {

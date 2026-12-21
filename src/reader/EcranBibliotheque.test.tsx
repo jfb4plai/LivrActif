@@ -37,14 +37,6 @@ const champ = () => screen.getByLabelText('Fichier du livre (.zip)')
 beforeEach(() => vi.mocked(telechargerTexte).mockClear())
 
 describe('EcranBibliotheque', () => {
-  it('propose le mode d’emploi, ouvert dans un nouvel onglet pour ne pas quitter l’application', async () => {
-    await monter()
-    const lien = await screen.findByRole('link', { name: /mode d.emploi/i })
-    expect(lien).toHaveAttribute('href', '/mode-emploi.html')
-    expect(lien).toHaveAttribute('target', '_blank')
-    expect(lien).toHaveAttribute('rel', expect.stringContaining('noopener'))
-  })
-
   it('liste vide : explique comment obtenir un livre', async () => {
     await monter()
     expect(await screen.findByText(/pas encore de livre/i)).toBeInTheDocument()
