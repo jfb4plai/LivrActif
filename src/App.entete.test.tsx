@@ -8,8 +8,13 @@ const sw = vi.hoisted(() => ({ options: undefined as undefined | { onNeedRefresh
 vi.mock('virtual:pwa-register', () => ({ registerSW: (o: NonNullable<typeof sw.options>) => { sw.options = o; return sw.activer } }))
 
 let n = 0
-async function monter() {
-  render(<App bib={await Bibliotheque.ouvrir(`app-entete-${++n}`)} />)
+async function monter(avecLivre = false) {
+  const bib = await Bibliotheque.ouvrir(`app-entete-${++n}`)
+  if (avecLivre) await bib.enregistrer({
+    format: 1, id: 'entete', titre: 'Le Passeur', auteur: '', langue: 'fr', source: { type: 'daisy-texte' }, audios: ['audio/a.mp3'],
+    chapitres: [{ id: 'c1', titre: 'C1', phrases: [{ id: 'p1', texte: 'Une phrase.', type: 'texte', para: 1, audio: 0, debut: 0, fin: 1000, statut: 'source' }] }],
+  }, [new Blob([new Uint8Array(3)])])
+  render(<App bib={bib} />)
   await screen.findByRole('button', { name: /ajouter un livre/i })
 }
 const annoncer = () => act(async () => sw.options!.onNeedRefresh())
@@ -26,6 +31,18 @@ describe('en-tête', () => {
     expect(liens[0]).toHaveAttribute('href', '/mode-emploi.html')
     expect(liens[0]).toHaveAttribute('target', '_blank')
     expect(liens[0]).toHaveAttribute('rel', expect.stringContaining('noopener'))
+  })
+})
+
+describe('titre « LivrActif »', () => {
+  it('ramène de la lecture à « Mes livres »', async () => {
+    await monter(true)
+    const ouvrir = await screen.findByRole('button', { name: 'Ouvrir Le Passeur' })
+    await act(async () => void fireEvent.click(ouvrir))
+    await screen.findByText('Une phrase.')
+    await act(async () => void fireEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: 'LivrActif, revenir à mes livres' })))
+    expect(await screen.findByRole('button', { name: 'Ouvrir Le Passeur' })).toBeInTheDocument()
+    expect(screen.queryByText('Une phrase.')).not.toBeInTheDocument()
   })
 })
 

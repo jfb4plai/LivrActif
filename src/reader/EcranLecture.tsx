@@ -21,7 +21,10 @@ import { taire } from './synthese-locale'
 import { TexteChapitre } from './TexteChapitre'
 import { useLecteur } from './useLecteur'
 
-export function EcranLecture({ livreId, onRetour }: { livreId: string; onRetour(): void }) {
+/** Rempli tant qu'un livre est affiché : permet à l'en-tête de quitter la lecture proprement. */
+type RefRetour = { current: (() => void) | null }
+
+export function EcranLecture({ livreId, onRetour, refRetour }: { livreId: string; onRetour(): void; refRetour?: RefRetour }) {
   const { bib } = useContexte()
   const [charge, setCharge] = useState<{ livre: Livre; position: string | null } | 'absent' | null>(null)
 
@@ -45,10 +48,10 @@ export function EcranLecture({ livreId, onRetour }: { livreId: string; onRetour(
       </section>
     )
   }
-  return <Lecture livre={charge.livre} position={charge.position} bib={bib} onRetour={onRetour} />
+  return <Lecture livre={charge.livre} position={charge.position} bib={bib} onRetour={onRetour} refRetour={refRetour} />
 }
 
-function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: string | null; bib: Bibliotheque; onRetour(): void }) {
+function Lecture({ livre, position, bib, onRetour, refRetour }: { livre: Livre; position: string | null; bib: Bibliotheque; onRetour(): void; refRetour?: RefRetour }) {
   const phrases = useMemo(() => aplatirPhrases(livre), [livre])
   const indexInitial = Math.max(0, phrases.findIndex((p) => p.id === position))
   const l = useLecteur(livre, bib, indexInitial)
@@ -253,6 +256,12 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
     l.pause()
     onRetour()
   }
+
+  useEffect(() => {
+    if (!refRetour) return
+    refRetour.current = retour
+    return () => { refRetour.current = null }
+  })
 
   return (
     <div
