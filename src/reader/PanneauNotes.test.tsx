@@ -190,6 +190,44 @@ describe('signets et panneau', () => {
     expect(dialogue()).not.toHaveTextContent('autre livre')
   })
 
+  it('groupe par chapitre et sépare le livre de la réflexion', async () => {
+    const { user, bib, rendre } = await monter()
+    await bib.ajouterAnnotation({ livreId: 'NOT-1', phraseId: 'p5', type: 'signet' })
+    await bib.ajouterAnnotation({ livreId: 'NOT-1', phraseId: 'p2', type: 'note', texte: 'Je pense à l’hiver.' })
+    await bib.ajouterAnnotation({ livreId: 'NOT-1', phraseId: 'disparue', type: 'note', texte: 'orpheline' })
+    cleanup()
+    await rendre()
+    await user.click(screen.getByRole('button', { name: 'Mes notes' }))
+
+    const titres = within(dialogue()).getAllByRole('heading', { level: 3 })
+    expect(titres.map((t) => t.textContent)).toEqual(['Chapitre 1', 'Chapitre 2', 'Passages retirés'])
+    for (const t of titres) {
+      expect(t.closest('section')).not.toBeNull()
+      expect(within(t.closest('section')!).getAllByRole('listitem')).toHaveLength(1)
+    }
+
+    const [premiere, signet, retiree] = within(dialogue()).getAllByRole('listitem')
+    expect(premiere.querySelector('blockquote')!.textContent).toBe('On était presque en décembre.')
+    const reflexion = within(premiere).getByText('Ma réflexion').closest('div')!
+    expect(reflexion).toHaveTextContent('Je pense à l’hiver.')
+    expect(reflexion.closest('blockquote')).toBeNull()
+    expect(reflexion.querySelector('blockquote')).toBeNull()
+
+    expect(signet).toHaveTextContent('Signet')
+    expect(signet).not.toHaveTextContent('Ma réflexion')
+    expect(retiree.querySelector('blockquote')).toBeNull()
+    expect(within(retiree).getByText('Ma réflexion').closest('div')).toHaveTextContent('orpheline')
+  })
+
+  it('une note sans texte le dit dans le bloc « Ma réflexion »', async () => {
+    const { user, bib, rendre } = await monter()
+    await bib.ajouterAnnotation({ livreId: 'NOT-1', phraseId: 'p3', type: 'note', voix: new Blob(['son']) })
+    cleanup()
+    await rendre()
+    await user.click(screen.getByRole('button', { name: 'Mes notes' }))
+    expect(within(dialogue()).getByText('Ma réflexion').closest('div')).toHaveTextContent('Cette note n’a pas de texte.')
+  })
+
   it('exporter appelle exporterNotes et propose un fichier .txt', async () => {
     const { user, bib } = await monter()
     await bib.ajouterAnnotation({ livreId: 'NOT-1', phraseId: 'p3', type: 'note', texte: 'à demander' })
@@ -237,8 +275,8 @@ describe('portée d’une note', () => {
     expect(screen.getByRole('button', { name: 'Ouvrir : Note sur le paragraphe' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Mes notes' }))
     const entree = within(dialogue()).getByRole('listitem')
-    expect(entree).toHaveTextContent('Note sur le paragraphe, Chapitre 1')
-    expect(entree).toHaveTextContent('On était presque en décembre.')
+    expect(entree).toHaveTextContent('Note sur le paragraphe')
+    expect(entree.querySelector('blockquote')!.textContent).toBe('On était presque en décembre. Il avait peur.')
   })
 
   it('une note de chapitre se rattache au début du chapitre, sans citer de phrase', async () => {
@@ -247,8 +285,8 @@ describe('portée d’une note', () => {
     expect(await bib.annotations('NOT-1')).toMatchObject([{ phraseId: 'p1', portee: 'chapitre' }])
     await user.click(screen.getByRole('button', { name: 'Mes notes' }))
     const entree = within(dialogue()).getByRole('listitem')
-    expect(entree).toHaveTextContent('Note sur le chapitre, Chapitre 1')
-    expect(entree.querySelector('q')).toBeNull()
+    expect(entree).toHaveTextContent('Note sur le chapitre')
+    expect(entree.querySelector('blockquote')).toBeNull()
   })
 
   it('sur un titre, le paragraphe n’est pas proposé', async () => {
