@@ -36,10 +36,16 @@
   .bouton { display: inline-block; padding: 1px 10px; border: 2px solid var(--teal); border-radius: 6px; background: var(--teal-bg); font-weight: 600; white-space: nowrap; }
   .note { background: #fff7ed; border-left: 6px solid var(--orange); padding: 10px 14px; margin: 14px 0; border-radius: 4px; }
   .astuce { background: var(--teal-bg); border-left: 6px solid var(--teal); padding: 10px 14px; margin: 14px 0; border-radius: 4px; }
+  .atouts { background: #fff; border: 2px solid var(--teal); border-radius: 12px; padding: 4px 20px 16px; margin: 20px 0 8px; }
+  .atouts h2 { margin: 12px 0 4px; }
+  .atouts ul { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .atouts li { background: var(--teal-bg); border-radius: 8px; padding: 10px 14px; }
+  .atouts strong { display: block; }
+  .corps h3 { font-size: 20px; margin: 22px 0 6px; color: var(--teal); }
   .vide { display: none; padding: 16px; background: #fff; border: 1px dashed var(--border); border-radius: 10px; }
   .pour-enseignant { margin-top: 48px; padding-top: 8px; border-top: 3px solid var(--teal); }
   footer { max-width: 760px; margin: 0 auto; padding: 0 20px 40px; color: var(--text2); font-size: 17px; }
-  @media print { header, .outils, nav.sommaire { display: none; } details { border: none; } details > * { display: block; } }
+  @media print { header, .outils, nav.sommaire, .atouts a { display: none; } details { border: none; } details > * { display: block; } }
 </style>
 </head>
 <body>
@@ -52,6 +58,19 @@
 <main>
   <h1>Mode d’emploi de LivrActif</h1>
   <p class="intro">LivrActif lit un livre à voix haute et surligne la phrase lue. Tu règles la lecture comme tu veux. Cette page explique chaque geste, pas à pas.</p>
+
+  <section class="atouts" aria-labelledby="titre-atouts">
+    <h2 id="titre-atouts">Ton livre et tes idées, ensemble</h2>
+    <p>Tu ne fais pas qu’écouter : tu réponds au livre.</p>
+    <ul>
+      <li><strong>Note où tu veux</strong> Sur une phrase, un paragraphe ou un chapitre entier.</li>
+      <li><strong>Écris, dicte ou parle</strong> Tu peux garder seulement ta voix, sans rien écrire.</li>
+      <li><strong>Relis sur place</strong> L’étiquette « Note » reste à côté du passage.</li>
+      <li><strong>Emporte dans Word</strong> Chaque passage avec ta réflexion, à compléter.</li>
+      <li><strong>Cherche sans découvrir la suite</strong> La recherche s’arrête là où tu en es.</li>
+    </ul>
+    <p><a href="#notes" data-ouvrir>Comment prendre des notes</a> · <a href="#chercher" data-ouvrir>Comment chercher</a></p>
+  </section>
 
   <div class="outils" id="outils" hidden>
     <input id="recherche" type="search" aria-describedby="aide-recherche" placeholder="ex. : police, note, mot de passe" aria-label="Chercher dans le mode d’emploi">
@@ -66,10 +85,10 @@
     <ol>
       <li><a href="#ajouter">ajouter un livre</a></li>
       <li><a href="#lire">lire et écouter</a></li>
+      <li><a href="#notes">noter ce que je pense, surligner</a></li>
       <li><a href="#chapitres">aller à un chapitre</a></li>
       <li><a href="#regler">régler la lecture</a></li>
       <li><a href="#chercher">chercher dans le livre</a></li>
-      <li><a href="#notes">surligner, noter, poser un signet</a></li>
       <li><a href="#revenir">revenir où j’étais</a></li>
       <li><a href="#relire">comprendre « phrases à relire »</a></li>
       <li><a href="#appareil">régler mon téléphone ou mon ordinateur</a></li>
@@ -104,6 +123,40 @@
         <li>Pour changer la <strong>vitesse</strong> de la voix, touche <span class="bouton">Menu</span> : le curseur <strong>Vitesse</strong> ralentit ou accélère la voix sans la déformer. La lecture continue pendant que tu le règles.</li>
       </ul>
       <p class="astuce">L’application retient où tu t’es arrêté. Tu reprends au même endroit la fois suivante.</p>
+    </div>
+  </details>
+
+  <details id="notes" open>
+    <summary>Noter ce que je pense (et surligner, poser un signet)</summary>
+    <div class="corps">
+      <h3>Écrire ou dire une note</h3>
+      <ol>
+        <li>Touche <span class="bouton">Annoter</span>, en bas de l’écran, pour la phrase lue. Pour une autre phrase : <strong>appui long</strong> (une demi-seconde) sur elle, ou <strong>clic droit</strong> avec une souris.</li>
+        <li>Choisis ce que ta note concerne : <strong>cette phrase</strong>, <strong>tout le paragraphe</strong> ou <strong>tout le chapitre</strong>.</li>
+        <li>Écris, dicte ou dis ta note.</li>
+        <li>Touche <span class="bouton">Enregistrer la note</span>.</li>
+      </ol>
+
+      <h3>Parler au lieu d’écrire</h3>
+      <p><strong>Garder ta voix</strong> : touche <span class="bouton">Enregistrer ma voix</span>, accepte l’accès au micro, parle, puis touche <span class="bouton">Arrêter</span> (3 minutes au plus). <span class="bouton">Recommencer</span> refait l’enregistrement, <span class="bouton">Retirer ma voix</span> l’enlève.</p>
+      <p><strong>Changer ta voix en texte (dicter)</strong> : sur tablette et téléphone, touche le micro du clavier ; sur ordinateur, place le curseur dans <em>Ma note</em> et utilise ton outil de dictée. La dictée peut envoyer ta voix sur internet : demande à un adulte. Cela dépend de ton appareil ou de ton outil, pas de LivrActif.</p>
+      <p>Si tu fermes ou annules avant d’enregistrer la note, LivrActif te demande s’il faut jeter l’enregistrement. Sur iPad et iPhone, il ne peut pas le demander quand tu recharges ou fermes la page.</p>
+
+      <h3>Retrouver ta note dans le livre</h3>
+      <p>L’étiquette <span class="bouton">Note</span> (ou « Note sur le paragraphe », « Note sur le chapitre ») reste juste au-dessus du passage. Touche-la : la note s’ouvre. Avec une souris, passe dessus pour lire le texte en entier.</p>
+      <ul>
+        <li><span class="bouton">Écouter</span> : tu entends ta voix, si tu l’as enregistrée. Sinon la voix de ton appareil lit le texte (si une voix française est installée).</li>
+        <li><span class="bouton">Modifier</span> change le texte ou ta voix, <span class="bouton">Supprimer</span> enlève la note.</li>
+      </ul>
+
+      <h3>Emporter tes notes</h3>
+      <p>En bas de l’écran, touche <span class="bouton">Mes notes</span>, puis <span class="bouton">Exporter mes notes</span>. Tu obtiens un document Word (<strong>.docx</strong>) : tes notes par chapitre, chacune avec le passage du livre. Ouvre-le avec Word, LibreOffice, Pages ou Google Docs, complète-le, imprime-le.</p>
+      <p>Ta voix n’est pas dans le Word. Si tu en as enregistré, le bouton <span class="bouton">Exporter avec ma voix (page web)</span> fait une page à ouvrir dans un navigateur.</p>
+
+      <h3>Surligner et poser un signet</h3>
+      <p>Dans <span class="bouton">Annoter</span> : <span class="bouton">Surligner</span> (une couleur au choix), <span class="bouton">Poser un signet</span> ou <span class="bouton">Écouter cette phrase</span>. Tu les retrouves dans <span class="bouton">Mes notes</span>, avec <strong>Aller au passage</strong>.</p>
+
+      <p class="astuce">Toi seul vois tes notes. Ton texte et ta voix restent sur cet appareil, sauf si tu exportes le fichier.</p>
     </div>
   </details>
 
@@ -151,27 +204,6 @@
         <li>Touche un résultat pour aller à ce passage.</li>
       </ol>
       <p class="astuce">La recherche trouve aussi les réglages. Tape par exemple « police » ou « trop petit » : « Réglages correspondants » te mène au bon réglage.</p>
-    </div>
-  </details>
-
-  <details id="notes">
-    <summary>Surligner, noter, poser un signet</summary>
-    <div class="corps">
-      <ol>
-        <li>Ouvre le menu d’une phrase : <strong>appui long</strong> (une demi-seconde) sur la phrase, <strong>clic droit</strong> avec une souris, ou le bouton <span class="bouton">Annoter</span>, en bas de l’écran, pour la phrase lue.</li>
-        <li>Choisis : <span class="bouton">Écouter cette phrase</span>, <span class="bouton">Surligner</span> (une couleur au choix), <span class="bouton">Poser un signet</span> ou <span class="bouton">Ma note</span>.</li>
-        <li>Pour une note, choisis d’abord ce qu’elle concerne : <strong>cette phrase</strong>, <strong>tout le paragraphe</strong> ou <strong>tout le chapitre</strong>. Écris, dicte ou dis ta note, puis touche <strong>Enregistrer la note</strong>. Une note de paragraphe ou de chapitre s’affiche au début du paragraphe ou du chapitre.</li>
-      </ol>
-      <p><strong>Relire une note là où elle est</strong> : dans le texte, touche l’étiquette <span class="bouton">Note</span> (ou « Note sur le paragraphe », « Note sur le chapitre ») posée juste au-dessus du passage. La note s’ouvre. Avec une souris, il suffit de passer sur l’étiquette pour lire le texte en entier.</p>
-      <ul>
-        <li><span class="bouton">Écouter</span> : si ta note a un enregistrement, tu entends ta voix. Sinon la voix de ton appareil lit le texte ; le bouton apparaît alors seulement si une voix française est installée sur l’appareil.</li>
-        <li><span class="bouton">Modifier</span> pour changer le texte ou ta voix, <span class="bouton">Supprimer</span> pour l’enlever.</li>
-      </ul>
-      <p><strong>Une note à la voix</strong> : sous <em>Ma note</em>, touche <span class="bouton">Enregistrer ma voix</span>, accepte l’accès au micro, parle, puis touche <span class="bouton">Arrêter</span> (3 minutes au plus). Écoute-toi ; <span class="bouton">Recommencer</span> refait l’enregistrement, <span class="bouton">Retirer ma voix</span> l’enlève. Tu peux garder la voix seule, sans rien écrire. Pense ensuite à enregistrer la note : si tu fermes ou annules avant, LivrActif te demande s’il faut jeter l’enregistrement. Sur iPad et iPhone, il ne peut pas le demander quand tu recharges ou fermes la page.</p>
-      <p><strong>Dicter au lieu de taper</strong> : sur tablette et téléphone, touche le micro du clavier ; sur ordinateur, place le curseur dans <em>Ma note</em> et utilise ton outil de dictée. La dictée peut envoyer ta voix sur internet : demande à un adulte. Cela dépend de ton appareil ou de ton outil, pas de LivrActif.</p>
-      <p>En bas de l’écran, touche <span class="bouton">Mes notes</span> pour retrouver tes notes, signets et surlignages. <strong>Aller au passage</strong> t’y emmène. <span class="bouton">Exporter mes notes</span> en fait un document Word à retravailler, à garder ou à montrer.</p>
-      <p>Ce fichier se termine par <strong>.docx</strong> : ouvre-le avec Word, LibreOffice, Pages ou Google Docs. Tes notes y sont rangées par chapitre, avec le passage du livre ; tu peux les compléter et les imprimer. Ta voix n’y est pas : si une note est enregistrée à la voix, le bouton <span class="bouton">Exporter avec ma voix (page web)</span> en fait une page à ouvrir dans un navigateur.</p>
-      <p class="astuce">Toi seul vois tes notes. Ton texte et ta voix restent sur cet appareil, sauf si tu exportes le fichier.</p>
     </div>
   </details>
 
@@ -273,8 +305,8 @@
   champ.addEventListener('input', filtrer);
   document.getElementById('tout-ouvrir').addEventListener('click', function () { details.forEach(function (d) { d.open = true; }); });
   document.getElementById('tout-fermer').addEventListener('click', function () { details.forEach(function (d) { d.open = false; }); });
-  // Un lien du sommaire ouvre la section visée.
-  document.querySelectorAll('nav.sommaire a').forEach(function (a) {
+  // Un lien du sommaire ou de l'encadré du haut ouvre la section visée.
+  document.querySelectorAll('nav.sommaire a, a[data-ouvrir]').forEach(function (a) {
     a.addEventListener('click', function () {
       var d = document.getElementById(a.getAttribute('href').slice(1));
       if (d && d.tagName === 'DETAILS') { d.hidden = false; d.open = true; }
