@@ -8,6 +8,7 @@
 //   --depuis = rang (0-based) du premier chapitre essayé : saute l'en-tête de Project Gutenberg (défaut 0).
 //   --mots  = affiche seulement les mots à vérifier, sans synthèse.
 // Locuteur 0 = Jessica, vitesse 1, MP3 48 kbit/s : réglages provisoires du plan 3.
+// @ts-expect-error jsdom n'a pas de déclarations de types installées ; il ne sert qu'à cet outil
 import { JSDOM } from 'jsdom'
 import { execFile } from 'node:child_process'
 import { homedir } from 'node:os'
@@ -18,7 +19,7 @@ import { promisify } from 'node:util'
 ;(globalThis as unknown as { DOMParser: unknown }).DOMParser = new JSDOM('').window.DOMParser // comme les tests du cœur (environnement jsdom)
 
 const { lireEpub } = await import('../src/core/epub')
-const { appliquerAudio, construireLivreEpub } = await import('../src/core/livre-epub')
+const { construireLivreEpub } = await import('../src/core/livre-epub')
 const { motsAVerifier } = await import('../src/core/prononciation')
 const { validerLivre } = await import('../src/core/format')
 const { dechiffrer } = await import('../src/core/conteneur')
