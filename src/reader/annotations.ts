@@ -29,6 +29,8 @@ export interface Annotation {
   /** Absente : la note porte sur la phrase. */
   portee?: Exclude<Portee, 'phrase'>
   texte?: string
+  /** Enregistrement de la voix de l'élève, gardé sur l'appareil. */
+  voix?: Blob
   creeLe: number
 }
 

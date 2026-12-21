@@ -183,6 +183,17 @@ export class Bibliotheque {
     return toutes.sort((x, y) => x.creeLe - y.creeLe || x.id - y.id)
   }
 
+  /** Remplace le texte et la voix : un champ absent est effacé. Identifiant inconnu : rien n'est créé. */
+  async modifierAnnotation(id: number, { texte, voix }: Pick<Annotation, 'texte' | 'voix'>): Promise<void> {
+    const tx = this.db.transaction('annotations', 'readwrite')
+    const a = await tx.store.get(id)
+    if (a) {
+      const { texte: _texte, voix: _voix, ...reste } = a
+      await tx.store.put({ ...reste, ...(texte !== undefined && { texte }), ...(voix && { voix }) })
+    }
+    await tx.done
+  }
+
   async supprimerAnnotation(id: number): Promise<void> {
     await this.db.delete('annotations', id)
   }

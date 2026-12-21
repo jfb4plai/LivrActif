@@ -82,6 +82,38 @@ describe('annotations', () => {
   })
 })
 
+describe('modifier une annotation', () => {
+  it('modifie une note sans changer son passage ni sa date', async () => {
+    const b = await bib()
+    await b.enregistrer(livre(), audios())
+    const id = await b.ajouterAnnotation({ livreId: 'A1', phraseId: 'p1', type: 'note', portee: 'paragraphe', texte: 'brouillon' })
+    const [avant] = await b.annotations('A1')
+    await b.modifierAnnotation(id, { texte: 'au propre' })
+    expect(await b.annotations('A1')).toEqual([{ ...avant, texte: 'au propre' }])
+  })
+
+  it('remplace le texte et la voix ensemble', async () => {
+    const b = await bib()
+    await b.enregistrer(livre(), audios())
+    const id = await b.ajouterAnnotation({ livreId: 'A1', phraseId: 'p1', type: 'note', texte: 'écrit' })
+    await b.modifierAnnotation(id, { voix: new Blob([new Uint8Array(5)], { type: 'audio/webm' }) })
+    const [dit] = await b.annotations('A1')
+    expect(dit.voix).toMatchObject({ size: 5, type: 'audio/webm' })
+    expect(dit).not.toHaveProperty('texte')
+    await b.modifierAnnotation(id, { texte: 'réécrit' })
+    const [ecrit] = await b.annotations('A1')
+    expect(ecrit.texte).toBe('réécrit')
+    expect(ecrit).not.toHaveProperty('voix')
+  })
+
+  it('modifier un identifiant inconnu ne crée rien', async () => {
+    const b = await bib()
+    await b.modifierAnnotation(42, { texte: 'fantôme' })
+    expect(await b.annotations('A1')).toEqual([])
+    expect(await b.base.count('annotations')).toBe(0)
+  })
+})
+
 describe('exporterNotes', () => {
   const note = (id: number, phraseId: string, texte: string) => ({ id, livreId: 'A1', phraseId, type: 'note' as const, texte, creeLe: id })
 
