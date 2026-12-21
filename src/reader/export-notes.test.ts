@@ -103,4 +103,26 @@ describe('exporterNotesHtml', () => {
   it('dit qu’une note sans texte ni voix n’a pas de texte', async () => {
     expect(await exporterNotesHtml(livre(), [note(1, 'p1', '')])).toContain('Cette note n’a pas de texte.')
   })
+
+  it('garde le texte d’une note dont l’enregistrement est illisible, et le signale', async () => {
+    const illisible = Object.assign(new Blob(['son']), { arrayBuffer: () => Promise.reject(new Error('illisible')) })
+    const lisible = new Blob([new Uint8Array([1, 2, 3])], { type: 'audio/webm' })
+    let signales = 0
+    const html = await exporterNotesHtml(livre(), [{ ...note(1, 'p1', 'mon idée'), voix: illisible }, { ...note(2, 'p3', ''), voix: lisible }], () => signales++)
+    expect(html).toContain('mon idée')
+    expect(html).toContain('Enregistrement illisible')
+    expect(html).toContain('base64,AQID')
+    expect(html.match(/<audio/g)).toHaveLength(1)
+    expect(signales).toBe(1)
+  })
+
+  it('échappe aussi l’intitulé de la note', async () => {
+    const html = await exporterNotesHtml(livre(), [{ ...note(1, 'p1', 'ok'), portee: '<u>x' as never }])
+    expect(html).not.toContain('<u>')
+    expect(html).toContain('Note sur le &lt;u&gt;x')
+  })
+
+  it('donne au lecteur audio une hauteur d’au moins 44 px', async () => {
+    expect(await exporterNotesHtml(livre(), [])).toMatch(/audio \{[^}]*min-height: 44px/)
+  })
 })

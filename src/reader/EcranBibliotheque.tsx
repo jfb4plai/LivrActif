@@ -4,12 +4,11 @@ import type { Reprise, ResumeLivre } from './bibliotheque'
 import { ErreurStockage } from './bibliotheque'
 import { Amorce } from './Amorce'
 import { useContexte } from './contexte'
-import { exporterNotesHtml } from './export-notes'
-import { formaterDuree, formaterOctets, nomFichierNotes } from './formats'
+import { ECHEC_EXPORT, telechargerNotes } from './export-notes'
+import { formaterDuree, formaterOctets } from './formats'
 import { DemandeMotDePasse } from './DemandeMotDePasse'
 import { ErreurImportAnnule, importerLivre } from './import-zip'
 import { PanneauAideAppareil } from './PanneauAideAppareil'
-import { telechargerTexte } from './telecharger'
 
 /** Couverture de remplacement : l'initiale du titre sur fond teal (les fichiers n'ont pas de couverture). */
 function Tuile({ titre }: { titre: string }) {
@@ -32,6 +31,8 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
   const [aSupprimer, setASupprimer] = useState<{ livre: ResumeLivre; nbNotes: number } | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [aideOuverte, setAideOuverte] = useState(false)
+  const [alerteExport, setAlerteExport] = useState<string>()
+  const exportEnCours = useRef(false)
   const entree = useRef<HTMLInputElement>(null)
   const [demande, setDemande] = useState<{ essai: number; erreur?: string; repondre(mdp: string | null): void } | null>(null)
 
@@ -67,19 +68,32 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
 
   async function demanderSuppression(livre: ResumeLivre) {
     const notes = (await bib.annotations(livre.id)).filter((a) => a.type === 'note')
+    setAlerteExport(undefined)
     setASupprimer({ livre, nbNotes: notes.length })
   }
 
   async function exporter(livre: ResumeLivre) {
-    const l = await bib.livre(livre.id)
-    if (!l) return
-    const notes = await bib.annotations(livre.id)
-    if (!notes.some((a) => a.type === 'note')) {
-      setMessage('Aucune note à exporter pour ce livre.')
-      return
+    if (exportEnCours.current) return
+    exportEnCours.current = true
+    setMessage(null)
+    setErreur(null)
+    setAlerteExport(undefined)
+    try {
+      const l = await bib.livre(livre.id)
+      if (!l) throw new Error('livre introuvable')
+      const notes = await bib.annotations(livre.id)
+      if (!notes.some((a) => a.type === 'note')) {
+        setMessage('Aucune note à exporter pour ce livre.')
+        return
+      }
+      const alerte = await telechargerNotes(l, notes)
+      if (alerte) setAlerteExport(alerte)
+      else setMessage('Tes notes ont été enregistrées dans un fichier sur cet appareil.')
+    } catch {
+      setAlerteExport(ECHEC_EXPORT)
+    } finally {
+      exportEnCours.current = false
     }
-    telechargerTexte(nomFichierNotes(livre.titre), await exporterNotesHtml(l, notes), 'text/html;charset=utf-8')
-    setMessage('Tes notes ont été enregistrées dans un fichier sur cet appareil.')
   }
 
   async function supprimer(livre: ResumeLivre) {
@@ -194,6 +208,7 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
             <button className="plai-btn-ghost" type="button" onClick={() => setASupprimer(null)}>Annuler</button>
           </div>
           <p style={{ color: 'var(--text2)', marginTop: 8 }}>Le fichier contient tes notes et ta voix. Tu choisis à qui le donner.</p>
+          {alerteExport && <p role="alert" className="plai-error" style={{ marginTop: 8 }}>{alerteExport}</p>}
         </div>
       )}
       {aideOuverte && <PanneauAideAppareil onFermer={() => setAideOuverte(false)} />}

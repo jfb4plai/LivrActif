@@ -1,5 +1,7 @@
 import type { Livre } from '../core/format'
 import { nomNote, passageCite, type Annotation } from './annotations'
+import { nomFichierNotes } from './formats'
+import { telechargerTexte } from './telecharger'
 
 const ECHAPPEMENTS: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 const echapper = (s: string) => s.replace(/[&<>"']/g, (c) => ECHAPPEMENTS[c])
@@ -12,6 +14,8 @@ async function enDataUrl(blob: Blob): Promise<string> {
   return `data:${blob.type || 'audio/webm'};base64,${btoa(binaire)}`
 }
 
+export const ECHEC_EXPORT = 'Tes notes n’ont pas pu être exportées. Réessaie avant de supprimer quoi que ce soit.'
+
 const CSS = `
   body { margin: 0 auto; max-width: 760px; padding: 24px 16px; background: #faf9f7; color: #1a1814; font-family: "DM Sans", system-ui, sans-serif; font-size: 16px; line-height: 1.6; }
   h1, h2 { font-family: "DM Serif Display", Georgia, serif; font-weight: 400; line-height: 1.25; }
@@ -23,7 +27,7 @@ const CSS = `
   .reflexion { margin-top: 8px; padding: 8px 12px; border-radius: 6px; background: #e1f5ee; }
   .reflexion p { margin: 0; }
   .texte { white-space: pre-wrap; }
-  audio { display: block; width: 100%; margin-top: 8px; }
+  audio { display: block; width: 100%; min-height: 44px; margin-top: 8px; }
   .impression { display: none; }
   @media print {
     body { background: #fff; max-width: none; padding: 0; }
@@ -35,8 +39,11 @@ const CSS = `
   }
 `
 
-/** Page HTML autonome des notes (pas des surlignages ni des signets), dans l'ordre du livre, voix comprise. */
-export async function exporterNotesHtml(livre: Livre, annotations: Annotation[]): Promise<string> {
+/**
+ * Page HTML autonome des notes (pas des surlignages ni des signets), dans l'ordre du livre, voix comprise.
+ * Un enregistrement illisible n'arrête pas l'export : il est signalé dans la page et à `onIllisible`.
+ */
+export async function exporterNotesHtml(livre: Livre, annotations: Annotation[], onIllisible?: () => void): Promise<string> {
   const parPhrase = new Map<string, Annotation[]>()
   for (const a of annotations) {
     if (a.type !== 'note') continue
@@ -45,11 +52,17 @@ export async function exporterNotesHtml(livre: Livre, annotations: Annotation[])
 
   async function entree(a: Annotation, cite?: string): Promise<string> {
     const texte = a.texte ? `<p class="texte">${echapper(a.texte)}</p>` : a.voix ? '' : '<p>Cette note n’a pas de texte.</p>'
-    const voix = a.voix
-      ? `<audio controls src="${echapper(await enDataUrl(a.voix))}"></audio><p class="impression">Cette note a un enregistrement : ouvre le fichier sur un écran pour l’écouter.</p>`
-      : ''
+    let voix = ''
+    if (a.voix) {
+      try {
+        voix = `<audio controls src="${echapper(await enDataUrl(a.voix))}"></audio><p class="impression">Cette note a un enregistrement : ouvre le fichier sur un écran pour l’écouter.</p>`
+      } catch {
+        onIllisible?.()
+        voix = '<p><strong>Enregistrement illisible</strong></p>'
+      }
+    }
     const citation = cite ? `<blockquote>${echapper(cite)}</blockquote>` : ''
-    return `<article><h3>${nomNote(a)}</h3>${citation}<div class="reflexion"><p><strong>Ma réflexion</strong></p>${texte}${voix}</div></article>`
+    return `<article><h3>${echapper(nomNote(a))}</h3>${citation}<div class="reflexion"><p><strong>Ma réflexion</strong></p>${texte}${voix}</div></article>`
   }
   const section = (titre: string, entrees: string[]) => `<section><h2>${echapper(titre)}</h2>${entrees.join('\n')}</section>`
 
@@ -81,4 +94,16 @@ ${sections.join('\n')}
 </body>
 </html>
 `
+}
+
+/** Fabrique la page et la propose au téléchargement. Rend l'alerte à montrer à l'élève si quelque chose manque. */
+export async function telechargerNotes(livre: Livre, annotations: Annotation[]): Promise<string | undefined> {
+  let incomplet = false
+  try {
+    const html = await exporterNotesHtml(livre, annotations, () => { incomplet = true })
+    telechargerTexte(nomFichierNotes(livre.titre), html, 'text/html;charset=utf-8')
+  } catch {
+    return ECHEC_EXPORT
+  }
+  return incomplet ? 'Le fichier est enregistré, mais un enregistrement n’a pas pu y être mis. Ne supprime pas le livre si tu veux garder ta voix.' : undefined
 }

@@ -142,6 +142,50 @@ describe('EcranBibliotheque', () => {
     expect(telechargerTexte).not.toHaveBeenCalled()
   })
 
+  async function preparerExport() {
+    const rendu = await monter()
+    await rendu.user.upload(champ(), fichierZip(livre()))
+    await screen.findByRole('heading', { name: 'Le Passeur' })
+    await rendu.bib.ajouterAnnotation({ livreId: 'UI-Le Passeur', phraseId: 'p1', type: 'note', texte: 'Ma réflexion' })
+    await rendu.user.click(screen.getByRole('button', { name: 'Supprimer Le Passeur' }))
+    const dialogue = await screen.findByRole('alertdialog')
+    const exporter = () => rendu.user.click(within(dialogue).getByRole('button', { name: 'Exporter mes notes' }))
+    return { ...rendu, dialogue, exporter }
+  }
+
+  it('signale dans la fenêtre un enregistrement non exporté, sans annoncer une réussite complète', async () => {
+    const { bib, dialogue, exporter } = await preparerExport()
+    const voix = { type: 'audio/webm', arrayBuffer: () => Promise.reject(new Error('illisible')) } as Blob
+    vi.spyOn(bib, 'annotations').mockResolvedValue([{ id: 1, livreId: 'UI-Le Passeur', phraseId: 'p1', type: 'note', voix, creeLe: 1 }])
+    await exporter()
+    expect(await within(dialogue).findByRole('alert')).toHaveTextContent(/un enregistrement n’a pas pu/i)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('dit que l’export a échoué et efface le message et l’erreur précédents', async () => {
+    const { user, bib, dialogue, exporter } = await preparerExport()
+    await exporter()
+    expect(await screen.findByRole('status')).toHaveTextContent(/enregistrées/)
+    await user.upload(champ(), new File(['pas un zip'], 'x.zip', { type: 'application/zip' }))
+    await screen.findByText(/fichier abîmé/)
+    vi.spyOn(bib, 'livre').mockRejectedValueOnce(new Error('base'))
+    await exporter()
+    expect(await within(dialogue).findByRole('alert')).toHaveTextContent(/pas pu être exportées/)
+    expect(screen.queryByText(/fichier abîmé/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('ignore un second appui tant que le fichier se prépare', async () => {
+    const { bib, exporter } = await preparerExport()
+    let finir = (_: Livre) => {}
+    const lire = vi.spyOn(bib, 'livre').mockImplementation(() => new Promise<Livre>((r) => { finir = r }))
+    await exporter()
+    await exporter()
+    expect(lire).toHaveBeenCalledTimes(1)
+    finir(livre())
+    await waitFor(() => expect(telechargerTexte).toHaveBeenCalledTimes(1))
+  })
+
   it('un bouton ouvre l’aide de l’appareil dès l’écran d’accueil, et Fermer la referme', async () => {
     const { user } = await monter()
     await user.click(screen.getByRole('button', { name: /aide de l.appareil/i }))

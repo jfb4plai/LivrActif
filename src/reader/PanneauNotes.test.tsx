@@ -247,6 +247,45 @@ describe('signets et panneau', () => {
     expect(texte).toContain('à demander')
   })
 
+  const avecVoix = async (arrayBuffer: () => Promise<ArrayBuffer>) => {
+    const { user, bib, rendre } = await monter()
+    const lire = vi.spyOn(bib, 'annotations').mockResolvedValue([
+      { id: 1, livreId: 'NOT-1', phraseId: 'p3', type: 'note', texte: 'à demander', voix: { type: 'audio/webm', arrayBuffer } as Blob, creeLe: 1 },
+    ])
+    cleanup()
+    await rendre()
+    await user.click(screen.getByRole('button', { name: 'Mes notes' }))
+    const exporter = () => user.click(within(dialogue()).getByRole('button', { name: 'Exporter mes notes' }))
+    return { exporter, lire }
+  }
+
+  it('signale un enregistrement qui n’a pas pu être mis dans le fichier', async () => {
+    const { exporter } = await avecVoix(() => Promise.reject(new Error('illisible')))
+    await exporter()
+    expect(await within(dialogue()).findByRole('alert')).toHaveTextContent(/un enregistrement n’a pas pu/i)
+    expect(vi.mocked(telechargerTexte).mock.calls[0][1]).toContain('à demander')
+  })
+
+  it('dit que l’export a échoué, puis retire l’alerte quand il réussit', async () => {
+    const { exporter } = await avecVoix(async () => new ArrayBuffer(1))
+    vi.mocked(telechargerTexte).mockImplementationOnce(() => { throw new Error('plein') })
+    await exporter()
+    expect(await within(dialogue()).findByRole('alert')).toHaveTextContent(/pas pu être exportées/)
+    await exporter()
+    await waitFor(() => expect(within(dialogue()).queryByRole('alert')).not.toBeInTheDocument())
+  })
+
+  it('ignore un second appui tant que le fichier se prépare', async () => {
+    let finir = (_: ArrayBuffer) => {}
+    const lecture = vi.fn(() => new Promise<ArrayBuffer>((r) => { finir = r }))
+    const { exporter } = await avecVoix(lecture)
+    await exporter()
+    await exporter()
+    expect(lecture).toHaveBeenCalledTimes(1)
+    await act(async () => finir(new ArrayBuffer(1)))
+    await waitFor(() => expect(telechargerTexte).toHaveBeenCalledTimes(1))
+  })
+
   it('l’export est désactivé et expliqué quand il n’y a aucune note', async () => {
     const { user } = await monter()
     await user.click(screen.getByRole('button', { name: 'Mes notes' }))

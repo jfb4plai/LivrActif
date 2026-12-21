@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { Livre } from '../core/format'
 import { aplatirPhrases } from '../core/format'
 import { nomNote, passageCite, type Annotation } from './annotations'
@@ -9,12 +9,22 @@ interface Props {
   annotations: Annotation[]
   onAller(phraseId: string): void
   onSupprimer(id: number): void
-  onExporter(): void
+  /** Rend l'alerte à montrer si l'export est incomplet ou a échoué. */
+  onExporter(): Promise<string | undefined>
   onFermer(): void
 }
 
 export function PanneauNotes({ livre, annotations, onAller, onSupprimer, onExporter, onFermer }: Props) {
   const phrases = useMemo(() => aplatirPhrases(livre), [livre])
+  const [alerte, setAlerte] = useState<string>()
+  const enCours = useRef(false)
+  async function exporter() {
+    if (enCours.current) return
+    enCours.current = true
+    setAlerte(undefined)
+    setAlerte(await onExporter())
+    enCours.current = false
+  }
   const entrees = useMemo(() => {
     const rang = new Map(phrases.map((p) => [p.id, p.index]))
     return annotations
@@ -69,7 +79,8 @@ export function PanneauNotes({ livre, annotations, onAller, onSupprimer, onExpor
         ))
       )}
       <div style={{ marginTop: '1rem' }}>
-        <button className="plai-btn" type="button" disabled={nbNotes === 0} onClick={onExporter}>Exporter mes notes</button>
+        <button className="plai-btn" type="button" disabled={nbNotes === 0} onClick={() => void exporter()}>Exporter mes notes</button>
+        {alerte && <p role="alert" className="plai-error" style={{ marginTop: 8 }}>{alerte}</p>}
         <p style={{ color: 'var(--text2)', marginTop: 4 }}>
           Enregistre tes notes dans une page à ouvrir dans un navigateur, sur cet appareil (pas les surlignages ni les signets).
         </p>
