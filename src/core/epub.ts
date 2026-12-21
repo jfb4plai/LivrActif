@@ -75,9 +75,19 @@ function resoudre(base: string, href: string): string {
 
 const dossierDe = (chemin: string) => (chemin.includes('/') ? chemin.slice(0, chemin.lastIndexOf('/') + 1) : '')
 
+// Notes et appels de note : norme EPUB (epub:type), rôles ARIA (role="doc-…") et classes d'InDesign (_idFootnote…).
 function estNote(el: Element): boolean {
   const t = (el.getAttribute('epub:type') ?? el.getAttribute('type') ?? '').toLowerCase()
-  return /\b(footnote|endnote|rearnote)s?\b/.test(t)
+  if (/\b(footnote|endnote|rearnote)s?\b|\bnoteref\b/.test(t)) return true
+  if (/\bdoc-(noteref|footnote|endnotes?)\b/.test(el.getAttribute('role') ?? '')) return true
+  return /(^|\s)_id(Footnote|Endnote)(s|Link)?(\s|$)/.test(el.getAttribute('class') ?? '')
+}
+
+/** Comme textContent, sans les notes ni leurs appels. */
+function texteSansNotes(n: Node): string {
+  if (n.nodeType === 3) return n.textContent ?? ''
+  if (n.nodeType !== 1 || estNote(n as Element)) return ''
+  return Array.from(n.childNodes).map(texteSansNotes).join('')
 }
 
 function nettoyer(s: string): string {
@@ -143,7 +153,7 @@ function extraireBlocs(corps: Element): Bloc[] {
             if (TITRES.test(nn) || BLOCS_CONTENEURS.has(nn) || BLOCS_FEUILLES.has(nn) || SAUTES.has(nn) || estNote(e)) {
               vider()
               visite(e)
-            } else nu += e.textContent ?? ''
+            } else nu += texteSansNotes(e)
           }
         })
         vider()
