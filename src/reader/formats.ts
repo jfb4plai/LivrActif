@@ -10,6 +10,6 @@ export function formaterDuree(secondes: number): string {
   return h > 0 ? `${h} h ${String(m).padStart(2, '0')} min` : `${m} min`
 }
 
-export function nomFichierNotes(titre: string): string {
-  return `notes-${titre.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'livre'}.html`
+export function nomFichierNotes(titre: string, extension: 'docx' | 'html'): string {
+  return `notes-${titre.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'livre'}.${extension}`
 }

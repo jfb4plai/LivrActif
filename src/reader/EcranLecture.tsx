@@ -6,7 +6,7 @@ import { FenetreNote } from './FenetreNote'
 import { useContexte } from './contexte'
 import type { Annotation, ContenuNote, Couleur, Portee } from './annotations'
 import { ancre, passageCite } from './annotations'
-import { telechargerNotes } from './export-notes'
+import { telechargerNotes, telechargerNotesAvecVoix } from './export-notes'
 import { Historique } from './historique'
 import { MenuLecture } from './MenuLecture'
 import { MenuPhrase } from './MenuPhrase'
@@ -345,7 +345,7 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
           annotations={annotations}
           onAller={(id) => aller(phrases.findIndex((p) => p.id === id))}
           onSupprimer={(id) => void bib.supprimerAnnotation(id).then(majAnnotations)}
-          onExporter={() => telechargerNotes(livre, annotations)}
+          onExporter={(avecVoix) => (avecVoix ? telechargerNotesAvecVoix : telechargerNotes)(livre, annotations)}
           onFermer={() => setPanneau(null)}
         />
       )}

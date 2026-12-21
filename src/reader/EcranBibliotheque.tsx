@@ -4,7 +4,7 @@ import type { Reprise, ResumeLivre } from './bibliotheque'
 import { ErreurStockage } from './bibliotheque'
 import { Amorce } from './Amorce'
 import { useContexte } from './contexte'
-import { ECHEC_EXPORT, telechargerNotes } from './export-notes'
+import { ECHEC_EXPORT, telechargerNotes, telechargerNotesAvecVoix } from './export-notes'
 import { formaterDuree, formaterOctets } from './formats'
 import { DemandeMotDePasse } from './DemandeMotDePasse'
 import { ErreurImportAnnule, importerLivre } from './import-zip'
@@ -28,7 +28,7 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
   const [reprise, setReprise] = useState<Reprise | null>(null)
   const [importEnCours, setImportEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
-  const [aSupprimer, setASupprimer] = useState<{ livre: ResumeLivre; nbNotes: number } | null>(null)
+  const [aSupprimer, setASupprimer] = useState<{ livre: ResumeLivre; nbNotes: number; aUneVoix: boolean } | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [aideOuverte, setAideOuverte] = useState(false)
   const [alerteExport, setAlerteExport] = useState<string>()
@@ -70,10 +70,10 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
   async function demanderSuppression(livre: ResumeLivre) {
     const notes = (await bib.annotations(livre.id)).filter((a) => a.type === 'note')
     setAlerteExport(undefined)
-    setASupprimer({ livre, nbNotes: notes.length })
+    setASupprimer({ livre, nbNotes: notes.length, aUneVoix: notes.some((a) => a.voix) })
   }
 
-  async function exporter(livre: ResumeLivre) {
+  async function exporter(livre: ResumeLivre, avecVoix = false) {
     if (exportEnCours.current) return
     exportEnCours.current = true
     setPreparation(true)
@@ -88,7 +88,7 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
         setMessage('Aucune note à exporter pour ce livre.')
         return
       }
-      const alerte = await telechargerNotes(l, notes)
+      const alerte = await (avecVoix ? telechargerNotesAvecVoix : telechargerNotes)(l, notes)
       if (alerte) setAlerteExport(alerte)
       else setMessage('Tes notes ont été enregistrées dans un fichier sur cet appareil.')
     } catch {
@@ -204,13 +204,17 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
             Le livre, tes surlignages et tes notes seront perdus.
             {aSupprimer.nbNotes > 0 && ` Tu as ${aSupprimer.nbNotes} ${aSupprimer.nbNotes > 1 ? 'notes' : 'note'} dans ce livre.`}
           </p>
-          <p style={{ color: 'var(--text2)' }}>Tu peux d’abord enregistrer tes notes dans un fichier.</p>
+          <p style={{ color: 'var(--text2)' }}>Tu peux d’abord enregistrer tes notes dans un document Word.</p>
           <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
             <button className="plai-btn-ghost" type="button" onClick={() => void exporter(aSupprimer.livre)}>Exporter mes notes</button>
+            {aSupprimer.aUneVoix && (
+              <button className="plai-btn-ghost" type="button" onClick={() => void exporter(aSupprimer.livre, true)}>Exporter avec ma voix (page web)</button>
+            )}
             <button className="plai-btn" type="button" disabled={preparation} onClick={() => void supprimer(aSupprimer.livre)}>Supprimer définitivement</button>
             <button className="plai-btn-ghost" type="button" disabled={preparation} onClick={() => setASupprimer(null)}>Annuler</button>
           </div>
-          <p style={{ color: 'var(--text2)', marginTop: 8 }}>Le fichier contient tes notes et ta voix. Tu choisis à qui le donner.</p>
+          {aSupprimer.aUneVoix && <p style={{ color: 'var(--text2)', marginTop: 8 }}>Le document Word ne contient pas ta voix : la page web, si.</p>}
+          <p style={{ color: 'var(--text2)', marginTop: 8 }}>Tu choisis à qui donner ces fichiers.</p>
           {alerteExport && <p role="alert" className="plai-error" style={{ marginTop: 8 }}>{alerteExport}</p>}
         </div>
       )}

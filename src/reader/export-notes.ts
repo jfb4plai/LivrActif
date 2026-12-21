@@ -1,6 +1,8 @@
 import type { Livre } from '../core/format'
-import { nomNote, passageCite, type Annotation } from './annotations'
+import { nomNote, type Annotation } from './annotations'
+import { exporterNotesDocx, TYPE_WORD } from './export-word'
 import { nomFichierNotes } from './formats'
+import { notesParChapitre } from './notes-par-chapitre'
 import { telechargerTexte } from './telecharger'
 
 const ECHAPPEMENTS: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
@@ -44,12 +46,6 @@ const CSS = `
  * Un enregistrement illisible n'arrête pas l'export : il est signalé dans la page et à `onIllisible`.
  */
 export async function exporterNotesHtml(livre: Livre, annotations: Annotation[], onIllisible?: () => void): Promise<string> {
-  const parPhrase = new Map<string, Annotation[]>()
-  for (const a of annotations) {
-    if (a.type !== 'note') continue
-    parPhrase.set(a.phraseId, [...(parPhrase.get(a.phraseId) ?? []), a])
-  }
-
   async function entree(a: Annotation, cite?: string): Promise<string> {
     const texte = a.texte ? `<p class="texte">${echapper(a.texte)}</p>` : a.voix ? '' : '<p>Cette note n’a pas de texte.</p>'
     let voix = ''
@@ -67,17 +63,7 @@ export async function exporterNotesHtml(livre: Livre, annotations: Annotation[],
   const section = (titre: string, entrees: string[]) => `<section><h2>${echapper(titre)}</h2>${entrees.join('\n')}</section>`
 
   const sections: string[] = []
-  const connues = new Set<string>()
-  for (const c of livre.chapitres) {
-    const bloc: string[] = []
-    for (const p of c.phrases) {
-      connues.add(p.id)
-      for (const a of parPhrase.get(p.id) ?? []) bloc.push(await entree(a, passageCite(c.phrases, p, a.portee)))
-    }
-    if (bloc.length > 0) sections.push(section(c.titre, bloc))
-  }
-  const retirees = [...parPhrase].filter(([id]) => !connues.has(id)).flatMap(([, v]) => v)
-  if (retirees.length > 0) sections.push(section('Passages retirés', await Promise.all(retirees.map((a) => entree(a)))))
+  for (const c of notesParChapitre(livre, annotations)) sections.push(section(c.titre, await Promise.all(c.notes.map((n) => entree(n.a, n.cite)))))
 
   const titre = `Notes sur « ${echapper(livre.titre)} »${livre.auteur ? `, ${echapper(livre.auteur)}` : ''}`
   return `<!doctype html>
@@ -96,12 +82,22 @@ ${sections.join('\n')}
 `
 }
 
-/** Fabrique la page et la propose au téléchargement. Rend l'alerte à montrer à l'élève si quelque chose manque. */
+/** Propose le document Word au téléchargement. Rend l'alerte à montrer à l'élève en cas d'échec. */
 export async function telechargerNotes(livre: Livre, annotations: Annotation[]): Promise<string | undefined> {
+  try {
+    telechargerTexte(nomFichierNotes(livre.titre, 'docx'), exporterNotesDocx(livre, annotations), TYPE_WORD)
+  } catch {
+    return ECHEC_EXPORT
+  }
+  return undefined
+}
+
+/** La page web, seule à pouvoir contenir la voix. */
+export async function telechargerNotesAvecVoix(livre: Livre, annotations: Annotation[]): Promise<string | undefined> {
   let incomplet = false
   try {
     const html = await exporterNotesHtml(livre, annotations, () => { incomplet = true })
-    telechargerTexte(nomFichierNotes(livre.titre), html, 'text/html;charset=utf-8')
+    telechargerTexte(nomFichierNotes(livre.titre, 'html'), html, 'text/html;charset=utf-8')
   } catch {
     return ECHEC_EXPORT
   }

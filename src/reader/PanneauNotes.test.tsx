@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto'
 import { act, fireEvent, render, screen, within, waitFor, cleanup } from '@testing-library/react'
+import { strFromU8, unzipSync } from 'fflate'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { Bibliotheque } from './bibliotheque'
@@ -257,12 +258,13 @@ describe('signets et panneau', () => {
     await user.click(within(dialogue()).getByRole('button', { name: 'Exporter mes notes' }))
     await waitFor(() => expect(telechargerTexte).toHaveBeenCalledTimes(1))
     const [nom, texte, type] = vi.mocked(telechargerTexte).mock.calls[0]
-    expect(nom).toBe('notes-Le-Passeur.html')
-    expect(type).toBe('text/html;charset=utf-8')
-    expect(within(dialogue()).getByText('Le fichier contient tes notes et ta voix. Tu choisis à qui le donner.')).toBeInTheDocument()
-    expect(texte).toContain('Le Passeur')
-    expect(texte).toContain('Il avait peur.')
-    expect(texte).toContain('à demander')
+    expect(nom).toBe('notes-Le-Passeur.docx')
+    expect(type).toBe('application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+    const document = strFromU8(unzipSync(texte as Uint8Array)['word/document.xml'])
+    expect(document).toContain('Le Passeur')
+    expect(document).toContain('Il avait peur.')
+    expect(document).toContain('à demander')
+    expect(within(dialogue()).queryByRole('button', { name: 'Exporter avec ma voix (page web)' })).not.toBeInTheDocument()
   })
 
   const avecVoix = async (arrayBuffer: () => Promise<ArrayBuffer>) => {
@@ -273,7 +275,7 @@ describe('signets et panneau', () => {
     cleanup()
     await rendre()
     await user.click(screen.getByRole('button', { name: 'Mes notes' }))
-    const exporter = () => user.click(within(dialogue()).getByRole('button', { name: 'Exporter mes notes' }))
+    const exporter = () => user.click(within(dialogue()).getByRole('button', { name: 'Exporter avec ma voix (page web)' }))
     return { exporter, lire }
   }
 

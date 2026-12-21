@@ -11,7 +11,7 @@ interface Props {
   onAller(phraseId: string): void
   onSupprimer(id: number): void
   /** Rend l'alerte à montrer si l'export est incomplet ou a échoué. */
-  onExporter(): Promise<string | undefined>
+  onExporter(avecVoix: boolean): Promise<string | undefined>
   onFermer(): void
 }
 
@@ -21,11 +21,11 @@ export function PanneauNotes({ livre, annotations, onAller, onSupprimer, onExpor
   const [aConfirmer, setAConfirmer] = useState<number>()
   const liste = useRef<HTMLDivElement>(null)
   const enCours = useRef(false)
-  async function exporter() {
+  async function exporter(avecVoix: boolean) {
     if (enCours.current) return
     enCours.current = true
     setAlerte(undefined)
-    setAlerte(await onExporter())
+    setAlerte(await onExporter(avecVoix))
     enCours.current = false
   }
   const entrees = useMemo(() => {
@@ -36,6 +36,7 @@ export function PanneauNotes({ livre, annotations, onAller, onSupprimer, onExpor
       .sort((x, y) => (rang.get(x.a.phraseId) ?? Infinity) - (rang.get(y.a.phraseId) ?? Infinity) || x.a.creeLe - y.a.creeLe)
   }, [annotations, livre.id, phrases])
   const nbNotes = entrees.filter((e) => e.a.type === 'note').length
+  const aUneVoix = entrees.some((e) => e.a.type === 'note' && e.a.voix)
   // Les entrées sont triées dans l'ordre du livre, les passages retirés en dernier : la Map garde cet ordre.
   const groupes = new Map<string, typeof entrees>()
   for (const e of entrees) {
@@ -106,12 +107,17 @@ export function PanneauNotes({ livre, annotations, onAller, onSupprimer, onExpor
       )}
       </div>
       <div style={{ marginTop: '1rem' }}>
-        <button className="plai-btn" type="button" disabled={nbNotes === 0} onClick={() => void exporter()}>Exporter mes notes</button>
+        <button className="plai-btn" type="button" disabled={nbNotes === 0} onClick={() => void exporter(false)}>Exporter mes notes</button>
         {alerte && <p role="alert" className="plai-error" style={{ marginTop: 8 }}>{alerte}</p>}
         <p style={{ color: 'var(--text2)', marginTop: 4 }}>
-          Enregistre tes notes dans une page à ouvrir dans un navigateur, sur cet appareil (pas les surlignages ni les signets).
+          Enregistre tes notes dans un document Word, que tu peux compléter et imprimer (pas les surlignages ni les signets). Tu choisis à qui le donner.
         </p>
-        <p style={{ color: 'var(--text2)', marginTop: 4 }}>Le fichier contient tes notes et ta voix. Tu choisis à qui le donner.</p>
+        {aUneVoix && (
+          <>
+            <button className="plai-btn-ghost" type="button" style={{ marginTop: 12 }} onClick={() => void exporter(true)}>Exporter avec ma voix (page web)</button>
+            <p style={{ color: 'var(--text2)', marginTop: 4 }}>Le document Word ne contient pas ta voix. Cette page, à ouvrir dans un navigateur, contient tes notes et ta voix.</p>
+          </>
+        )}
       </div>
     </Feuille>
   )

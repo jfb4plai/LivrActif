@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto'
 import { render, screen, within, waitFor } from '@testing-library/react'
+import { strFromU8, unzipSync } from 'fflate'
 import userEvent from '@testing-library/user-event'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { Bibliotheque } from './bibliotheque'
@@ -108,13 +109,14 @@ describe('EcranBibliotheque', () => {
     expect(dialogue).toHaveTextContent(/1 note/)
     expect(await bib.livre('UI-Le Passeur')).toBeDefined() // rien n'est supprimé avant la confirmation
 
-    expect(dialogue).toHaveTextContent('Le fichier contient tes notes et ta voix. Tu choisis à qui le donner.')
+    expect(dialogue).toHaveTextContent('Tu choisis à qui donner ces fichiers.')
     await user.click(within(dialogue).getByRole('button', { name: 'Exporter mes notes' }))
     await waitFor(() => expect(telechargerTexte).toHaveBeenCalledTimes(1))
     const [nom, texte] = vi.mocked(telechargerTexte).mock.calls[0]
-    expect(nom).toMatch(/\.html$/)
-    expect(texte).toContain('Ma réflexion')
-    expect(texte).toContain('On était presque en décembre.')
+    expect(nom).toMatch(/\.docx$/)
+    const document = strFromU8(unzipSync(texte as Uint8Array)['word/document.xml'])
+    expect(document).toContain('Ma réflexion')
+    expect(document).toContain('On était presque en décembre.')
 
     await user.click(within(dialogue).getByRole('button', { name: 'Supprimer définitivement' }))
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Le Passeur' })).not.toBeInTheDocument())
@@ -154,10 +156,11 @@ describe('EcranBibliotheque', () => {
   }
 
   it('signale dans la fenêtre un enregistrement non exporté, sans annoncer une réussite complète', async () => {
-    const { bib, dialogue, exporter } = await preparerExport()
+    const { bib, dialogue, user } = await preparerExport()
     const voix = { type: 'audio/webm', arrayBuffer: () => Promise.reject(new Error('illisible')) } as Blob
     vi.spyOn(bib, 'annotations').mockResolvedValue([{ id: 1, livreId: 'UI-Le Passeur', phraseId: 'p1', type: 'note', voix, creeLe: 1 }])
-    await exporter()
+    await user.click(screen.getByRole('button', { name: 'Supprimer Le Passeur' }))
+    await user.click(await screen.findByRole('button', { name: 'Exporter avec ma voix (page web)' }))
     expect(await within(dialogue).findByRole('alert')).toHaveTextContent(/un enregistrement n’a pas pu/i)
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
