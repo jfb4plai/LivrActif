@@ -8,6 +8,8 @@ const INDISPONIBLE = 'Le micro n’est pas disponible. Tu peux écrire ta note.'
 class FauxRecorder {
   static dernier: FauxRecorder | undefined
   static echecDemarrage = false
+  static echecConstruction = false
+  static echecArret = false
   mimeType = 'audio/mp4'
   state: 'inactive' | 'recording' = 'inactive'
   donnees = 'son'
@@ -15,6 +17,7 @@ class FauxRecorder {
   onstop: (() => void) | null = null
   onerror: (() => void) | null = null
   constructor(public flux: unknown) {
+    if (FauxRecorder.echecConstruction) throw new Error('NotSupportedError')
     FauxRecorder.dernier = this
   }
   start() {
@@ -23,6 +26,7 @@ class FauxRecorder {
   }
   // Comme le vrai : les événements arrivent après le retour de stop().
   stop() {
+    if (FauxRecorder.echecArret) throw new Error('InvalidStateError')
     this.state = 'inactive'
     queueMicrotask(() => this.livrer())
   }
@@ -41,6 +45,9 @@ beforeEach(() => {
   getUserMedia.mockReset().mockResolvedValue(flux)
   FauxRecorder.dernier = undefined
   FauxRecorder.echecDemarrage = false
+  FauxRecorder.echecConstruction = false
+  FauxRecorder.echecArret = false
+  visibilite('visible')
   vi.stubGlobal('MediaRecorder', FauxRecorder)
   Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia } })
   let n = 0
@@ -52,6 +59,15 @@ afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
+
+function visibilite(valeur: 'visible' | 'hidden') {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, value: valeur })
+}
+const changerVisibilite = (valeur: 'visible' | 'hidden') =>
+  act(async () => {
+    visibilite(valeur)
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
 
 const bouton = (nom: string) => screen.getByRole('button', { name: nom })
 const appuyer = (nom: string) => act(async () => void fireEvent.click(bouton(nom)))
@@ -224,5 +240,100 @@ describe('Enregistreur', () => {
     expect(container.querySelector('audio')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Recommencer' })).not.toBeInTheDocument()
     expect(bouton('Retirer ma voix')).toBeInTheDocument()
+  })
+
+  it('page masquée pendant l’enregistrement : micro coupé, voix rendue', async () => {
+    const onChange = vi.fn()
+    render(<Enregistreur onChange={onChange} />)
+    await appuyer('Enregistrer ma voix')
+    await changerVisibilite('visible')
+    expect(track.stop).not.toHaveBeenCalled()
+    await changerVisibilite('hidden')
+    expect(track.stop).toHaveBeenCalled()
+    expect(onChange).toHaveBeenCalledOnce()
+    expect(bouton('Enregistrer ma voix')).toBeEnabled()
+  })
+
+  it('page masquée quand l’autorisation arrive : micro coupé, retour au repos', async () => {
+    let accorder!: (f: unknown) => void
+    getUserMedia.mockReturnValue(new Promise((r) => (accorder = r)))
+    const onEtat = vi.fn()
+    render(<Enregistreur onChange={vi.fn()} onEtat={onEtat} />)
+    await appuyer('Enregistrer ma voix')
+    await changerVisibilite('hidden')
+    await act(async () => accorder(flux))
+    expect(track.stop).toHaveBeenCalled()
+    expect(FauxRecorder.dernier).toBeUndefined()
+    expect(bouton('Enregistrer ma voix')).toBeEnabled()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(onEtat.mock.calls).toEqual([[true], [false]])
+  })
+
+  it('onEtat : occupé dès la demande, libre seulement après la remise de la voix', async () => {
+    const journal: unknown[] = []
+    render(<Enregistreur onChange={() => journal.push('voix')} onEtat={(o) => journal.push(o)} />)
+    await appuyer('Enregistrer ma voix')
+    expect(journal).toEqual([true])
+    await appuyer('Arrêter')
+    expect(journal).toEqual([true, 'voix', false])
+  })
+
+  it('onEtat : libre quand la tentative échoue', async () => {
+    getUserMedia.mockRejectedValue(new Error('NotAllowedError'))
+    const onEtat = vi.fn()
+    render(<Enregistreur onChange={vi.fn()} onEtat={onEtat} />)
+    await appuyer('Enregistrer ma voix')
+    expect(onEtat.mock.calls).toEqual([[true], [false]])
+  })
+
+  it('onEtat : libre quand on démonte pendant la demande', async () => {
+    getUserMedia.mockReturnValue(new Promise(() => {}))
+    const onEtat = vi.fn()
+    const { unmount } = render(<Enregistreur onChange={vi.fn()} onEtat={onEtat} />)
+    await appuyer('Enregistrer ma voix')
+    unmount()
+    expect(onEtat.mock.calls).toEqual([[true], [false]])
+  })
+
+  it('stop() échoue : micro coupé, message, pas bloqué', async () => {
+    const onEtat = vi.fn()
+    render(<Enregistreur onChange={vi.fn()} onEtat={onEtat} />)
+    await appuyer('Enregistrer ma voix')
+    FauxRecorder.echecArret = true
+    await appuyer('Arrêter')
+    expect(track.stop).toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent(INDISPONIBLE)
+    expect(bouton('Enregistrer ma voix')).toBeEnabled()
+    expect(onEtat).toHaveBeenLastCalledWith(false)
+  })
+
+  it('stop() échoue au démontage : micro coupé', async () => {
+    const { unmount } = render(<Enregistreur onChange={vi.fn()} />)
+    await appuyer('Enregistrer ma voix')
+    FauxRecorder.echecArret = true
+    unmount()
+    expect(track.stop).toHaveBeenCalled()
+  })
+
+  it('le constructeur échoue : micro coupé, message', async () => {
+    FauxRecorder.echecConstruction = true
+    render(<Enregistreur onChange={vi.fn()} />)
+    await appuyer('Enregistrer ma voix')
+    expect(track.stop).toHaveBeenCalled()
+    expect(screen.getByRole('alert')).toHaveTextContent(INDISPONIBLE)
+  })
+
+  it('démonté entre « Arrêter » et l’événement stop : micro coupé, onChange non appelé', async () => {
+    const onChange = vi.fn()
+    const onEtat = vi.fn()
+    const { unmount } = render(<Enregistreur onChange={onChange} onEtat={onEtat} />)
+    await appuyer('Enregistrer ma voix')
+    // Sans act asynchrone : l'événement « stop » n'est pas encore arrivé.
+    fireEvent.click(bouton('Arrêter'))
+    unmount()
+    await act(async () => {})
+    expect(track.stop).toHaveBeenCalled()
+    expect(onChange).not.toHaveBeenCalled()
+    expect(onEtat).toHaveBeenLastCalledWith(false)
   })
 })

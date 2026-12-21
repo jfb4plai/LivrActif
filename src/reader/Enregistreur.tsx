@@ -5,6 +5,8 @@ interface Props {
   onChange(voix: Blob | undefined): void
   /** Appelé au moment de l'appui, pour faire taire ce qui joue avant d'ouvrir le micro. */
   avantEnregistrement?(): void
+  /** Vrai de la demande du micro jusqu'à la remise de la voix : le formulaire attend avant d'enregistrer. */
+  onEtat?(occupe: boolean): void
 }
 
 const DUREE_MAX_S = 180
@@ -13,30 +15,47 @@ const INDISPONIBLE = 'Le micro n’est pas disponible. Tu peux écrire ta note.'
 const duree = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
 /** Une note dite à la voix. Le micro n'est ouvert que le temps de l'enregistrement. */
-export function Enregistreur({ voix, onChange, avantEnregistrement }: Props) {
+export function Enregistreur({ voix, onChange, avantEnregistrement, onEtat }: Props) {
   const [etat, setEtat] = useState<'repos' | 'demande' | 'cours'>('repos')
   const [secondes, setSecondes] = useState(0)
   const [echec, setEchec] = useState(false)
   const [adresse, setAdresse] = useState<string>()
-  const monte = useRef(true)
+  // Change quand le composant se ferme : une autorisation qui arrive ensuite est périmée.
+  const essai = useRef(0)
   // Verrou immédiat : deux appuis avant le rendu suivant ouvriraient deux micros.
   const occupe = useRef(false)
   const session = useRef<{ recorder: MediaRecorder; couper(): void }>()
   // L'enregistrement se termine plus tard : toujours appeler la dernière fonction reçue.
   const rendre = useRef(onChange)
   rendre.current = onChange
+  const signaler = useRef(onEtat)
+  signaler.current = onEtat
   const possible = typeof MediaRecorder !== 'undefined'
 
   useEffect(() => {
-    monte.current = true
+    // Autre application ou écran verrouillé : le micro ne reste pas ouvert.
+    const masquer = () => {
+      if (document.visibilityState === 'hidden') arreter()
+    }
+    document.addEventListener('visibilitychange', masquer)
     return () => {
-      monte.current = false
+      document.removeEventListener('visibilitychange', masquer)
+      essai.current++
       const s = session.current
-      if (!s) return
-      // Fenêtre fermée : rien n'est rendu, le micro est coupé.
-      s.recorder.onstop = s.recorder.onerror = s.recorder.ondataavailable = null
-      if (s.recorder.state !== 'inactive') s.recorder.stop()
-      s.couper()
+      if (s) {
+        // Fenêtre fermée : rien n'est rendu, le micro est coupé.
+        s.recorder.onstop = s.recorder.onerror = s.recorder.ondataavailable = null
+        try {
+          if (s.recorder.state !== 'inactive') s.recorder.stop()
+        } catch {
+          // Rien à signaler : le composant disparaît.
+        } finally {
+          s.couper()
+        }
+        session.current = undefined
+      }
+      liberer()
+      setEtat('repos')
     }
   }, [])
 
@@ -50,10 +69,16 @@ export function Enregistreur({ voix, onChange, avantEnregistrement }: Props) {
     }
   }, [voix])
 
+  function liberer() {
+    if (!occupe.current) return
+    occupe.current = false
+    signaler.current?.(false)
+  }
+
   function terminer() {
     session.current?.couper()
     session.current = undefined
-    occupe.current = false
+    liberer()
     setEtat('repos')
   }
 
@@ -65,6 +90,8 @@ export function Enregistreur({ voix, onChange, avantEnregistrement }: Props) {
   async function demarrer() {
     if (occupe.current) return
     occupe.current = true
+    signaler.current?.(true)
+    const numero = essai.current
     setEchec(false)
     setEtat('demande')
     let flux: MediaStream | undefined
@@ -72,15 +99,22 @@ export function Enregistreur({ voix, onChange, avantEnregistrement }: Props) {
     try {
       avantEnregistrement?.()
       flux = await navigator.mediaDevices.getUserMedia({ audio: true })
-      if (!monte.current) return fermer()
+      if (numero !== essai.current) return fermer()
+      if (document.visibilityState === 'hidden') {
+        fermer()
+        return terminer()
+      }
       const recorder = new MediaRecorder(flux)
       const morceaux: Blob[] = []
       recorder.ondataavailable = (e) => morceaux.push(e.data)
       recorder.onstop = () => {
         const blob = new Blob(morceaux, { type: recorder.mimeType })
         if (blob.size === 0) return abandonner()
-        terminer()
-        rendre.current(blob)
+        try {
+          rendre.current(blob)
+        } finally {
+          terminer()
+        }
       }
       recorder.onerror = () => {
         // Après une erreur, le navigateur envoie encore « stop » : ne pas garder un son tronqué.
@@ -103,16 +137,22 @@ export function Enregistreur({ voix, onChange, avantEnregistrement }: Props) {
       setEtat('cours')
     } catch {
       fermer()
-      if (monte.current) abandonner()
+      if (numero === essai.current) abandonner()
     }
   }
 
   function arreter() {
     const s = session.current
     if (!s) return
-    if (s.recorder.state !== 'inactive') s.recorder.stop()
-    // Sans attendre « stop » : le micro se ferme dès l'appui.
-    s.couper()
+    try {
+      if (s.recorder.state !== 'inactive') s.recorder.stop()
+    } catch {
+      // L'événement « stop » ne viendra pas.
+      abandonner()
+    } finally {
+      // Sans attendre « stop » : le micro se ferme dès l'appui.
+      s.couper()
+    }
   }
 
   if (!possible && !voix) return null
