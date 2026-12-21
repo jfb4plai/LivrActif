@@ -8,7 +8,7 @@ export type Portee = 'phrase' | 'paragraphe' | 'chapitre'
 export const nomNote = (a: { portee?: Portee }) => (a.portee && a.portee !== 'phrase' ? `Note sur le ${a.portee}` : 'Note')
 
 /** Phrases d'un même paragraphe (un titre est seul). */
-function duParagraphe<P extends Phrase>(phrases: P[], p: P): P[] {
+export function duParagraphe<P extends Phrase>(phrases: P[], p: P): P[] {
   return p.type === 'titre' ? [p] : phrases.filter((q) => q.type === 'texte' && q.para === p.para)
 }
 

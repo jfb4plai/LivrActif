@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { Fragment, useEffect, useRef } from 'react'
 import type { PhraseIndexee } from '../core/format'
-import { nomNote, type Annotation } from './annotations'
+import { nomNote, type Annotation, type Portee } from './annotations'
 import { SURLIGNAGES } from './motifs'
 import type { Ancrage, Defilement } from './reglages'
 
@@ -10,6 +10,8 @@ interface Props {
   onToucher(index: number): void
   /** Appui long ou clic droit sur une phrase : ouvre ses options. */
   onOptions(index: number): void
+  /** Étiquette touchée : ouvre les notes de cette portée rattachées à la phrase. */
+  onNote(index: number, portee: Portee): void
   annotations: Map<string, Annotation[]>
   defilement?: Defilement
   ancrage?: Ancrage
@@ -25,7 +27,7 @@ const badge = { display: 'inline-block', marginRight: 6, padding: '0 6px', borde
 
 const resetBouton = { background: 'none', border: 'none', font: 'inherit', color: 'inherit', textAlign: 'inherit', padding: 0, cursor: 'pointer' } as const
 
-export function TexteChapitre({ phrases, courante, onToucher, onOptions, annotations, defilement = 'continu', ancrage = 'milieu' }: Props) {
+export function TexteChapitre({ phrases, courante, onToucher, onOptions, onNote, annotations, defilement = 'continu', ancrage = 'milieu' }: Props) {
   const refCourante = useRef<HTMLButtonElement>(null)
   const minuteur = useRef<ReturnType<typeof setTimeout> | null>(null)
   const appuiLongFait = useRef(false)
@@ -67,67 +69,87 @@ export function TexteChapitre({ phrases, courante, onToucher, onOptions, annotat
     const notes = annotations.get(p.id) ?? []
     const surlignage = notes.find((a) => a.type === 'surlignage' && a.couleur)
     const s = surlignage?.couleur ? SURLIGNAGES[surlignage.couleur] : undefined
+    const ecrites = notes.filter((a) => a.type === 'note')
+    const portees = [...new Set(ecrites.map((a): Portee => a.portee ?? 'phrase'))]
+    // L'étiquette est voisine du bouton de la phrase : un bouton n'en contient jamais un autre.
+    const etiquettes = portees.map((portee) => {
+      const nom = nomNote({ portee })
+      const apercu = ecrites.find((a) => (a.portee ?? 'phrase') === portee && a.texte)?.texte?.slice(0, 80)
+      return (
+        <button
+          key={portee}
+          type="button"
+          aria-label={`Ouvrir : ${nom}`}
+          title={apercu}
+          onClick={() => onNote(p.index, portee)}
+          style={{ ...resetBouton, minHeight: 44, minWidth: 44, verticalAlign: 'middle', fontSize: 16 }}
+        >
+          <span style={badge}>{nom}</span>
+        </button>
+      )
+    })
     return (
-      <button
-        key={p.id}
-        ref={estCourante ? refCourante : undefined}
-        type="button"
-        aria-current={estCourante ? 'true' : undefined}
-        data-surlignage={s ? surlignage!.couleur : undefined}
-        data-motif={s?.motif}
-        onPointerDown={() => {
-          appuiLongFait.current = false
-          annulerAppui()
-          minuteur.current = setTimeout(() => {
+      <Fragment key={p.id}>
+      {etiquettes}
+        <button
+          ref={estCourante ? refCourante : undefined}
+          type="button"
+          aria-current={estCourante ? 'true' : undefined}
+          data-surlignage={s ? surlignage!.couleur : undefined}
+          data-motif={s?.motif}
+          onPointerDown={() => {
+            appuiLongFait.current = false
+            annulerAppui()
+            minuteur.current = setTimeout(() => {
+              appuiLongFait.current = true
+              onOptions(p.index)
+            }, DUREE_APPUI_LONG)
+          }}
+          onPointerUp={annulerAppui}
+          onPointerLeave={annulerAppui}
+          onPointerCancel={annulerAppui}
+          onContextMenu={(e) => {
+            e.preventDefault()
+            annulerAppui()
             appuiLongFait.current = true
             onOptions(p.index)
-          }, DUREE_APPUI_LONG)
-        }}
-        onPointerUp={annulerAppui}
-        onPointerLeave={annulerAppui}
-        onPointerCancel={annulerAppui}
-        onContextMenu={(e) => {
-          e.preventDefault()
-          annulerAppui()
-          appuiLongFait.current = true
-          onOptions(p.index)
-        }}
-        onClick={() => {
-          if (appuiLongFait.current) {
-            appuiLongFait.current = false
-            return
-          }
-          onToucher(p.index)
-        }}
-        style={{
-          ...resetBouton,
-          // Phrase lue : contour net + fond choisi dans les réglages (texte sombre, contrastes vérifiés dans reglages.test.ts). Un surlignage de l'élève garde sa couleur.
-          ...(estCourante
-            ? {
-                outline: '3px solid var(--lecture-contour, #0f6e56)',
-                outlineOffset: 1,
-                borderRadius: 4,
-                background: 'var(--lecture-phrase, #fde68a)',
-                color: 'var(--lecture-phrase-texte, #1a1814)',
-              }
-            : {}),
-          ...(s
-            ? {
-                background: s.fond,
-                color: '#1a1814',
-                textDecorationLine: 'underline',
-                textDecorationStyle: s.motif,
-                textDecorationThickness: 2,
-                textUnderlineOffset: 4,
-              }
-            : {}),
-          minHeight: 44,
-        }}
-      >
-        {notes.some((a) => a.type === 'signet') && <span style={badge}>Signet</span>}
-        {[...new Set(notes.filter((a) => a.type === 'note').map(nomNote))].map((nom) => <span key={nom} style={badge}>{nom}</span>)}
-        {p.texte}
-      </button>
+          }}
+          onClick={() => {
+            if (appuiLongFait.current) {
+              appuiLongFait.current = false
+              return
+            }
+            onToucher(p.index)
+          }}
+          style={{
+            ...resetBouton,
+            // Phrase lue : contour net + fond choisi dans les réglages (texte sombre, contrastes vérifiés dans reglages.test.ts). Un surlignage de l'élève garde sa couleur.
+            ...(estCourante
+              ? {
+                  outline: '3px solid var(--lecture-contour, #0f6e56)',
+                  outlineOffset: 1,
+                  borderRadius: 4,
+                  background: 'var(--lecture-phrase, #fde68a)',
+                  color: 'var(--lecture-phrase-texte, #1a1814)',
+                }
+              : {}),
+            ...(s
+              ? {
+                  background: s.fond,
+                  color: '#1a1814',
+                  textDecorationLine: 'underline',
+                  textDecorationStyle: s.motif,
+                  textDecorationThickness: 2,
+                  textUnderlineOffset: 4,
+                }
+              : {}),
+            minHeight: 44,
+          }}
+        >
+          {notes.some((a) => a.type === 'signet') && <span style={badge}>Signet</span>}
+          {p.texte}
+        </button>
+      </Fragment>
     )
   }
 

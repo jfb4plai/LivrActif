@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { aplatirPhrases, compterARelire, type Livre } from '../core/format'
 import type { Bibliotheque } from './bibliotheque'
 import { BarreAudio } from './BarreAudio'
+import { FenetreNote } from './FenetreNote'
 import { useContexte } from './contexte'
 import type { Annotation, Couleur, Portee } from './annotations'
-import { ancre, exporterNotes } from './annotations'
+import { ancre, duParagraphe, exporterNotes } from './annotations'
 import { nomFichierNotes } from './formats'
 import { Historique } from './historique'
 import { MenuLecture } from './MenuLecture'
@@ -56,6 +57,7 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
   const historique = useRef(new Historique())
   const [annotations, setAnnotations] = useState<Annotation[]>([])
   const [menu, setMenu] = useState<number | null>(null)
+  const [noteOuverte, setNoteOuverte] = useState<{ index: number; portee: Portee } | null>(null)
   const [nbHistorique, setNbHistorique] = useState(0)
   const [bandeauVu, setBandeauVu] = useState(false)
   const [lus, setLus] = useState<ReadonlySet<number>>(new Set())
@@ -117,6 +119,35 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
     await bib.ajouterAnnotation({ livreId: livre.id, phraseId: ancre(phrases, p, portee).id, type: 'note', texte, ...(portee !== 'phrase' && { portee }) })
     await majAnnotations()
     setMenu(null)
+  }
+
+  const phraseNotee = noteOuverte ? phrases[noteOuverte.index] : undefined
+  const notesOuvertes = phraseNotee
+    ? (parPhrase.get(phraseNotee.id) ?? []).filter((a) => a.type === 'note' && (a.portee ?? 'phrase') === noteOuverte!.portee)
+    : []
+
+  function ouvrirNote(index: number, portee: Portee) {
+    l.pause()
+    setNoteOuverte({ index, portee })
+  }
+
+  function citation(): string | undefined {
+    if (!phraseNotee || noteOuverte!.portee === 'chapitre') return undefined
+    const passage = noteOuverte!.portee === 'paragraphe' ? duParagraphe(phrases.filter((p) => p.chapitre === phraseNotee.chapitre), phraseNotee) : [phraseNotee]
+    return passage.map((p) => p.texte).join(' ')
+  }
+
+  async function modifierNote(id: number, texte: string) {
+    // modifierAnnotation remplace texte et voix : la voix existante est repassée.
+    await bib.modifierAnnotation(id, { texte, voix: annotations.find((a) => a.id === id)?.voix })
+    await majAnnotations()
+  }
+
+  async function supprimerNote(id: number) {
+    const derniere = notesOuvertes.length === 1
+    await bib.supprimerAnnotation(id)
+    await majAnnotations()
+    if (derniere) setNoteOuverte(null)
   }
 
   /** Saute à une phrase sans lancer le son, en gardant le passage quitté pour pouvoir y revenir. */
@@ -217,6 +248,7 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
             courante={l.phraseCourante}
             onToucher={l.lire}
             onOptions={setMenu}
+            onNote={ouvrirNote}
             annotations={parPhrase}
             defilement={reglages.defilement}
             ancrage={reglages.ancrage}
@@ -253,6 +285,16 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
           onSupprimer={(id) => void bib.supprimerAnnotation(id).then(majAnnotations)}
           onExporter={() => telechargerTexte(nomFichierNotes(livre.titre), exporterNotes(livre, annotations))}
           onFermer={() => setPanneau(null)}
+        />
+      )}
+      {notesOuvertes.length > 0 && (
+        <FenetreNote
+          key={`${noteOuverte!.index}-${noteOuverte!.portee}`}
+          notes={notesOuvertes}
+          citation={citation()}
+          onModifier={(id, texte) => void modifierNote(id, texte)}
+          onSupprimer={(id) => void supprimerNote(id)}
+          onFermer={() => setNoteOuverte(null)}
         />
       )}
       {menu !== null && phrases[menu] && (

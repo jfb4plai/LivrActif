@@ -45,7 +45,10 @@ async function monter(position = 'p3') {
 }
 
 beforeEach(() => vi.mocked(telechargerTexte).mockClear())
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
 const ouvrirOptions = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Annoter' }))
 const dialogue = () => screen.getByRole('dialog')
@@ -230,7 +233,7 @@ describe('portée d’une note', () => {
     const { user, bib } = await monter('p3')
     await noter(user, /paragraphe/i, 'résumé')
     expect(await bib.annotations('NOT-1')).toMatchObject([{ phraseId: 'p2', portee: 'paragraphe', texte: 'résumé' }])
-    expect(screen.getByText('On était presque en décembre.')).toHaveTextContent('Note sur le paragraphe')
+    expect(screen.getByRole('button', { name: 'Ouvrir : Note sur le paragraphe' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Mes notes' }))
     const entree = within(dialogue()).getByRole('listitem')
     expect(entree).toHaveTextContent('Note sur le paragraphe, Chapitre 1')
@@ -257,5 +260,140 @@ describe('portée d’une note', () => {
     const { user } = await monter()
     await user.click(screen.getByRole('button', { name: 'Mes notes' }))
     expect(dialogue()).toHaveTextContent(/touche Annoter/)
+  })
+})
+
+/** Faux moteur de synthèse de l'appareil, avec ou sans voix française locale. */
+function fauxSynthese(avecVoix = true) {
+  const moteur = Object.assign(new EventTarget(), {
+    getVoices: () => (avecVoix ? [{ name: 'fr', lang: 'fr-FR', localService: true } as SpeechSynthesisVoice] : []),
+    speak: vi.fn(),
+    cancel: vi.fn(),
+  })
+  vi.stubGlobal('speechSynthesis', moteur)
+  vi.stubGlobal('SpeechSynthesisUtterance', class {
+    voice?: SpeechSynthesisVoice
+    lang = ''
+    constructor(readonly text: string) {}
+  })
+  return moteur
+}
+
+describe('fenêtre de note', () => {
+  type Ajout = Parameters<Bibliotheque['ajouterAnnotation']>[0]
+
+  async function avecNotes(...ajouts: Partial<Ajout>[]) {
+    const ctx = await monter()
+    for (const a of ajouts.length ? ajouts : [{}]) {
+      await ctx.bib.ajouterAnnotation({ livreId: 'NOT-1', phraseId: 'p3', type: 'note', texte: 'Pourquoi a-t-il peur ?', ...a })
+    }
+    cleanup()
+    await ctx.rendre()
+    await screen.findAllByRole('button', { name: /^Ouvrir : Note/ })
+    return ctx
+  }
+  const etiquette = (nom = 'Ouvrir : Note') => screen.getByRole('button', { name: nom })
+  const fenetre = () => screen.getByRole('dialog', { name: 'Ma note' })
+
+  it('l’étiquette est un bouton voisin de la phrase, avec le début de la note en info-bulle', async () => {
+    const long = 'a'.repeat(100)
+    await avecNotes({ texte: long })
+    const bouton = etiquette()
+    expect(bouton).toHaveAttribute('type', 'button')
+    expect(bouton).toHaveAttribute('title', 'a'.repeat(80))
+    expect(bouton.parentElement!.closest('button')).toBeNull()
+    expect(bouton.parentElement).toHaveTextContent('Il avait peur.')
+  })
+
+  it('toucher l’étiquette ouvre la note, sans lancer le livre', async () => {
+    const { user, faux } = await avecNotes()
+    faux.pause.mockClear()
+    await user.click(etiquette())
+    expect(fenetre()).toHaveTextContent('Pourquoi a-t-il peur ?')
+    expect(fenetre().querySelector('blockquote')).toHaveTextContent('Il avait peur.')
+    expect(faux.lire).not.toHaveBeenCalled()
+    expect(faux.pause).toHaveBeenCalled()
+  })
+
+  it('une note de paragraphe cite le paragraphe, une note de chapitre ne cite rien', async () => {
+    const { user } = await avecNotes(
+      { phraseId: 'p2', portee: 'paragraphe', texte: 'résumé' },
+      { phraseId: 'p1', portee: 'chapitre', texte: 'à revoir' },
+    )
+    await user.click(etiquette('Ouvrir : Note sur le paragraphe'))
+    expect(fenetre().querySelector('blockquote')).toHaveTextContent('On était presque en décembre. Il avait peur.')
+    await user.click(etiquette('Ouvrir : Note sur le chapitre'))
+    expect(fenetre()).toHaveTextContent('à revoir')
+    expect(fenetre()).not.toHaveTextContent('résumé')
+    expect(fenetre().querySelector('blockquote')).toBeNull()
+  })
+
+  it('Écouter fait lire la note par la voix de l’appareil, fermer la fait taire', async () => {
+    const moteur = fauxSynthese()
+    const { user } = await avecNotes()
+    await user.click(etiquette())
+    await user.click(within(fenetre()).getByRole('button', { name: 'Écouter' }))
+    expect(moteur.speak.mock.calls[0][0]).toMatchObject({ text: 'Pourquoi a-t-il peur ?' })
+    moteur.cancel.mockClear()
+    await user.click(within(fenetre()).getByRole('button', { name: 'Fermer' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(moteur.cancel).toHaveBeenCalled()
+  })
+
+  it('sans voix française locale, une phrase remplace le bouton', async () => {
+    fauxSynthese(false)
+    const { user } = await avecNotes()
+    await user.click(etiquette())
+    expect(within(fenetre()).queryByRole('button', { name: 'Écouter' })).not.toBeInTheDocument()
+    expect(fenetre()).toHaveTextContent(/aucune voix française/i)
+  })
+
+  it('une note sans texte s’ouvre, sans « Écouter » ni info-bulle', async () => {
+    fauxSynthese()
+    const { user } = await avecNotes({ texte: undefined })
+    expect(etiquette()).not.toHaveAttribute('title')
+    await user.click(etiquette())
+    expect(fenetre()).toHaveTextContent('Cette note n’a pas de texte.')
+    expect(within(fenetre()).queryByRole('button', { name: 'Écouter' })).not.toBeInTheDocument()
+    expect(fenetre()).not.toHaveTextContent(/voix française/i)
+  })
+
+  it('Modifier enregistre le nouveau texte et garde la voix', async () => {
+    const { user, bib } = await avecNotes({ voix: new Blob(['son']) })
+    const modifier = vi.spyOn(bib, 'modifierAnnotation')
+    await user.click(etiquette())
+    await user.click(within(fenetre()).getByRole('button', { name: 'Modifier' }))
+    const champ = within(fenetre()).getByLabelText('Ma note')
+    expect(champ).toHaveValue('Pourquoi a-t-il peur ?')
+    expect(champ).toHaveAttribute('placeholder', 'ex. : mot à demander à l’enseignant')
+    expect(champ).toHaveAccessibleDescription(/reste sur cet appareil/)
+    await user.clear(champ)
+    await user.type(champ, 'Il a peur de la cérémonie.')
+    await user.click(within(fenetre()).getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() => expect(fenetre()).toHaveTextContent('Il a peur de la cérémonie.'))
+    expect((await bib.annotations('NOT-1'))[0].texte).toBe('Il a peur de la cérémonie.')
+    expect(modifier.mock.calls[0][1].voix).toBeDefined()
+    expect((await bib.annotations('NOT-1'))[0].voix).toBeDefined()
+  })
+
+  it('Supprimer demande confirmation, puis retire l’étiquette et ferme', async () => {
+    const { user, bib } = await avecNotes()
+    await user.click(etiquette())
+    await user.click(within(fenetre()).getByRole('button', { name: 'Supprimer' }))
+    expect(await bib.annotations('NOT-1')).toHaveLength(1)
+    await user.click(within(fenetre()).getByRole('button', { name: 'Oui, supprimer' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: 'Ouvrir : Note' })).not.toBeInTheDocument()
+    expect(await bib.annotations('NOT-1')).toEqual([])
+  })
+
+  it('avec deux notes, supprimer l’une laisse la fenêtre ouverte sur l’autre', async () => {
+    const { user } = await avecNotes({ texte: 'première' }, { texte: 'seconde' })
+    await user.click(etiquette())
+    await user.click(within(fenetre()).getAllByRole('button', { name: 'Supprimer' })[0])
+    await user.click(within(fenetre()).getByRole('button', { name: 'Oui, supprimer' }))
+    await waitFor(() => expect(fenetre()).not.toHaveTextContent('première'))
+    expect(fenetre()).toHaveTextContent('seconde')
+    expect(etiquette()).toBeInTheDocument()
   })
 })
