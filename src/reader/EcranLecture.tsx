@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { aplatirPhrases, compterARelire, type Livre } from '../core/format'
 import type { Bibliotheque } from './bibliotheque'
 import { BarreAudio } from './BarreAudio'
+import { Icone } from './Icone'
 import { FenetreNote } from './FenetreNote'
 import { useContexte } from './contexte'
 import type { Annotation, ContenuNote, Couleur, Portee } from './annotations'
@@ -274,6 +275,9 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
       <div style={{ padding: '0.75rem 1rem', display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
         <button className="plai-btn-ghost" type="button" onClick={retour} style={{ background: 'var(--surface)' }}>Retour à mes livres</button>
         <h2 style={{ fontFamily: "'DM Serif Display', serif", fontSize: '1.2rem', lineHeight: 1.3 }}>{livre.titre}</h2>
+        <button className="plai-btn-ghost" type="button" onClick={() => ouvrirPanneau('menu')} style={{ background: 'var(--surface)', marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          <Icone nom="menu" taille={20} />Menu
+        </button>
       </div>
       {nbHistorique > 0 && (
         <div style={{ padding: '0 1rem 0.5rem' }}>
@@ -329,7 +333,6 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
         onRecherche={() => ouvrirPanneau('recherche')}
         onOptions={() => ouvrirMenu(l.phraseCourante)}
         onNotes={() => ouvrirPanneau('notes')}
-        onMenu={() => ouvrirPanneau('menu')}
       />
       {panneau === 'menu' && (
         <MenuLecture vitesse={l.vitesse} onVitesse={l.fixerVitesse} onReglages={ouvrirReglages} onFermer={() => setPanneau(null)} />

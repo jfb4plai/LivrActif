@@ -373,9 +373,15 @@ describe('EcranLecture : accès permanents et Menu', () => {
     await monter()
     const barre = screen.getByRole('button', { name: 'Lecture' }).closest('div[data-barre-audio]') as HTMLElement
     expect(barre).not.toBeNull()
-    for (const nom of ['Phrase précédente', 'Lecture', 'Phrase suivante', 'Chapitres', 'Rechercher', 'Annoter', 'Mes notes', 'Menu']) {
-      expect(within(barre).getByRole('button', { name: nom }), nom).toBeInTheDocument()
+    for (const nom of ['Phrase précédente', 'Lecture', 'Phrase suivante', 'Chapitres', 'Rechercher', 'Annoter', 'Mes notes']) {
+      const bouton = within(barre).getByRole('button', { name: nom })
+      // Chaque pictogramme est accompagné de son nom écrit.
+      expect(bouton, nom).toHaveTextContent(nom)
+      expect(bouton.querySelector('svg'), nom).toHaveAttribute('aria-hidden', 'true')
     }
+    // Menu, qu'on ouvre de temps en temps, est en haut de l'écran.
+    expect(within(barre).queryByRole('button', { name: 'Menu' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Menu' })).toBeInTheDocument()
   })
 
   it('les accès restent là pendant la lecture', async () => {

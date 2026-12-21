@@ -18,7 +18,7 @@ export function App({ bib }: { bib: Bibliotheque }) {
           <h1 style={{ font: 'inherit', fontFamily: "'DM Serif Display', serif", fontSize: 20 }}>LivrActif</h1>
         </span>
         {/* à part : ouvrir l'aide ne doit pas faire perdre la page en cours */}
-        <a href="/mode-emploi.html" target="_blank" rel="noopener noreferrer" className="plai-btn-ghost" style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', minHeight: 44, textDecoration: 'none' }}>Mode d’emploi</a>
+        <a href="/mode-emploi.html" target="_blank" rel="noopener noreferrer" className="plai-btn-ghost" style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', minHeight: 44, textDecoration: 'none', whiteSpace: 'nowrap', paddingInline: 10 }}>Mode d’emploi</a>
       </header>
       <MiseAJour />
       <main>
