@@ -7,13 +7,15 @@ interface Props {
   notes: Annotation[]
   /** Passage annoté ; absent pour une note de chapitre. */
   citation?: string
-  onModifier(id: number, texte: string): void
+  /** Appelé avant la lecture d'une note par la voix de synthèse. */
+  onEcouter(): void
+  onModifier(id: number, texte: string): Promise<void>
   onSupprimer(id: number): void
   onFermer(): void
 }
 
 /** Les notes d'un passage, ouvertes depuis leur étiquette dans le texte. */
-export function FenetreNote({ notes, citation, onModifier, onSupprimer, onFermer }: Props) {
+export function FenetreNote({ notes, citation, onEcouter, onModifier, onSupprimer, onFermer }: Props) {
   // La voix de synthèse s'arrête quand la fenêtre disparaît, quelle que soit la raison.
   useEffect(() => () => taire(), [])
 
@@ -21,16 +23,17 @@ export function FenetreNote({ notes, citation, onModifier, onSupprimer, onFermer
     <Feuille titre="Ma note" onFermer={onFermer} hauteur="75vh">
       {citation && <blockquote style={{ borderLeft: '4px solid var(--teal)', paddingLeft: 12, marginBottom: '1rem' }}>{citation}</blockquote>}
       {notes.map((a) => (
-        <Note key={a.id} note={a} onModifier={onModifier} onSupprimer={onSupprimer} />
+        <Note key={a.id} note={a} onEcouter={onEcouter} onModifier={onModifier} onSupprimer={onSupprimer} />
       ))}
     </Feuille>
   )
 }
 
-function Note({ note, onModifier, onSupprimer }: { note: Annotation } & Pick<Props, 'onModifier' | 'onSupprimer'>) {
+function Note({ note, onEcouter, onModifier, onSupprimer }: { note: Annotation } & Pick<Props, 'onEcouter' | 'onModifier' | 'onSupprimer'>) {
   const voix = useVoixLocale()
   const [mode, setMode] = useState<'lire' | 'modifier' | 'confirmer'>('lire')
   const [brouillon, setBrouillon] = useState('')
+  const [echec, setEchec] = useState(false)
   const texte = note.texte ?? ''
   // Une note enregistrée à la voix peut garder un texte vide.
   const peutEnregistrer = brouillon.trim() !== '' || note.voix !== undefined
@@ -44,8 +47,8 @@ function Note({ note, onModifier, onSupprimer }: { note: Annotation } & Pick<Pro
         onSubmit={(e) => {
           e.preventDefault()
           if (!peutEnregistrer) return
-          onModifier(note.id, brouillon.trim())
-          setMode('lire')
+          setEchec(false)
+          onModifier(note.id, brouillon.trim()).then(() => setMode('lire'), () => setEchec(true))
         }}
       >
         <label htmlFor={`note-${note.id}`} className="plai-label">Ma note</label>
@@ -60,6 +63,7 @@ function Note({ note, onModifier, onSupprimer }: { note: Annotation } & Pick<Pro
           aria-describedby={`aide-note-${note.id}`}
         />
         <p id={`aide-note-${note.id}`} style={{ color: 'var(--text2)', marginTop: 4 }}>Ton texte remplace l’ancien ; il reste sur cet appareil.</p>
+        {echec && <p role="alert" className="plai-error" style={{ marginTop: 8 }}>La note n’a pas pu être enregistrée. Ton texte est toujours là : réessaie.</p>}
         <div style={rangee}>
           <button className="plai-btn" type="submit" disabled={!peutEnregistrer}>Enregistrer</button>
           <button className="plai-btn-ghost" type="button" onClick={() => setMode('lire')}>Annuler</button>
@@ -78,18 +82,19 @@ function Note({ note, onModifier, onSupprimer }: { note: Annotation } & Pick<Pro
         <>
           <p role="alert" style={{ marginTop: 8 }}>Supprimer cette note ?</p>
           <div style={rangee}>
-            <button className="plai-btn" type="button" onClick={() => onSupprimer(note.id)}>Oui, supprimer</button>
-            <button className="plai-btn-ghost" type="button" onClick={() => setMode('lire')}>Non, garder</button>
+            <button className="plai-btn" type="button" onClick={() => { taire(); onSupprimer(note.id) }}>Oui, supprimer</button>
+            <button className="plai-btn-ghost" type="button" autoFocus onClick={() => setMode('lire')}>Non, garder</button>
           </div>
         </>
       ) : (
         <div style={rangee}>
-          {texte && voix && <button className="plai-btn" type="button" onClick={() => dire(texte, voix)}>Écouter</button>}
+          {texte && voix && <button className="plai-btn" type="button" onClick={() => { onEcouter(); dire(texte, voix) }}>Écouter</button>}
           <button
             className="plai-btn-ghost"
             type="button"
             onClick={() => {
               setBrouillon(texte)
+              setEchec(false)
               setMode('modifier')
             }}
           >

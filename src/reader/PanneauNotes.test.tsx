@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { Bibliotheque } from './bibliotheque'
 import { Fournisseur } from './contexte'
 import { EcranLecture } from './EcranLecture'
+import * as reglagesModule from './reglages'
 import type { LecteurAudio } from './lecteur-audio'
 import type { Livre, Phrase } from '../core/format'
 
@@ -302,7 +303,7 @@ describe('fenêtre de note', () => {
     expect(bouton).toHaveAttribute('type', 'button')
     expect(bouton).toHaveAttribute('title', 'a'.repeat(80))
     expect(bouton.parentElement!.closest('button')).toBeNull()
-    expect(bouton.parentElement).toHaveTextContent('Il avait peur.')
+    expect(bouton.parentElement!.nextElementSibling).toHaveTextContent('Il avait peur.')
   })
 
   it('toucher l’étiquette ouvre la note, sans lancer le livre', async () => {
@@ -395,5 +396,102 @@ describe('fenêtre de note', () => {
     await waitFor(() => expect(fenetre()).not.toHaveTextContent('première'))
     expect(fenetre()).toHaveTextContent('seconde')
     expect(etiquette()).toBeInTheDocument()
+  })
+
+  const ligne = (nom: string) => {
+    const bloc = etiquette(nom).parentElement!
+    expect(bloc.style.display).toBe('block')
+    return bloc
+  }
+
+  it('les étiquettes ont leur propre ligne, juste au-dessus de leur phrase, titre compris', async () => {
+    await avecNotes({}, { phraseId: 'p1', portee: 'chapitre' })
+    expect(ligne('Ouvrir : Note').nextElementSibling).toBe(screen.getByRole('button', { name: 'Il avait peur.' }))
+    const titre = ligne('Ouvrir : Note sur le chapitre')
+    expect(titre.closest('h3')).not.toBeNull()
+    expect(titre.nextElementSibling).toBe(screen.getByRole('button', { name: 'Chapitre 1' }))
+  })
+
+  it('en « une phrase à la fois », l’étiquette est au-dessus de la phrase et ouvre la note', async () => {
+    const lus = vi.spyOn(reglagesModule, 'chargerReglages').mockReturnValue({ ...reglagesModule.REGLAGES_DEFAUT, unePhrase: true })
+    const { user } = await avecNotes()
+    expect(screen.queryByText('On était presque en décembre.')).not.toBeInTheDocument()
+    expect(ligne('Ouvrir : Note').nextElementSibling).toBe(screen.getByRole('button', { name: 'Il avait peur.' }))
+    await user.click(etiquette())
+    expect(fenetre()).toHaveTextContent('Pourquoi a-t-il peur ?')
+    lus.mockRestore()
+  })
+
+  it('« Écouter » met le livre en pause', async () => {
+    fauxSynthese()
+    const { user, faux } = await avecNotes()
+    await user.click(etiquette())
+    faux.pause.mockClear()
+    await user.click(within(fenetre()).getByRole('button', { name: 'Écouter' }))
+    expect(faux.pause).toHaveBeenCalled()
+  })
+
+  it('la voix de synthèse se tait si le livre démarre pendant que la fenêtre est ouverte', async () => {
+    const moteur = fauxSynthese()
+    const { user, faux } = await avecNotes()
+    await user.click(etiquette())
+    await user.click(within(fenetre()).getByRole('button', { name: 'Écouter' }))
+    moteur.cancel.mockClear()
+    act(() => faux.onEtat.mock.lastCall![0]('lecture'))
+    expect(moteur.cancel).toHaveBeenCalled()
+  })
+
+  it('une autre feuille ferme la note, et la note ferme l’autre feuille', async () => {
+    const { user } = await avecNotes()
+    for (const [bouton, feuille] of [['Mes notes', 'Mes notes'], ['Annoter', 'Annoter']]) {
+      await user.click(etiquette())
+      await user.click(screen.getByRole('button', { name: bouton }))
+      expect(screen.getAllByRole('dialog')).toHaveLength(1)
+      expect(screen.getByRole('dialog', { name: feuille })).toHaveFocus()
+      await user.click(etiquette())
+      expect(screen.getAllByRole('dialog')).toHaveLength(1)
+      expect(fenetre()).toBeInTheDocument()
+    }
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'Il avait peur.' }))
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    expect(screen.getByRole('dialog', { name: 'Annoter' })).toBeInTheDocument()
+  })
+
+  it('la confirmation donne le focus à « Non, garder » ; « Oui, supprimer » fait taire et rend le focus à la phrase', async () => {
+    const moteur = fauxSynthese()
+    const { user } = await avecNotes()
+    await user.click(etiquette())
+    await user.click(within(fenetre()).getByRole('button', { name: 'Supprimer' }))
+    expect(within(fenetre()).getByRole('button', { name: 'Non, garder' })).toHaveFocus()
+    moteur.cancel.mockClear()
+    await user.click(within(fenetre()).getByRole('button', { name: 'Oui, supprimer' }))
+    expect(moteur.cancel).toHaveBeenCalled()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Il avait peur.' })).toHaveFocus())
+  })
+
+  it('s’il reste une note après suppression, le focus reste dans la fenêtre', async () => {
+    const { user } = await avecNotes({ texte: 'première' }, { texte: 'seconde' })
+    await user.click(etiquette())
+    await user.click(within(fenetre()).getAllByRole('button', { name: 'Supprimer' })[0])
+    await user.click(within(fenetre()).getByRole('button', { name: 'Oui, supprimer' }))
+    await waitFor(() => expect(fenetre()).not.toHaveTextContent('première'))
+    await waitFor(() => expect(fenetre()).toHaveFocus())
+  })
+
+  it('un enregistrement qui échoue affiche une erreur et garde le brouillon', async () => {
+    const { user, bib } = await avecNotes()
+    vi.spyOn(bib, 'modifierAnnotation').mockRejectedValueOnce(new Error('plein'))
+    await user.click(etiquette())
+    await user.click(within(fenetre()).getByRole('button', { name: 'Modifier' }))
+    const champ = within(fenetre()).getByLabelText('Ma note')
+    await user.clear(champ)
+    await user.type(champ, 'nouveau')
+    await user.click(within(fenetre()).getByRole('button', { name: 'Enregistrer' }))
+    expect(await within(fenetre()).findByRole('alert')).toHaveTextContent(/n’a pas pu être enregistrée/)
+    expect(champ).toHaveValue('nouveau')
+    await user.click(within(fenetre()).getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() => expect(within(fenetre()).queryByRole('textbox')).not.toBeInTheDocument())
+    expect((await bib.annotations('NOT-1'))[0].texte).toBe('nouveau')
   })
 })

@@ -17,6 +17,7 @@ import { PanneauRecherche } from './PanneauRecherche'
 import { PanneauAideAppareil } from './PanneauAideAppareil'
 import { PanneauReglages } from './PanneauReglages'
 import { PhraseSeule } from './PhraseSeule'
+import { taire } from './synthese-locale'
 import { TexteChapitre } from './TexteChapitre'
 import { useLecteur } from './useLecteur'
 
@@ -126,9 +127,27 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
     ? (parPhrase.get(phraseNotee.id) ?? []).filter((a) => a.type === 'note' && (a.portee ?? 'phrase') === noteOuverte!.portee)
     : []
 
+  // Le livre qui démarre fait taire la voix de synthèse : jamais les deux à la fois.
+  useEffect(() => {
+    if (l.etat === 'lecture') taire()
+  }, [l.etat])
+
+  // Une seule feuille à la fois. La fermeture et l'ouverture se font dans le même rendu, pour que le focus aille à la nouvelle feuille.
   function ouvrirNote(index: number, portee: Portee) {
     l.pause()
+    setMenu(null)
+    setPanneau(null)
     setNoteOuverte({ index, portee })
+  }
+
+  function ouvrirMenu(index: number) {
+    setNoteOuverte(null)
+    setMenu(index)
+  }
+
+  function ouvrirPanneau(nom: NonNullable<typeof panneau>) {
+    setNoteOuverte(null)
+    setPanneau(nom)
   }
 
   function citation(): string | undefined {
@@ -145,9 +164,17 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
 
   async function supprimerNote(id: number) {
     const derniere = notesOuvertes.length === 1
+    const phraseId = phraseNotee?.id
     await bib.supprimerAnnotation(id)
     await majAnnotations()
-    if (derniere) setNoteOuverte(null)
+    if (!derniere) {
+      // Le bouton touché disparaît avec sa note : le focus reste dans la fenêtre.
+      document.querySelector<HTMLElement>('[role="dialog"]')?.focus()
+      return
+    }
+    setNoteOuverte(null)
+    // L'étiquette a disparu : le focus revient à sa phrase.
+    Array.from(document.querySelectorAll<HTMLElement>('[data-phrase]')).find((el) => el.dataset.phrase === phraseId)?.focus()
   }
 
   /** Saute à une phrase sans lancer le son, en gardant le passage quitté pour pouvoir y revenir. */
@@ -241,13 +268,13 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
 
       <article style={{ flex: 1, padding: '0.5rem 1rem 2rem', maxWidth: 760, width: '100%', marginInline: 'auto', letterSpacing: 'var(--lecture-lettres)', wordSpacing: 'var(--lecture-mots)' }} aria-label={livre.chapitres[chapitre]?.titre}>
         {reglages.unePhrase ? (
-          <PhraseSeule phrase={phrases[l.phraseCourante]} ancrage={reglages.ancrage} onToucher={l.lire} />
+          <PhraseSeule phrase={phrases[l.phraseCourante]} ancrage={reglages.ancrage} onToucher={l.lire} annotations={parPhrase} onNote={ouvrirNote} />
         ) : (
           <TexteChapitre
             phrases={duChapitre}
             courante={l.phraseCourante}
             onToucher={l.lire}
-            onOptions={setMenu}
+            onOptions={ouvrirMenu}
             onNote={ouvrirNote}
             annotations={parPhrase}
             defilement={reglages.defilement}
@@ -263,11 +290,11 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
         onPrecedente={l.precedente}
         onSuivante={l.suivante}
         optionsDisponible={phrases.length > 0}
-        onChapitres={() => setPanneau('chapitres')}
-        onRecherche={() => setPanneau('recherche')}
-        onOptions={() => setMenu(l.phraseCourante)}
-        onNotes={() => setPanneau('notes')}
-        onMenu={() => setPanneau('menu')}
+        onChapitres={() => ouvrirPanneau('chapitres')}
+        onRecherche={() => ouvrirPanneau('recherche')}
+        onOptions={() => ouvrirMenu(l.phraseCourante)}
+        onNotes={() => ouvrirPanneau('notes')}
+        onMenu={() => ouvrirPanneau('menu')}
       />
       {panneau === 'menu' && (
         <MenuLecture vitesse={l.vitesse} onVitesse={l.fixerVitesse} onReglages={ouvrirReglages} onFermer={() => setPanneau(null)} />
@@ -292,7 +319,8 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
           key={`${noteOuverte!.index}-${noteOuverte!.portee}`}
           notes={notesOuvertes}
           citation={citation()}
-          onModifier={(id, texte) => void modifierNote(id, texte)}
+          onEcouter={l.pause}
+          onModifier={modifierNote}
           onSupprimer={(id) => void supprimerNote(id)}
           onFermer={() => setNoteOuverte(null)}
         />

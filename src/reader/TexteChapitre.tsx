@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef } from 'react'
 import type { PhraseIndexee } from '../core/format'
-import { nomNote, type Annotation, type Portee } from './annotations'
+import type { Annotation, Portee } from './annotations'
+import { badge, Etiquettes } from './Etiquettes'
 import { SURLIGNAGES } from './motifs'
 import type { Ancrage, Defilement } from './reglages'
 
@@ -23,7 +24,6 @@ const BARRE_AUDIO = 120
 
 const DUREE_APPUI_LONG = 600
 
-const badge = { display: 'inline-block', marginRight: 6, padding: '0 6px', border: '1px solid #0f6e56', borderRadius: 4, background: '#e1f5ee', color: '#0f6e56', fontSize: 16, fontWeight: 700 } as const
 
 const resetBouton = { background: 'none', border: 'none', font: 'inherit', color: 'inherit', textAlign: 'inherit', padding: 0, cursor: 'pointer' } as const
 
@@ -69,32 +69,14 @@ export function TexteChapitre({ phrases, courante, onToucher, onOptions, onNote,
     const notes = annotations.get(p.id) ?? []
     const surlignage = notes.find((a) => a.type === 'surlignage' && a.couleur)
     const s = surlignage?.couleur ? SURLIGNAGES[surlignage.couleur] : undefined
-    const ecrites = notes.filter((a) => a.type === 'note')
-    const portees = [...new Set(ecrites.map((a): Portee => a.portee ?? 'phrase'))]
-    // L'étiquette est voisine du bouton de la phrase : un bouton n'en contient jamais un autre.
-    const etiquettes = portees.map((portee) => {
-      const nom = nomNote({ portee })
-      const apercu = ecrites.find((a) => (a.portee ?? 'phrase') === portee && a.texte)?.texte?.slice(0, 80)
-      return (
-        <button
-          key={portee}
-          type="button"
-          aria-label={`Ouvrir : ${nom}`}
-          title={apercu}
-          onClick={() => onNote(p.index, portee)}
-          style={{ ...resetBouton, minHeight: 44, minWidth: 44, verticalAlign: 'middle', fontSize: 16 }}
-        >
-          <span style={badge}>{nom}</span>
-        </button>
-      )
-    })
     return (
       <Fragment key={p.id}>
-      {etiquettes}
+      <Etiquettes notes={notes} onOuvrir={(portee) => onNote(p.index, portee)} />
         <button
           ref={estCourante ? refCourante : undefined}
           type="button"
           aria-current={estCourante ? 'true' : undefined}
+          data-phrase={p.id}
           data-surlignage={s ? surlignage!.couleur : undefined}
           data-motif={s?.motif}
           onPointerDown={() => {
