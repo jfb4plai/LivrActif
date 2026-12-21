@@ -30,3 +30,7 @@ body { font-size: 16px; }
   .plai-nav-logo { gap: 8px; }
   .plai-nav-logo img { height: 24px !important; }
 }
+
+/* Phrase lue : contour invisible, qui réapparaît avec les thèmes à contraste forcé (les ombres y disparaissent) ; visible au clavier. */
+button[data-phrase][aria-current='true'] { outline: 2px solid transparent; outline-offset: 3px; }
+button[data-phrase][aria-current='true']:focus-visible { outline: 3px solid var(--lecture-contour, #0f6e56); outline-offset: 7px; }

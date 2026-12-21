@@ -94,6 +94,21 @@ describe('EcranLecture', () => {
     expect(style).toContain('var(--lecture-contour')
   })
 
+  it('la phrase lue a un halo et un trait dessous, sans cadre', async () => {
+    await monter(livre(), 'p3')
+    const el = document.querySelector<HTMLElement>('[aria-current="true"]')!
+    expect(el.style.boxShadow).toContain('var(--lecture-contour')
+    expect(el.style.outline).toBe('')
+  })
+
+  it('un titre de chapitre lu reste un titre : un trait dessous, sans fond de couleur', async () => {
+    await monter()
+    const titre = within(screen.getByRole('heading', { name: 'Chapitre 1' })).getByRole('button')
+    expect(titre).toHaveAttribute('aria-current', 'true')
+    expect(titre.getAttribute('style')).not.toContain('var(--lecture-phrase')
+    expect(titre.style.boxShadow).toContain('var(--lecture-contour')
+  })
+
   it('regroupe les phrases en paragraphes et met les titres en titre', async () => {
     await monter()
     expect(screen.getByText('On était presque en décembre.').closest('p')).toBe(screen.getByText('Il avait peur.').closest('p'))

@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef } from 'react'
 import type { PhraseIndexee } from '../core/format'
 import type { Annotation, Portee } from './annotations'
 import { badge, Etiquettes } from './Etiquettes'
-import { SURLIGNAGES } from './motifs'
+import { MARQUE_TITRE, marqueLecture, SURLIGNAGES } from './motifs'
 import type { Ancrage, Defilement } from './reglages'
 
 interface Props {
@@ -105,16 +105,16 @@ export function TexteChapitre({ phrases, courante, onToucher, onOptions, onNote,
           }}
           style={{
             ...resetBouton,
-            // Phrase lue : contour net + fond choisi dans les réglages (texte sombre, contrastes vérifiés dans reglages.test.ts). Un surlignage de l'élève garde sa couleur.
-            ...(estCourante
-              ? {
-                  outline: '3px solid var(--lecture-contour, #0f6e56)',
-                  outlineOffset: 1,
-                  borderRadius: 4,
-                  background: 'var(--lecture-phrase, #fde68a)',
-                  color: 'var(--lecture-phrase-texte, #1a1814)',
-                }
-              : {}),
+            // Phrase lue : fond choisi dans les réglages (texte sombre, contrastes vérifiés dans reglages.test.ts). Un surlignage de l'élève garde sa couleur.
+            ...(!estCourante
+              ? {}
+              : p.type === 'titre'
+                ? MARQUE_TITRE
+                : {
+                    ...marqueLecture(s?.fond),
+                    background: 'var(--lecture-phrase, #fde68a)',
+                    color: 'var(--lecture-phrase-texte, #1a1814)',
+                  }),
             ...(s
               ? {
                   background: s.fond,
@@ -139,7 +139,7 @@ export function TexteChapitre({ phrases, courante, onToucher, onOptions, onNote,
     <div>
       {blocs.map((bloc) =>
         bloc[0].type === 'titre' ? (
-          <h3 key={bloc[0].id} style={{ fontFamily: 'inherit', fontWeight: 700, fontSize: '1.4em', lineHeight: 1.3, margin: '1.2em 0 0.6em' }}>
+          <h3 key={bloc[0].id} style={{ fontFamily: 'inherit', fontWeight: 700, fontSize: '1.6em', lineHeight: 1.25, margin: '1em 0 0.8em' }}>
             {bouton(bloc[0])}
           </h3>
         ) : (

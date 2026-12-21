@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Feuille } from './Feuille'
 import { COULEURS_PHRASE, LIMITES, REGLAGES_DEFAUT, variablesCss, type Ancrage, type Borne, type CouleurPhrase, type Defilement, type Fond, type Police, type Reglages } from './reglages'
+import { marqueLecture } from './motifs'
 
 interface Props {
   reglages: Reglages
@@ -191,7 +192,7 @@ export function PanneauReglages({ reglages, onChange, onFermer, cible, onAide }:
           <p>
             <span
               data-apercu-phrase
-              style={{ background: COULEURS_PHRASE[reglages.phrase].fond, color: COULEURS_PHRASE[reglages.phrase].texte, outline: '3px solid ' + variablesCss(reglages)['--lecture-contour'], outlineOffset: 1, borderRadius: 4 }}
+              style={{ ...marqueLecture(COULEURS_PHRASE[reglages.phrase].fond), ['--lecture-contour' as string]: variablesCss(reglages)['--lecture-contour'], background: COULEURS_PHRASE[reglages.phrase].fond, color: COULEURS_PHRASE[reglages.phrase].texte }}
             >
               On était presque en décembre, et l’appréhension de Jonas grandissait.
             </span>{' '}

@@ -1,6 +1,7 @@
 import type { PhraseIndexee } from '../core/format'
 import type { Annotation, Portee } from './annotations'
 import { Etiquettes } from './Etiquettes'
+import { marqueLecture } from './motifs'
 import type { Ancrage } from './reglages'
 
 const PLACE: Record<Ancrage, string> = { haut: 'flex-start', milieu: 'center', bas: 'flex-end' }
@@ -27,10 +28,8 @@ export function PhraseSeule({ phrase, ancrage, onToucher, annotations, onNote }:
         style={{
           background: 'var(--lecture-phrase, #fde68a)',
           color: 'var(--lecture-phrase-texte, #1a1814)',
-          outline: '3px solid var(--lecture-contour, #0f6e56)',
-          outlineOffset: 1,
+          ...marqueLecture(),
           border: 'none',
-          borderRadius: 8,
           font: 'inherit',
           fontSize: '1.25em',
           lineHeight: 'inherit',
