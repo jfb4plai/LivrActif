@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
-import type { Annotation } from './annotations'
+import { AIDE_NOTE, type Annotation } from './annotations'
+import { Enregistreur } from './Enregistreur'
 import { Feuille } from './Feuille'
-import { dire, taire, useVoixLocale } from './synthese-locale'
+import { dire, jouer, taire, useVoixLocale } from './synthese-locale'
 
 interface Props {
   notes: Annotation[]
   /** Passage annoté ; absent pour une note de chapitre. */
   citation?: string
-  /** Appelé avant la lecture d'une note par la voix de synthèse. */
+  /** Appelé avant d'écouter une note ou d'ouvrir le micro : le livre se tait. */
   onEcouter(): void
-  onModifier(id: number, texte: string): Promise<void>
+  onModifier(id: number, contenu: Pick<Annotation, 'texte' | 'voix'>): Promise<void>
   onSupprimer(id: number): void
   onFermer(): void
 }
@@ -34,9 +35,19 @@ function Note({ note, onEcouter, onModifier, onSupprimer }: { note: Annotation }
   const [mode, setMode] = useState<'lire' | 'modifier' | 'confirmer'>('lire')
   const [brouillon, setBrouillon] = useState('')
   const [echec, setEchec] = useState(false)
+  const [voixBrouillon, setVoixBrouillon] = useState<Blob>()
+  const [occupe, setOccupe] = useState(false)
+  const [illisible, setIllisible] = useState(false)
   const texte = note.texte ?? ''
   // Une note enregistrée à la voix peut garder un texte vide.
-  const peutEnregistrer = brouillon.trim() !== '' || note.voix !== undefined
+  const peutEnregistrer = !occupe && (brouillon.trim() !== '' || voixBrouillon !== undefined)
+
+  function ecouter() {
+    onEcouter()
+    setIllisible(false)
+    if (note.voix) jouer(note.voix, () => setIllisible(true))
+    else if (voix) dire(texte, voix)
+  }
   const rangee = { display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 } as const
 
   if (mode === 'modifier') {
@@ -48,7 +59,7 @@ function Note({ note, onEcouter, onModifier, onSupprimer }: { note: Annotation }
           e.preventDefault()
           if (!peutEnregistrer) return
           setEchec(false)
-          onModifier(note.id, brouillon.trim()).then(() => setMode('lire'), () => setEchec(true))
+          onModifier(note.id, { texte: brouillon.trim(), voix: voixBrouillon }).then(() => setMode('lire'), () => setEchec(true))
         }}
       >
         <label htmlFor={`note-${note.id}`} className="plai-label">Ma note</label>
@@ -62,7 +73,16 @@ function Note({ note, onEcouter, onModifier, onSupprimer }: { note: Annotation }
           onChange={(e) => setBrouillon(e.target.value)}
           aria-describedby={`aide-note-${note.id}`}
         />
-        <p id={`aide-note-${note.id}`} style={{ color: 'var(--text2)', marginTop: 4 }}>Ton texte remplace l’ancien ; il reste sur cet appareil.</p>
+        <p id={`aide-note-${note.id}`} style={{ color: 'var(--text2)', marginTop: 4 }}>{AIDE_NOTE}</p>
+        <Enregistreur
+          voix={voixBrouillon}
+          onChange={setVoixBrouillon}
+          avantEnregistrement={() => {
+            onEcouter()
+            taire()
+          }}
+          onEtat={setOccupe}
+        />
         {echec && <p role="alert" className="plai-error" style={{ marginTop: 8 }}>La note n’a pas pu être enregistrée. Ton texte est toujours là : réessaie.</p>}
         <div style={rangee}>
           <button className="plai-btn" type="submit" disabled={!peutEnregistrer}>Enregistrer</button>
@@ -75,7 +95,8 @@ function Note({ note, onEcouter, onModifier, onSupprimer }: { note: Annotation }
   return (
     <div className="plai-card" style={{ marginBottom: 8 }}>
       <p style={{ whiteSpace: 'pre-wrap' }}>{texte || 'Cette note n’a pas de texte.'}</p>
-      {texte && !voix && (
+      {illisible && <p role="alert" className="plai-error" style={{ marginTop: 8 }}>Ta voix n’a pas pu être lue sur cet appareil.</p>}
+      {texte && !voix && !note.voix && (
         <p style={{ color: 'var(--text2)', marginTop: 4 }}>Aucune voix française n’est installée sur cet appareil : la note ne peut pas être lue à voix haute.</p>
       )}
       {mode === 'confirmer' ? (
@@ -88,12 +109,13 @@ function Note({ note, onEcouter, onModifier, onSupprimer }: { note: Annotation }
         </>
       ) : (
         <div style={rangee}>
-          {texte && voix && <button className="plai-btn" type="button" onClick={() => { onEcouter(); dire(texte, voix) }}>Écouter</button>}
+          {(note.voix || (texte && voix)) && <button className="plai-btn" type="button" onClick={ecouter}>Écouter</button>}
           <button
             className="plai-btn-ghost"
             type="button"
             onClick={() => {
               setBrouillon(texte)
+              setVoixBrouillon(note.voix)
               setEchec(false)
               setMode('modifier')
             }}

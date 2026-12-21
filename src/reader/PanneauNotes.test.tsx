@@ -45,10 +45,22 @@ async function monter(position = 'p3') {
   return { bib, faux, rendre, user: userEvent.setup() }
 }
 
-beforeEach(() => vi.mocked(telechargerTexte).mockClear())
+const URL_D_ORIGINE = { creer: URL.createObjectURL, liberer: URL.revokeObjectURL }
+let adresses = 0
+beforeEach(() => {
+  vi.mocked(telechargerTexte).mockClear()
+  // jsdom n'a ni URL d'objet ni lecture audio.
+  URL.createObjectURL = vi.fn(() => `blob:${++adresses}`)
+  URL.revokeObjectURL = vi.fn()
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+})
 afterEach(() => {
+  cleanup() // avant de rendre les URL d'origine : le démontage les libère
   vi.useRealTimers()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+  URL.createObjectURL = URL_D_ORIGINE.creer
+  URL.revokeObjectURL = URL_D_ORIGINE.liberer
 })
 
 const ouvrirOptions = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Annoter' }))
@@ -572,5 +584,203 @@ describe('fenêtre de note', () => {
     await user.click(within(fenetre()).getByRole('button', { name: 'Enregistrer' }))
     await waitFor(() => expect(within(fenetre()).queryByRole('textbox')).not.toBeInTheDocument())
     expect((await bib.annotations('NOT-1'))[0].texte).toBe('nouveau')
+  })
+})
+
+/** Faux micro : chaque enregistrement arrêté rend un court son. */
+function fauxMicro() {
+  const piste = { stop: vi.fn() }
+  const getUserMedia = vi.fn(async () => ({ getTracks: () => [piste] }))
+  vi.stubGlobal('MediaRecorder', class {
+    mimeType = 'audio/webm'
+    state = 'inactive'
+    ondataavailable: ((e: { data: Blob }) => void) | null = null
+    onstop: (() => void) | null = null
+    start() { this.state = 'recording' }
+    stop() {
+      this.state = 'inactive'
+      queueMicrotask(() => {
+        this.ondataavailable?.({ data: new Blob(['son']) })
+        this.onstop?.()
+      })
+    }
+  })
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia } })
+  return { piste, getUserMedia }
+}
+
+/** Faux lecteur d'un enregistrement lancé par « Écouter ». */
+function fauxAudio() {
+  const joues: { src: string; play: ReturnType<typeof vi.fn>; pause: ReturnType<typeof vi.fn> }[] = []
+  vi.stubGlobal('Audio', class {
+    onended: (() => void) | null = null
+    play = vi.fn(async () => {})
+    pause = vi.fn()
+    constructor(readonly src: string) { joues.push(this) }
+  })
+  return joues
+}
+
+describe('note vocale', () => {
+  const dansDialogue = (name: string) => within(dialogue()).getByRole('button', { name })
+  async function dicter(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(dansDialogue('Enregistrer ma voix'))
+    await user.click(dansDialogue('Arrêter'))
+    await within(dialogue()).findByLabelText('Ma voix')
+  }
+  async function avecVoixEnBase(texte?: string) {
+    const ctx = await monter()
+    await ctx.bib.ajouterAnnotation({ livreId: 'NOT-1', phraseId: 'p3', type: 'note', voix: new Blob(['son']), ...(texte && { texte }) })
+    cleanup()
+    await ctx.rendre()
+    await screen.findByRole('button', { name: 'Ouvrir : Note' })
+    return ctx
+  }
+
+  it('une note vocale sans texte s’enregistre', async () => {
+    fauxMicro()
+    const { user, bib, faux } = await monter()
+    const ajouter = vi.spyOn(bib, 'ajouterAnnotation')
+    await ouvrirOptions(user)
+    faux.pause.mockClear()
+    await dicter(user)
+    expect(faux.pause).toHaveBeenCalled()
+    await user.click(dansDialogue('Enregistrer la note'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(ajouter.mock.calls[0][0]).toMatchObject({ phraseId: 'p3', type: 'note', texte: '' })
+    expect(ajouter.mock.calls[0][0].voix).toBeInstanceOf(Blob)
+    expect(ajouter.mock.calls[0][0].voix!.type).toBe('audio/webm')
+  })
+
+  it('les deux formulaires attendent la fin de l’enregistrement', async () => {
+    fauxMicro()
+    const { user } = await avecVoixEnBase('déjà écrit')
+    await ouvrirOptions(user)
+    await user.type(within(dialogue()).getByLabelText('Ma note'), 'texte')
+    await user.click(dansDialogue('Enregistrer ma voix'))
+    expect(dansDialogue('Enregistrer la note')).toBeDisabled()
+    await user.click(dansDialogue('Arrêter'))
+    await waitFor(() => expect(dansDialogue('Enregistrer la note')).toBeEnabled())
+
+    await user.click(screen.getByRole('button', { name: 'Ouvrir : Note' }))
+    await user.click(dansDialogue('Modifier'))
+    await user.click(dansDialogue('Recommencer'))
+    expect(dansDialogue('Enregistrer')).toBeDisabled()
+    await user.click(dansDialogue('Arrêter'))
+    await waitFor(() => expect(dansDialogue('Enregistrer')).toBeEnabled())
+  })
+
+  it('l’aide de « Ma note » explique la dictée, dans les deux formulaires', async () => {
+    const aide = 'Toi seul vois cette note ; elle reste sur cet appareil. Pour dicter : le micro du clavier sur tablette et téléphone ; sur ordinateur, ton outil de dictée, curseur dans ce champ.'
+    const { user } = await avecVoixEnBase('écrit')
+    await ouvrirOptions(user)
+    expect(within(dialogue()).getByLabelText('Ma note')).toHaveAccessibleDescription(aide)
+    await user.click(screen.getByRole('button', { name: 'Ouvrir : Note' }))
+    await user.click(dansDialogue('Modifier'))
+    expect(within(dialogue()).getByLabelText('Ma note')).toHaveAccessibleDescription(aide)
+  })
+
+  it('changer de phrase pendant un enregistrement ne le déplace pas sur la nouvelle', async () => {
+    const { piste } = fauxMicro()
+    const { user } = await monter()
+    await ouvrirOptions(user)
+    await dicter(user)
+    await user.click(dansDialogue('Recommencer'))
+    piste.stop.mockClear()
+    fireEvent.contextMenu(screen.getByRole('button', { name: 'On était presque en décembre.' }))
+    expect(piste.stop).toHaveBeenCalled()
+    await act(async () => {})
+    expect(within(dialogue()).queryByLabelText('Ma voix')).not.toBeInTheDocument()
+    expect(dansDialogue('Enregistrer la note')).toBeDisabled()
+  })
+
+  it('la fenêtre propose la voix plutôt que la synthèse', async () => {
+    const moteur = fauxSynthese()
+    const joues = fauxAudio()
+    const { user, faux } = await avecVoixEnBase('écrit')
+    await user.click(screen.getByRole('button', { name: 'Ouvrir : Note' }))
+    faux.pause.mockClear()
+    await user.click(dansDialogue('Écouter'))
+    expect(joues).toHaveLength(1)
+    expect(joues[0].play).toHaveBeenCalled()
+    expect(moteur.speak).not.toHaveBeenCalled()
+    expect(faux.pause).toHaveBeenCalled()
+    await user.click(dansDialogue('Fermer'))
+    expect(joues[0].pause).toHaveBeenCalled()
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(joues[0].src)
+  })
+
+  it('sans voix de synthèse, « Écouter » reste là pour la note vocale, et se tait quand le livre démarre', async () => {
+    fauxSynthese(false)
+    const joues = fauxAudio()
+    const { user, faux } = await avecVoixEnBase()
+    await user.click(screen.getByRole('button', { name: 'Ouvrir : Note' }))
+    expect(dialogue()).not.toHaveTextContent(/voix française/i)
+    await user.click(dansDialogue('Écouter'))
+    act(() => faux.onEtat.mock.lastCall![0]('lecture'))
+    expect(joues[0].pause).toHaveBeenCalled()
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(joues[0].src)
+  })
+
+  it('dit quand l’enregistrement ne peut pas être lu', async () => {
+    vi.stubGlobal('Audio', class {
+      play = () => Promise.reject(new Error('format'))
+      pause = vi.fn()
+    })
+    const { user } = await avecVoixEnBase()
+    await user.click(screen.getByRole('button', { name: 'Ouvrir : Note' }))
+    await user.click(dansDialogue('Écouter'))
+    expect(await within(dialogue()).findByRole('alert')).toHaveTextContent(/n’a pas pu être lu/)
+  })
+
+  it('retirer la voix d’une note sans texte empêche l’enregistrement', async () => {
+    const { user } = await avecVoixEnBase()
+    await user.click(screen.getByRole('button', { name: 'Ouvrir : Note' }))
+    await user.click(dansDialogue('Modifier'))
+    expect(dansDialogue('Enregistrer')).toBeEnabled()
+    await user.click(dansDialogue('Retirer ma voix'))
+    expect(dansDialogue('Enregistrer')).toBeDisabled()
+  })
+
+  it('retirer la voix puis enregistrer l’efface vraiment', async () => {
+    const { user, bib } = await avecVoixEnBase('écrit')
+    await user.click(screen.getByRole('button', { name: 'Ouvrir : Note' }))
+    await user.click(dansDialogue('Modifier'))
+    await user.click(dansDialogue('Retirer ma voix'))
+    await user.click(dansDialogue('Enregistrer'))
+    await waitFor(() => expect(within(dialogue()).queryByRole('textbox')).not.toBeInTheDocument())
+    expect((await bib.annotations('NOT-1'))[0]).not.toHaveProperty('voix')
+  })
+
+  it('une voix ajoutée en modifiant est transmise à la base', async () => {
+    fauxMicro()
+    const { user, bib } = await monter()
+    await bib.ajouterAnnotation({ livreId: 'NOT-1', phraseId: 'p2', type: 'note', texte: 'écrit' })
+    const modifier = vi.spyOn(bib, 'modifierAnnotation')
+    cleanup()
+    render(<Fournisseur bib={bib} creerLecteur={() => fauxLecteur() as unknown as LecteurAudio}><EcranLecture livreId="NOT-1" onRetour={() => undefined} /></Fournisseur>)
+    await user.click(await screen.findByRole('button', { name: 'Ouvrir : Note' }))
+    await user.click(dansDialogue('Modifier'))
+    await dicter(user)
+    await user.click(dansDialogue('Enregistrer'))
+    await waitFor(() => expect(modifier).toHaveBeenCalled())
+    expect(modifier.mock.calls[0][1].voix).toBeInstanceOf(Blob)
+  })
+
+  it('« Mes notes » montre un lecteur audio sous « Ma réflexion » ; il met le livre en pause et se tait quand le livre démarre', async () => {
+    const { user, faux } = await avecVoixEnBase('écrit')
+    await user.click(screen.getByRole('button', { name: 'Mes notes' }))
+    const lecteur = within(within(dialogue()).getByText('Ma réflexion').closest('div')!).getByLabelText('Ma voix') as HTMLAudioElement
+    expect(lecteur.tagName).toBe('AUDIO')
+    const adresse = lecteur.getAttribute('src')
+    expect(adresse).toMatch(/^blob:/)
+    faux.pause.mockClear()
+    fireEvent.play(lecteur)
+    expect(faux.pause).toHaveBeenCalled()
+    expect(lecteur.pause).not.toHaveBeenCalled()
+    act(() => faux.onEtat.mock.lastCall![0]('lecture'))
+    expect(lecteur.pause).toHaveBeenCalled()
+    await user.click(dansDialogue('Fermer'))
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(adresse)
   })
 })

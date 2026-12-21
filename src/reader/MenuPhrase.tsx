@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { PhraseIndexee } from '../core/format'
-import type { Annotation, Couleur, Portee } from './annotations'
+import { AIDE_NOTE, type Annotation, type Couleur, type Portee } from './annotations'
+import { Enregistreur } from './Enregistreur'
 import { Feuille } from './Feuille'
 import { COULEURS, SURLIGNAGES } from './motifs'
 
@@ -10,16 +11,21 @@ interface Props {
   onEcouter(): void
   onSurligner(c: Couleur): void
   onRetirerSurlignage(): void
-  onNote(texte: string, portee: Portee): void
+  onNote(texte: string, portee: Portee, voix?: Blob): void
+  /** Appelé avant d'ouvrir le micro. */
+  onEnregistrer(): void
   onSignet(): void
   onFermer(): void
 }
 
 const PORTEES: [Portee, string][] = [['phrase', 'Cette phrase'], ['paragraphe', 'Tout le paragraphe'], ['chapitre', 'Tout le chapitre']]
 
-export function MenuPhrase({ phrase, annotations, onEcouter, onSurligner, onRetirerSurlignage, onNote, onSignet, onFermer }: Props) {
+export function MenuPhrase({ phrase, annotations, onEcouter, onSurligner, onRetirerSurlignage, onNote, onEnregistrer, onSignet, onFermer }: Props) {
   const [note, setNote] = useState('')
   const [portee, setPortee] = useState<Portee>('phrase')
+  const [voix, setVoix] = useState<Blob>()
+  const [occupe, setOccupe] = useState(false)
+  const peutEnregistrer = !occupe && (note.trim() !== '' || voix !== undefined)
   const portees = PORTEES.filter(([v]) => v !== 'paragraphe' || phrase.type === 'texte')
   const surlignage = annotations.find((a) => a.type === 'surlignage')
   const aSignet = annotations.some((a) => a.type === 'signet')
@@ -57,7 +63,7 @@ export function MenuPhrase({ phrase, annotations, onEcouter, onSurligner, onReti
         style={{ marginTop: '1.25rem' }}
         onSubmit={(e) => {
           e.preventDefault()
-          if (note.trim()) onNote(note.trim(), portee)
+          if (peutEnregistrer) onNote(note.trim(), portee, voix)
         }}
       >
         <fieldset style={{ border: 'none', padding: 0, margin: '0 0 0.75rem' }} aria-describedby="aide-portee">
@@ -80,8 +86,9 @@ export function MenuPhrase({ phrase, annotations, onEcouter, onSurligner, onReti
           onChange={(e) => setNote(e.target.value)}
           aria-describedby="aide-note"
         />
-        <p id="aide-note" style={{ color: 'var(--text2)', marginTop: 4 }}>Toi seul vois cette note ; elle reste sur cet appareil.</p>
-        <button className="plai-btn" type="submit" disabled={note.trim() === ''} style={{ marginTop: 8 }}>Enregistrer la note</button>
+        <p id="aide-note" style={{ color: 'var(--text2)', marginTop: 4 }}>{AIDE_NOTE}</p>
+        <Enregistreur voix={voix} onChange={setVoix} avantEnregistrement={onEnregistrer} onEtat={setOccupe} />
+        <button className="plai-btn" type="submit" disabled={!peutEnregistrer} style={{ marginTop: 8 }}>Enregistrer la note</button>
       </form>
     </Feuille>
   )

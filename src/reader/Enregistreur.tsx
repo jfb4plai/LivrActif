@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { VoixAudio } from './VoixAudio'
 
 interface Props {
   voix?: Blob
@@ -19,7 +20,6 @@ export function Enregistreur({ voix, onChange, avantEnregistrement, onEtat }: Pr
   const [etat, setEtat] = useState<'repos' | 'demande' | 'cours'>('repos')
   const [secondes, setSecondes] = useState(0)
   const [echec, setEchec] = useState(false)
-  const [adresse, setAdresse] = useState<string>()
   // Change quand le composant se ferme : une autorisation qui arrive ensuite est périmée.
   const essai = useRef(0)
   // Verrou immédiat : deux appuis avant le rendu suivant ouvriraient deux micros.
@@ -58,16 +58,6 @@ export function Enregistreur({ voix, onChange, avantEnregistrement, onEtat }: Pr
       setEtat('repos')
     }
   }, [])
-
-  useEffect(() => {
-    if (!voix) return
-    const url = URL.createObjectURL(voix)
-    setAdresse(url)
-    return () => {
-      URL.revokeObjectURL(url)
-      setAdresse(undefined)
-    }
-  }, [voix])
 
   function liberer() {
     if (!occupe.current) return
@@ -167,7 +157,7 @@ export function Enregistreur({ voix, onChange, avantEnregistrement, onEtat }: Pr
         </div>
       ) : voix ? (
         <>
-          <audio controls src={adresse} aria-label="Ma voix" style={{ width: '100%' }} />
+          <VoixAudio voix={voix} />
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
             {possible && <button className="plai-btn-ghost" type="button" disabled={demande} onClick={() => void demarrer()}>Recommencer</button>}
             <button className="plai-btn-ghost" type="button" disabled={demande} onClick={() => onChange(undefined)}>Retirer ma voix</button>

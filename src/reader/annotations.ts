@@ -42,3 +42,6 @@ export interface Annotation {
   voix?: Blob
   creeLe: number
 }
+
+export const AIDE_NOTE =
+  'Toi seul vois cette note ; elle reste sur cet appareil. Pour dicter : le micro du clavier sur tablette et téléphone ; sur ordinateur, ton outil de dictée, curseur dans ce champ.'

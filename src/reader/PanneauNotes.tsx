@@ -3,6 +3,7 @@ import type { Livre } from '../core/format'
 import { aplatirPhrases } from '../core/format'
 import { nomNote, passageCite, type Annotation } from './annotations'
 import { Feuille } from './Feuille'
+import { VoixAudio } from './VoixAudio'
 
 interface Props {
   livre: Livre
@@ -53,6 +54,7 @@ export function PanneauNotes({ livre, annotations, onAller, onSupprimer, onExpor
           <div style={{ marginTop: 8, padding: '8px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--teal-bg)' }}>
             <p><strong>Ma réflexion</strong></p>
             <p style={{ whiteSpace: 'pre-wrap' }}>{a.texte || 'Cette note n’a pas de texte.'}</p>
+            {a.voix && <VoixAudio voix={a.voix} />}
           </div>
         )}
         <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>

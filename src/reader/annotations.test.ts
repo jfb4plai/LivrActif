@@ -106,6 +106,14 @@ describe('modifier une annotation', () => {
     expect(ecrit).not.toHaveProperty('voix')
   })
 
+  it('la base rend la voix enregistrée', async () => {
+    const b = await bib()
+    await b.enregistrer(livre(), audios())
+    await b.ajouterAnnotation({ livreId: 'A1', phraseId: 'p1', type: 'note', texte: '', voix: new Blob([new Uint8Array(7)], { type: 'audio/mp4' }) })
+    const [a] = await b.annotations('A1')
+    expect(a.voix).toMatchObject({ size: 7, type: 'audio/mp4' })
+  })
+
   it('modifier un identifiant inconnu ne crée rien', async () => {
     const b = await bib()
     await b.modifierAnnotation(42, { texte: 'fantôme' })

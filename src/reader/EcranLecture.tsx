@@ -113,10 +113,10 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
     setMenu(null)
   }
 
-  async function ajouterNote(index: number, texte: string, portee: Portee) {
+  async function ajouterNote(index: number, texte: string, portee: Portee, voix?: Blob) {
     const p = phrases[index]
     if (!p) return
-    await bib.ajouterAnnotation({ livreId: livre.id, phraseId: ancre(phrases, p, portee).id, type: 'note', texte, ...(portee !== 'phrase' && { portee }) })
+    await bib.ajouterAnnotation({ livreId: livre.id, phraseId: ancre(phrases, p, portee).id, type: 'note', texte, ...(voix && { voix }), ...(portee !== 'phrase' && { portee }) })
     await majAnnotations()
     setMenu(null)
   }
@@ -126,7 +126,7 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
     ? (parPhrase.get(phraseNotee.id) ?? []).filter((a) => a.type === 'note' && (a.portee ?? 'phrase') === noteOuverte!.portee)
     : []
 
-  // Le livre qui démarre fait taire la voix de synthèse : jamais les deux à la fois.
+  // Le livre qui démarre fait taire les notes (synthèse et enregistrements) : jamais les deux à la fois.
   useEffect(() => {
     if (l.etat === 'lecture') taire()
   }, [l.etat])
@@ -149,9 +149,8 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
     setPanneau(nom)
   }
 
-  async function modifierNote(id: number, texte: string) {
-    // modifierAnnotation remplace texte et voix : la voix existante est repassée.
-    await bib.modifierAnnotation(id, { texte, voix: annotations.find((a) => a.id === id)?.voix })
+  async function modifierNote(id: number, contenu: Pick<Annotation, 'texte' | 'voix'>) {
+    await bib.modifierAnnotation(id, contenu)
     await majAnnotations()
   }
 
@@ -225,6 +224,11 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
 
   return (
     <div
+      // Un enregistrement lancé depuis son lecteur audio met le livre en pause (celui du livre n'est pas dans la page).
+      onPlayCapture={(e) => {
+        l.pause()
+        taire(e.target)
+      }}
       style={{
         background: 'var(--lecture-fond)',
         color: 'var(--lecture-texte)',
@@ -320,6 +324,8 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
       )}
       {menu !== null && phrases[menu] && (
         <MenuPhrase
+          // Changer de phrase repart de zéro : un enregistrement ne peut pas atterrir sur une autre.
+          key={phrases[menu].id}
           phrase={phrases[menu]}
           annotations={parPhrase.get(phrases[menu].id) ?? []}
           onEcouter={() => {
@@ -329,7 +335,11 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
           }}
           onSurligner={(c) => void surligner(menu, c)}
           onRetirerSurlignage={() => void surligner(menu, null)}
-          onNote={(texte, portee) => void ajouterNote(menu, texte, portee)}
+          onNote={(texte, portee, voix) => void ajouterNote(menu, texte, portee, voix)}
+          onEnregistrer={() => {
+            l.pause()
+            taire()
+          }}
           onSignet={() => void basculerSignet(menu)}
           onFermer={() => setMenu(null)}
         />

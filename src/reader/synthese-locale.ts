@@ -1,4 +1,4 @@
-// Lecture d'une note par la voix de synthèse de l'appareil. Seules les voix locales sont utilisées : le texte ne sort pas de l'appareil.
+// Le son des notes : voix de synthèse de l'appareil et enregistrements de l'élève. Seules les voix locales sont utilisées : rien ne sort de l'appareil.
 import { useEffect, useState } from 'react'
 
 /** Certains navigateurs Android écrivent « fr_FR ». */
@@ -28,13 +28,42 @@ export function useVoixLocale(): SpeechSynthesisVoice | undefined {
 }
 
 export function dire(texte: string, voix: SpeechSynthesisVoice): void {
-  speechSynthesis.cancel()
+  taire()
   const enonce = new SpeechSynthesisUtterance(texte)
   enonce.voice = voix
   enonce.lang = langue(voix.lang)
   speechSynthesis.speak(enonce)
 }
 
-export function taire(): void {
+/** Arrête l'enregistrement lancé par `jouer` et libère son adresse. */
+let arreterVoix: (() => void) | undefined
+
+/** Fait entendre un enregistrement de l'élève. */
+export function jouer(voix: Blob, onEchec: () => void): void {
+  taire()
+  const adresse = URL.createObjectURL(voix)
+  const audio = new Audio(adresse)
+  const arreter = () => {
+    if (arreterVoix !== arreter) return
+    arreterVoix = undefined
+    audio.pause()
+    URL.revokeObjectURL(adresse)
+  }
+  arreterVoix = arreter
+  audio.onended = arreter
+  audio.play().catch(() => {
+    // Arrêté entre-temps : la promesse est rejetée aussi, ce n'est pas un échec.
+    if (arreterVoix !== arreter) return
+    arreter()
+    onEchec()
+  })
+}
+
+/** Fait taire tout ce qui lit une note. `sauf` : le lecteur audio que l'élève vient de lancer. */
+export function taire(sauf?: EventTarget): void {
   globalThis.speechSynthesis?.cancel()
+  arreterVoix?.()
+  globalThis.document?.querySelectorAll('audio').forEach((a) => {
+    if (a !== sauf) a.pause()
+  })
 }
