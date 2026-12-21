@@ -393,14 +393,41 @@ describe('fenêtre de note', () => {
   const etiquette = (nom = 'Ouvrir : Note') => screen.getByRole('button', { name: nom })
   const fenetre = () => screen.getByRole('dialog', { name: 'Ma note' })
 
-  it('l’étiquette est un bouton voisin de la phrase, avec le début de la note en info-bulle', async () => {
-    const long = 'a'.repeat(100)
-    await avecNotes({ texte: long })
+  it('l’étiquette est un bouton voisin de la phrase', async () => {
+    await avecNotes()
     const bouton = etiquette()
     expect(bouton).toHaveAttribute('type', 'button')
-    expect(bouton).toHaveAttribute('title', 'a'.repeat(80))
     expect(bouton.parentElement!.closest('button')).toBeNull()
-    expect(bouton.parentElement!.nextElementSibling).toHaveTextContent('Il avait peur.')
+    expect(bouton.parentElement!.parentElement!.nextElementSibling).toHaveTextContent('Il avait peur.')
+  })
+
+  it('au survol, une bulle montre toute la note, et toutes les notes du même passage', async () => {
+    const long = 'Une longue note dictée. '.repeat(30).trim()
+    const { user } = await avecNotes({ texte: long }, { texte: 'seconde' })
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    await user.hover(etiquette())
+    const bulle = screen.getByRole('tooltip')
+    expect(bulle).toHaveTextContent(long)
+    expect(bulle).toHaveTextContent('seconde')
+    expect(etiquette()).toHaveAttribute('aria-describedby', bulle.id)
+    expect(etiquette()).not.toHaveAttribute('title')
+    // La souris peut passer sur la bulle pour la faire défiler.
+    // relatedTarget précisé à la main : c'est lui qui dit à React où va la souris.
+    fireEvent.pointerOut(etiquette(), { relatedTarget: bulle })
+    expect(screen.getByRole('tooltip')).toBeInTheDocument()
+    fireEvent.pointerOut(bulle, { relatedTarget: document.body })
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+  })
+
+  it('la bulle se ferme avec Échap et quand la note s’ouvre', async () => {
+    const { user } = await avecNotes()
+    await user.hover(etiquette())
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+    await user.unhover(etiquette())
+    await user.click(etiquette())
+    expect(fenetre()).toBeInTheDocument()
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
   })
 
   it('toucher l’étiquette ouvre la note, sans lancer le livre', async () => {
@@ -449,7 +476,8 @@ describe('fenêtre de note', () => {
   it('une note sans texte s’ouvre, sans « Écouter » ni info-bulle', async () => {
     fauxSynthese()
     const { user } = await avecNotes({ texte: undefined })
-    expect(etiquette()).not.toHaveAttribute('title')
+    await user.hover(etiquette())
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
     await user.click(etiquette())
     expect(fenetre()).toHaveTextContent('Cette note n’a pas de texte.')
     expect(within(fenetre()).queryByRole('button', { name: 'Écouter' })).not.toBeInTheDocument()
@@ -496,7 +524,7 @@ describe('fenêtre de note', () => {
   })
 
   const ligne = (nom: string) => {
-    const bloc = etiquette(nom).parentElement!
+    const bloc = etiquette(nom).parentElement!.parentElement!
     expect(bloc.style.display).toBe('block')
     return bloc
   }
