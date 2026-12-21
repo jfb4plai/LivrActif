@@ -11,5 +11,5 @@ export function formaterDuree(secondes: number): string {
 }
 
 export function nomFichierNotes(titre: string): string {
-  return `notes-${titre.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'livre'}.txt`
+  return `notes-${titre.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'livre'}.html`
 }

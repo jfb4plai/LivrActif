@@ -5,7 +5,8 @@ import { BarreAudio } from './BarreAudio'
 import { FenetreNote } from './FenetreNote'
 import { useContexte } from './contexte'
 import type { Annotation, Couleur, Portee } from './annotations'
-import { ancre, duParagraphe, exporterNotes } from './annotations'
+import { ancre, passageCite } from './annotations'
+import { exporterNotesHtml } from './export-notes'
 import { nomFichierNotes } from './formats'
 import { Historique } from './historique'
 import { MenuLecture } from './MenuLecture'
@@ -148,12 +149,6 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
   function ouvrirPanneau(nom: NonNullable<typeof panneau>) {
     setNoteOuverte(null)
     setPanneau(nom)
-  }
-
-  function citation(): string | undefined {
-    if (!phraseNotee || noteOuverte!.portee === 'chapitre') return undefined
-    const passage = noteOuverte!.portee === 'paragraphe' ? duParagraphe(phrases.filter((p) => p.chapitre === phraseNotee.chapitre), phraseNotee) : [phraseNotee]
-    return passage.map((p) => p.texte).join(' ')
   }
 
   async function modifierNote(id: number, texte: string) {
@@ -310,7 +305,7 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
           annotations={annotations}
           onAller={(id) => aller(phrases.findIndex((p) => p.id === id))}
           onSupprimer={(id) => void bib.supprimerAnnotation(id).then(majAnnotations)}
-          onExporter={() => telechargerTexte(nomFichierNotes(livre.titre), exporterNotes(livre, annotations))}
+          onExporter={() => void exporterNotesHtml(livre, annotations).then((html) => telechargerTexte(nomFichierNotes(livre.titre), html, 'text/html;charset=utf-8'))}
           onFermer={() => setPanneau(null)}
         />
       )}
@@ -318,7 +313,7 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
         <FenetreNote
           key={`${noteOuverte!.index}-${noteOuverte!.portee}`}
           notes={notesOuvertes}
-          citation={citation()}
+          citation={phraseNotee && passageCite(livre.chapitres[phraseNotee.chapitre].phrases, phraseNotee, noteOuverte!.portee)}
           onEcouter={l.pause}
           onModifier={modifierNote}
           onSupprimer={(id) => void supprimerNote(id)}

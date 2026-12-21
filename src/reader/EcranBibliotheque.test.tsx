@@ -108,10 +108,11 @@ describe('EcranBibliotheque', () => {
     expect(dialogue).toHaveTextContent(/1 note/)
     expect(await bib.livre('UI-Le Passeur')).toBeDefined() // rien n'est supprimé avant la confirmation
 
+    expect(dialogue).toHaveTextContent('Le fichier contient tes notes et ta voix. Tu choisis à qui le donner.')
     await user.click(within(dialogue).getByRole('button', { name: 'Exporter mes notes' }))
     await waitFor(() => expect(telechargerTexte).toHaveBeenCalledTimes(1))
     const [nom, texte] = vi.mocked(telechargerTexte).mock.calls[0]
-    expect(nom).toMatch(/\.txt$/)
+    expect(nom).toMatch(/\.html$/)
     expect(texte).toContain('Ma réflexion')
     expect(texte).toContain('On était presque en décembre.')
 

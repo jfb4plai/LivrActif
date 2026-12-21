@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { Livre } from '../core/format'
 import { aplatirPhrases } from '../core/format'
-import { duParagraphe, nomNote, type Annotation } from './annotations'
+import { nomNote, passageCite, type Annotation } from './annotations'
 import { Feuille } from './Feuille'
 
 interface Props {
@@ -32,16 +32,9 @@ export function PanneauNotes({ livre, annotations, onAller, onSupprimer, onExpor
   }
 
   const intitule = (a: Annotation) => (a.type === 'surlignage' ? `Surlignage ${a.couleur ?? ''}`.trim() : a.type === 'signet' ? 'Signet' : a.portee ? nomNote(a) : null)
-  // Le passage cité du livre : rien pour un chapitre entier, tout le paragraphe pour une note de paragraphe.
-  const citation = (a: Annotation, phrase: (typeof phrases)[number]) => {
-    if (a.portee === 'chapitre') return null
-    const citees = a.portee === 'paragraphe' ? duParagraphe(phrases.filter((p) => p.chapitre === phrase.chapitre), phrase) : [phrase]
-    return citees.map((p) => p.texte).join(' ')
-  }
-
   const entree = ({ a, phrase }: (typeof entrees)[number]) => {
     const titre = intitule(a)
-    const cite = phrase && citation(a, phrase)
+    const cite = phrase && passageCite(livre.chapitres[phrase.chapitre].phrases, phrase, a.portee)
     return (
       <li key={a.id} className="plai-card" style={{ marginBottom: 8 }}>
         {titre && <p><strong>{titre}</strong></p>}
@@ -78,8 +71,9 @@ export function PanneauNotes({ livre, annotations, onAller, onSupprimer, onExpor
       <div style={{ marginTop: '1rem' }}>
         <button className="plai-btn" type="button" disabled={nbNotes === 0} onClick={onExporter}>Exporter mes notes</button>
         <p style={{ color: 'var(--text2)', marginTop: 4 }}>
-          Enregistre tes notes dans un fichier texte sur cet appareil (pas les surlignages ni les signets).
+          Enregistre tes notes dans une page à ouvrir dans un navigateur, sur cet appareil (pas les surlignages ni les signets).
         </p>
+        <p style={{ color: 'var(--text2)', marginTop: 4 }}>Le fichier contient tes notes et ta voix. Tu choisis à qui le donner.</p>
       </div>
     </Feuille>
   )

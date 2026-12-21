@@ -228,7 +228,7 @@ describe('signets et panneau', () => {
     expect(within(dialogue()).getByText('Ma réflexion').closest('div')).toHaveTextContent('Cette note n’a pas de texte.')
   })
 
-  it('exporter appelle exporterNotes et propose un fichier .txt', async () => {
+  it('exporter propose un fichier .html', async () => {
     const { user, bib } = await monter()
     await bib.ajouterAnnotation({ livreId: 'NOT-1', phraseId: 'p3', type: 'note', texte: 'à demander' })
     cleanup()
@@ -238,8 +238,10 @@ describe('signets et panneau', () => {
     await user.click(screen.getByRole('button', { name: 'Mes notes' }))
     await user.click(within(dialogue()).getByRole('button', { name: 'Exporter mes notes' }))
     await waitFor(() => expect(telechargerTexte).toHaveBeenCalledTimes(1))
-    const [nom, texte] = vi.mocked(telechargerTexte).mock.calls[0]
-    expect(nom).toBe('notes-Le-Passeur.txt')
+    const [nom, texte, type] = vi.mocked(telechargerTexte).mock.calls[0]
+    expect(nom).toBe('notes-Le-Passeur.html')
+    expect(type).toBe('text/html;charset=utf-8')
+    expect(within(dialogue()).getByText('Le fichier contient tes notes et ta voix. Tu choisis à qui le donner.')).toBeInTheDocument()
     expect(texte).toContain('Le Passeur')
     expect(texte).toContain('Il avait peur.')
     expect(texte).toContain('à demander')

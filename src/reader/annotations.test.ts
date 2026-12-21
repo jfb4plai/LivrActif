@@ -2,7 +2,7 @@
 import 'fake-indexeddb/auto'
 import { describe, it, expect } from 'vitest'
 import { Bibliotheque } from './bibliotheque'
-import { exporterNotes } from './annotations'
+import { passageCite } from './annotations'
 import type { Livre } from '../core/format'
 
 let n = 0
@@ -114,50 +114,16 @@ describe('modifier une annotation', () => {
   })
 })
 
-describe('exporterNotes', () => {
-  const note = (id: number, phraseId: string, texte: string) => ({ id, livreId: 'A1', phraseId, type: 'note' as const, texte, creeLe: id })
+describe('passageCite', () => {
+  const phrases = livre().chapitres[0].phrases
 
-  it('donne le titre, la phrase annotée et la note, dans l’ordre du livre', () => {
-    // notes fournies dans le désordre : la sortie suit l'ordre du livre
-    const sortie = exporterNotes(livre(), [note(1, 'p3', 'Image forte'), note(2, 'p1', 'Début')])
-    expect(sortie).toContain('Le Passeur')
-    const iP1 = sortie.indexOf('On était presque en décembre.')
-    const iP3 = sortie.indexOf('La neige tombait.')
-    expect(iP1).toBeGreaterThan(-1)
-    expect(iP3).toBeGreaterThan(iP1)
-    expect(sortie).toContain('Début')
-    expect(sortie).toContain('Image forte')
-    expect(sortie.indexOf('Chapitre 1')).toBeLessThan(sortie.indexOf('Chapitre 2'))
+  it('cite la phrase, ou tout son paragraphe', () => {
+    expect(passageCite(phrases, phrases[1])).toBe('Il avait peur.')
+    expect(passageCite(phrases, phrases[1], 'phrase')).toBe('Il avait peur.')
+    expect(passageCite(phrases, phrases[0], 'paragraphe')).toBe('On était presque en décembre. Il avait peur.')
   })
 
-  it('ne reprend que les notes, pas les surlignages ni les signets', () => {
-    const sortie = exporterNotes(livre(), [
-      { id: 1, livreId: 'A1', phraseId: 'p2', type: 'surlignage', couleur: 'jaune', creeLe: 1 },
-      { id: 2, livreId: 'A1', phraseId: 'p1', type: 'signet', creeLe: 2 },
-    ])
-    expect(sortie).not.toContain('Il avait peur.')
-    expect(sortie).not.toContain('On était presque en décembre.')
-  })
-
-  it('liste sous « Passages retirés » une note dont la phrase n’existe plus', () => {
-    const sortie = exporterNotes(livre(), [note(1, 'p1', 'ok'), note(2, 'disparue', 'orpheline')])
-    const i = sortie.indexOf('Passages retirés')
-    expect(i).toBeGreaterThan(sortie.indexOf('ok'))
-    expect(sortie.slice(i)).toContain('orpheline')
-    expect(sortie.slice(0, i)).not.toContain('orpheline')
-  })
-
-  it('n’écrit pas « Passages retirés » quand il n’y en a pas', () => {
-    expect(exporterNotes(livre(), [note(1, 'p1', 'ok')])).not.toContain('Passages retirés')
-  })
-
-  it('cite tout le paragraphe pour une note de paragraphe, rien pour une note de chapitre', () => {
-    const sortie = exporterNotes(livre(), [
-      { ...note(1, 'p1', 'résumé'), portee: 'paragraphe' as const },
-      { ...note(2, 'p3', 'à revoir'), portee: 'chapitre' as const },
-    ])
-    expect(sortie).toContain('« On était presque en décembre. Il avait peur. »\nNote sur le paragraphe : résumé')
-    expect(sortie).toContain('Note sur le chapitre : à revoir')
-    expect(sortie).not.toContain('La neige tombait.')
+  it('ne cite rien pour un chapitre', () => {
+    expect(passageCite(phrases, phrases[0], 'chapitre')).toBeUndefined()
   })
 })

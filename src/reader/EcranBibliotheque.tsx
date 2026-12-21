@@ -3,8 +3,8 @@ import { ErreurFormat } from '../core/format'
 import type { Reprise, ResumeLivre } from './bibliotheque'
 import { ErreurStockage } from './bibliotheque'
 import { Amorce } from './Amorce'
-import { exporterNotes } from './annotations'
 import { useContexte } from './contexte'
+import { exporterNotesHtml } from './export-notes'
 import { formaterDuree, formaterOctets, nomFichierNotes } from './formats'
 import { DemandeMotDePasse } from './DemandeMotDePasse'
 import { ErreurImportAnnule, importerLivre } from './import-zip'
@@ -78,7 +78,7 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
       setMessage('Aucune note à exporter pour ce livre.')
       return
     }
-    telechargerTexte(nomFichierNotes(livre.titre), exporterNotes(l, notes))
+    telechargerTexte(nomFichierNotes(livre.titre), await exporterNotesHtml(l, notes), 'text/html;charset=utf-8')
     setMessage('Tes notes ont été enregistrées dans un fichier sur cet appareil.')
   }
 
@@ -193,6 +193,7 @@ export function EcranBibliotheque({ onOuvrir }: { onOuvrir(id: string): void }) 
             <button className="plai-btn" type="button" onClick={() => void supprimer(aSupprimer.livre)}>Supprimer définitivement</button>
             <button className="plai-btn-ghost" type="button" onClick={() => setASupprimer(null)}>Annuler</button>
           </div>
+          <p style={{ color: 'var(--text2)', marginTop: 8 }}>Le fichier contient tes notes et ta voix. Tu choisis à qui le donner.</p>
         </div>
       )}
       {aideOuverte && <PanneauAideAppareil onFermer={() => setAideOuverte(false)} />}
