@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { PhraseIndexee } from '../core/format'
 import { AIDE_NOTE, type Annotation, type Couleur, type Portee } from './annotations'
+import { ConfirmationAbandon } from './ConfirmationAbandon'
 import { Enregistreur } from './Enregistreur'
 import { Feuille } from './Feuille'
 import { COULEURS, SURLIGNAGES } from './motifs'
@@ -34,6 +35,9 @@ export function MenuPhrase({ phrase, annotations, onEcouter, onSurligner, onReti
   const bloque = occupe || voix !== undefined
   useEffect(() => onBloque(bloque), [bloque, onBloque])
   useEffect(() => () => onBloque(false), [onBloque])
+  const [abandon, setAbandon] = useState(false)
+  if (abandon && !bloque) setAbandon(false)
+  const fermer = useCallback(() => (bloque ? setAbandon(true) : onFermer()), [bloque, onFermer])
   const sauf = (action: () => void) => () => {
     if (!refuser()) action()
   }
@@ -43,7 +47,8 @@ export function MenuPhrase({ phrase, annotations, onEcouter, onSurligner, onReti
   const aSignet = annotations.some((a) => a.type === 'signet')
 
   return (
-    <Feuille titre="Annoter" onFermer={onFermer} hauteur="75vh">
+    <Feuille titre="Annoter" onFermer={fermer} hauteur="75vh">
+      {abandon && <ConfirmationAbandon onGarder={() => setAbandon(false)} onJeter={onFermer} />}
       <blockquote style={{ borderLeft: '4px solid var(--teal)', paddingLeft: 12, marginBottom: '1rem' }}>{phrase.texte}</blockquote>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: '1rem' }}>

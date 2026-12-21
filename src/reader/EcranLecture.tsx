@@ -105,6 +105,16 @@ function Lecture({ livre, position, bib, onRetour }: { livre: Livre; position: s
     if (bloque.current) setRefus(true)
     return bloque.current
   }, [])
+  // Recharger ou quitter la page effacerait l'enregistrement : le navigateur demande d'abord (sauf Safari sur iPad et iPhone).
+  useEffect(() => {
+    const retenir = (ev: BeforeUnloadEvent) => {
+      if (!bloque.current) return
+      ev.preventDefault()
+      ev.returnValue = ''
+    }
+    window.addEventListener('beforeunload', retenir)
+    return () => window.removeEventListener('beforeunload', retenir)
+  }, [])
   const libre = <A extends unknown[]>(action: (...args: A) => void) => (...args: A) => {
     if (!refuser()) action(...args)
   }

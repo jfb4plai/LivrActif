@@ -694,6 +694,7 @@ describe('note vocale', () => {
     await user.click(dansDialogue('Enregistrer ma voix'))
     piste.stop.mockClear()
     await user.click(dansDialogue('Fermer'))
+    await user.click(dansDialogue('Oui, le jeter'))
     expect(piste.stop).toHaveBeenCalled()
   })
 
@@ -878,6 +879,7 @@ describe('un enregistrement n’est jamais perdu', () => {
     await within(dialogue()).findByLabelText('Ma voix')
     await toutEssayer(ctx, 'Ma note')
     await ctx.user.click(dans('Annuler'))
+    await ctx.user.click(dans('Oui, le jeter'))
     await ctx.user.click(bouton('Mes notes'))
     expect(screen.getByRole('dialog', { name: 'Mes notes' })).toBeInTheDocument()
   })

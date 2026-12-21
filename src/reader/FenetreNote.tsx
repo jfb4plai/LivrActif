@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AIDE_NOTE, type Annotation, type ContenuNote } from './annotations'
+import { ConfirmationAbandon } from './ConfirmationAbandon'
 import { Enregistreur } from './Enregistreur'
 import { Feuille } from './Feuille'
 import { dire, jouer, taire, useVoixLocale } from './synthese-locale'
@@ -35,12 +36,16 @@ export function FenetreNote({ notes, citation, onEcouter, onModifier, onSupprime
   const bloque = auMicro !== undefined || enAttente.size > 0
   useEffect(() => onBloque(bloque), [bloque, onBloque])
   useEffect(() => () => onBloque(false), [onBloque])
+  const [abandon, setAbandon] = useState(false)
+  if (abandon && !bloque) setAbandon(false)
+  const fermer = useCallback(() => (bloque ? setAbandon(true) : onFermer()), [bloque, onFermer])
 
   // La voix de synthèse s'arrête quand la fenêtre disparaît, quelle que soit la raison.
   useEffect(() => () => taire(), [])
 
   return (
-    <Feuille titre="Ma note" onFermer={onFermer} hauteur="75vh">
+    <Feuille titre="Ma note" onFermer={fermer} hauteur="75vh">
+      {abandon && <ConfirmationAbandon onGarder={() => setAbandon(false)} onJeter={onFermer} />}
       {citation && <blockquote style={{ borderLeft: '4px solid var(--teal)', paddingLeft: 12, marginBottom: '1rem' }}>{citation}</blockquote>}
       {notes.map((a) => (
         <Note key={a.id} note={a} onEcouter={onEcouter} onModifier={onModifier} onSupprimer={onSupprimer} signaler={signaler} verrouille={auMicro !== undefined && auMicro !== a.id} />
@@ -68,6 +73,8 @@ function Note({ note, onEcouter, onModifier, onSupprimer, signaler, verrouille }
   // Une voix dite pendant cette modification. Pas de comparaison de Blob : la base en rend un nouveau à chaque lecture.
   const [voixNouvelle, setVoixNouvelle] = useState(false)
   const attente = mode === 'modifier' && voixNouvelle
+  const [abandon, setAbandon] = useState(false)
+  if (abandon && !(attente || occupe)) setAbandon(false)
   useEffect(() => signaler(note.id, occupe, attente), [signaler, note.id, occupe, attente])
   useEffect(() => () => signaler(note.id, false, false), [signaler, note.id])
   const texte = note.texte ?? ''
@@ -125,8 +132,9 @@ function Note({ note, onEcouter, onModifier, onSupprimer, signaler, verrouille }
         {echec && <p role="alert" className="plai-error" style={{ marginTop: 8 }}>La note n’a pas pu être enregistrée. Ton texte est toujours là : réessaie.</p>}
         <div style={rangee}>
           <button className="plai-btn" type="submit" disabled={!peutEnregistrer}>Enregistrer</button>
-          <button className="plai-btn-ghost" type="button" onClick={() => setMode('lire')}>Annuler</button>
+          <button className="plai-btn-ghost" type="button" onClick={() => (attente || occupe ? setAbandon(true) : setMode('lire'))}>Annuler</button>
         </div>
+        {abandon && <ConfirmationAbandon onGarder={() => setAbandon(false)} onJeter={() => setMode('lire')} />}
       </form>
     )
   }

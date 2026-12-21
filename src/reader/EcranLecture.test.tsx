@@ -423,3 +423,132 @@ describe('EcranLecture : accès permanents et Menu', () => {
     expect(screen.getByRole('button', { name: /revenir au passage précédent/i })).toBeInTheDocument()
   })
 })
+
+class MicroFaux {
+  mimeType = 'audio/mp4'
+  state: 'inactive' | 'recording' = 'inactive'
+  ondataavailable: ((e: { data: Blob }) => void) | null = null
+  onstop: (() => void) | null = null
+  onerror: (() => void) | null = null
+  start() { this.state = 'recording' }
+  stop() {
+    this.state = 'inactive'
+    queueMicrotask(() => {
+      this.ondataavailable?.({ data: new Blob(['son']) })
+      this.onstop?.()
+    })
+  }
+}
+
+describe('EcranLecture : enregistrement pas encore sauvé', () => {
+  const QUESTION = 'Ton enregistrement n’est pas sauvé. Le jeter ?'
+  const coupe = vi.fn()
+
+  function brancherMicro() {
+    coupe.mockReset()
+    vi.stubGlobal('MediaRecorder', MicroFaux)
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop: coupe }] })) } })
+    URL.createObjectURL = vi.fn(() => 'blob:voix')
+    URL.revokeObjectURL = vi.fn()
+  }
+  const appuyer = (nom: string) => act(async () => void fireEvent.click(screen.getByRole('button', { name: nom })))
+  const echap = () => act(async () => void fireEvent.keyDown(document, { key: 'Escape' }))
+  /** Vrai si le navigateur demanderait confirmation avant de quitter la page. */
+  const quitterRetenu = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+
+  async function annoterEtDire() {
+    brancherMicro()
+    const contexte = await monter()
+    await appuyer('Annoter')
+    await appuyer('Enregistrer ma voix')
+    await appuyer('Arrêter')
+    return contexte
+  }
+
+  it('« Fermer » demande avant de jeter, et « Non, le garder » garde la voix', async () => {
+    await annoterEtDire()
+    await appuyer('Fermer')
+    expect(screen.getByRole('alert')).toHaveTextContent(QUESTION)
+    expect(screen.getByRole('button', { name: 'Non, le garder' })).toHaveFocus()
+    await appuyer('Non, le garder')
+    expect(screen.queryByText(QUESTION)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retirer ma voix' })).toBeInTheDocument()
+  })
+
+  it('Échap ne jette rien, même deux fois ; « Oui, le jeter » ferme', async () => {
+    await annoterEtDire()
+    await echap()
+    await echap()
+    expect(screen.getByRole('dialog', { name: 'Annoter' })).toHaveTextContent(QUESTION)
+    await appuyer('Oui, le jeter')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('pendant l’enregistrement : « Fermer » demande aussi, « Oui, le jeter » coupe le micro', async () => {
+    brancherMicro()
+    await monter()
+    await appuyer('Annoter')
+    await appuyer('Enregistrer ma voix')
+    await appuyer('Fermer')
+    expect(coupe).not.toHaveBeenCalled()
+    await appuyer('Oui, le jeter')
+    expect(coupe).toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('sans enregistrement, « Fermer » ferme aussitôt', async () => {
+    await monter()
+    await appuyer('Annoter')
+    await appuyer('Fermer')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('quitter ou recharger la page est retenu tant que la voix n’est pas sauvée', async () => {
+    await annoterEtDire()
+    expect(quitterRetenu()).toBe(true)
+    await appuyer('Enregistrer la note')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(quitterRetenu()).toBe(false)
+  })
+
+  it('dans une note : « Annuler », « Fermer » et Échap demandent avant de jeter', async () => {
+    await annoterEtDire()
+    await appuyer('Enregistrer la note')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await act(async () => void fireEvent.click(await screen.findByRole('button', { name: 'Ouvrir : Note' })))
+    await appuyer('Modifier')
+    await appuyer('Recommencer')
+    await appuyer('Arrêter')
+
+    await appuyer('Annuler')
+    expect(screen.getByRole('alert')).toHaveTextContent(QUESTION)
+    await appuyer('Non, le garder')
+    expect(screen.getByRole('button', { name: 'Retirer ma voix' })).toBeInTheDocument()
+
+    await echap()
+    expect(screen.getByRole('alert')).toHaveTextContent(QUESTION)
+    await appuyer('Non, le garder')
+
+    await appuyer('Annuler')
+    await appuyer('Oui, le jeter')
+    expect(screen.getByRole('button', { name: 'Modifier' })).toBeInTheDocument()
+
+    await appuyer('Modifier')
+    await appuyer('Recommencer')
+    await appuyer('Arrêter')
+    await appuyer('Fermer')
+    await appuyer('Oui, le jeter')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('« Annuler » sans nouvel enregistrement ne demande rien', async () => {
+    await annoterEtDire()
+    await appuyer('Enregistrer la note')
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await act(async () => void fireEvent.click(await screen.findByRole('button', { name: 'Ouvrir : Note' })))
+    await appuyer('Modifier')
+    await appuyer('Annuler')
+    expect(screen.queryByText(QUESTION)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Modifier' })).toBeInTheDocument()
+  })
+})
